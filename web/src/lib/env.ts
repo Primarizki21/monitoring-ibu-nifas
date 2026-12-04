@@ -19,7 +19,12 @@ const skema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20, "Kunci service role Supabase terlalu pendek"),
   NEXT_PUBLIC_APP_URL: kosongJadiUndefined(z.url("Harus URL publik aplikasi yang valid").default("http://localhost:3000")),
   // Opsional: tanpa token, pesan tetap QUEUED dan tidak menghabiskan jatah retry.
-  FONNTE_TOKEN: kosongJadiUndefined(z.string().min(1).optional()),
+  WA_ACCESS_TOKEN: kosongJadiUndefined(z.string().min(1).optional()),
+  WA_PHONE_NUMBER_ID: kosongJadiUndefined(z.string().regex(/^\d+$/, "WA_PHONE_NUMBER_ID harus angka").optional()),
+  // Opsional: tanpa App Secret, webhook menolak semua event.
+  WA_APP_SECRET: kosongJadiUndefined(z.string().min(1).optional()),
+  // Opsional: tanpa Verify Token, verifikasi webhook Meta gagal.
+  WA_VERIFY_TOKEN: kosongJadiUndefined(z.string().min(8, "WA_VERIFY_TOKEN minimal 8 karakter").optional()),
   // Opsional: tanpa secret, /api/cron menolak semua permintaan (401).
   CRON_SECRET: kosongJadiUndefined(z.string().min(16, "CRON_SECRET minimal 16 karakter").optional()),
 });

@@ -6,7 +6,7 @@ Spesifikasi lengkap: [`../docs/PRD_SIM_NIFAS_SURABAYA.md`](../docs/PRD_SIM_NIFAS
 
 Prototipe ini berdiri sendiri (Next.js + Supabase) dan tidak memakai backend FastAPI di root repositori.
 
-**Stack:** Next.js 15 (App Router, TypeScript, Tailwind v4, Turbopack) · Supabase (Postgres, Auth, Realtime, RLS) · Fonnte (WhatsApp) · Recharts · Motion · Zod + React Hook Form · Playwright.
+**Stack:** Next.js 15 (App Router, TypeScript, Tailwind v4, Turbopack) · Supabase (Postgres, Auth, Realtime, RLS) · WhatsApp Cloud API (Meta) · Recharts · Motion · Zod + React Hook Form · Playwright.
 
 ## Halaman
 
@@ -32,7 +32,7 @@ web/
   src/components/aset/    logo & ilustrasi SVG
   src/components/landing/ adegan subuh beranimasi, ponsel bidan, alur 48 jam
   src/lib/data/           query dashboard & kunjungan (selalu lewat RLS)
-  src/lib/wa/             template pesan PRD 6.2, klien Fonnte, worker antrean, cron SLA
+  src/lib/wa/             template pesan PRD 6.2, klien Cloud API, worker antrean, webhook status, cron SLA
   supabase/migrations/    skema, trigger SLA & triase, RLS, antrean WA, perbaikan advisor
   supabase/seed.sql       15 Puskesmas, 34 kelurahan, 15 RS (6 kecamatan percontohan)
   scripts/                pembuat akun uji per peran
@@ -52,7 +52,7 @@ web/
 
 ```bash
 cd web
-cp .env.example .env.local   # isi URL & kunci Supabase, token Fonnte, CRON_SECRET, AKUN_UJI_PASSWORD
+cp .env.example .env.local   # isi URL & kunci Supabase, token Meta, CRON_SECRET, AKUN_UJI_PASSWORD
 npm install
 npm run dev                  # pengembangan (Turbopack)
 ```
@@ -82,14 +82,15 @@ node --env-file=.env.local scripts/buat-akun-uji.mjs   # 4 akun uji; dijalankan 
 
 Akun uji: `bidan.rs@uji.test`, `bidan.gundih@uji.test`, `kapus.gundih@uji.test`, `dinkes@uji.test` (kata sandi = `AKUN_UJI_PASSWORD`).
 
-## WhatsApp (Fonnte)
+## WhatsApp (Cloud API Meta)
 
 Semua pesan masuk ke `log_notifikasi_wa` (status `QUEUED`), lalu dikirim worker `src/lib/wa/worker.ts` di latar belakang setelah KRS atau laporan disimpan.
 
-- Gagal sementara dicoba ulang 3x (30 dtk, 1 mnt, 2 mnt), lalu `FAILED`. `target invalid` langsung `FAILED`.
+- Semua pesan keluar berupa template Meta yang sudah disetujui; parameter disimpan di `parameter_template` (terenkripsi).
+- Gagal sementara (429/5xx/jaringan) dicoba ulang 3x (30 dtk, 1 mnt, 2 mnt), lalu `FAILED`.
 - WA ke pasien `FAILED` memicu pesan ke Bidan Kelurahan untuk cek langsung.
-- Tanpa `FONNTE_TOKEN`, pesan tetap `QUEUED` dan tidak menghabiskan jatah retry.
-- `SENT` berarti diterima antrean Fonnte, belum tentu sampai ke HP penerima.
+- Tanpa `WA_ACCESS_TOKEN`/`WA_PHONE_NUMBER_ID`, pesan tetap `QUEUED` dan tidak menghabiskan jatah retry.
+- `POST /api/v1/wa/webhook` memperbarui `SENT → DELIVERED → READ` atau `FAILED` berdasarkan `wamid`; pesan masuk pasien diabaikan.
 
 `GET /api/cron` (header `Authorization: Bearer <CRON_SECRET>`) menjalankan pengingat 24 jam, eskalasi 48 jam, penandaan `NOT_VISITED`, lalu mengirim antrean. Endpoint ini dipanggil tiap menit.
 

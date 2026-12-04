@@ -55,7 +55,7 @@ sequenceDiagram
     actor BidanRS as Bidan RS
     participant Web as Web App (Next.js 15)
     participant DB as Supabase (PostgreSQL)
-    participant WA as WhatsApp Gateway (Fonnte / Meta)
+    participant WA as WhatsApp Cloud API (Meta)
     actor BidanKel as Bidan Kelurahan
     actor Ibu as Ibu Nifas
     actor Kapus as Kepala Puskesmas / Dinkes
@@ -228,7 +228,10 @@ Hanya 7 variabel. Tiga wajib, tiga opsional, satu khusus pengujian lokal. Semua 
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Ya | Lokal: `ANON_KEY` dari `npx supabase status -o env`; hosted: **Project Settings → API Keys → publishable** | Publik, ikut ke bundle browser |
 | `SUPABASE_SERVICE_ROLE_KEY` | Ya | Lokal: `SERVICE_ROLE_KEY` dari `npx supabase status -o env`; hosted: **Project Settings → API Keys → secret** | **Hanya server**; jangan pernah ditampilkan di browser |
 | `NEXT_PUBLIC_APP_URL` | Ya | Tentukan sendiri | Dev: `http://localhost:3000`; produksi: domain final. Dipakai tautan `/visit/<token>` |
-| `FONNTE_TOKEN` | Tidak | [fonnte.com](https://fonnte.com) → Device → Token | Kosong = pesan tetap `QUEUED`, retry tidak terpakai |
+| `WA_ACCESS_TOKEN` | Tidak | Meta Business Settings → System Users → Generate token | Token permanen; kosong = pesan tetap `QUEUED`, retry tidak terpakai |
+| `WA_PHONE_NUMBER_ID` | Tidak | WhatsApp Manager → nomor produksi | ID numerik nomor pengirim |
+| `WA_APP_SECRET` | Tidak | Meta App Dashboard → App Settings → Basic | Dipakai memvalidasi `X-Hub-Signature-256` |
+| `WA_VERIFY_TOKEN` | Tidak | Buat sendiri (`openssl rand -hex 16`) | Harus sama dengan Verify Token di konfigurasi webhook Meta |
 | `CRON_SECRET` | Tidak | Generate sendiri: `openssl rand -hex 32` | Harus sama dengan Supabase Vault (`cron_secret`) bila cron diaktifkan. Kosong = `/api/cron` selalu 401 |
 | `AKUN_UJI_PASSWORD` | Tidak | Tentukan sendiri | Hanya dibaca `scripts/buat-akun-uji.mjs` untuk 4 akun uji |
 
