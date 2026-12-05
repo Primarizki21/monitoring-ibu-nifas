@@ -1,6 +1,13 @@
 // Kontrak teks pesan otomatis (PRD 6.2). Diubah di sini saja agar konsisten dengan PRD.
+// `parameter` harus sama urutannya dengan template yang disetujui di Meta.
 
 const zonaWIB = { timeZone: "Asia/Jakarta" } as const;
+
+// Template Meta tidak boleh berakhir dengan variabel, jadi tiga pesan yang berakhir
+// dengan tautan diberi kalimat penutup tetap.
+const PENUTUP = "\n\nPesan otomatis SIM-NIFAS Kota Surabaya.";
+
+export type PesanWa = { teks: string; parameter: string[] };
 
 export function formatTanggal(iso: string) {
   return new Date(iso).toLocaleDateString("id-ID", { ...zonaWIB, day: "numeric", month: "long", year: "numeric" });
@@ -35,8 +42,9 @@ export type DataPenugasan = {
   url_kunjungan_token: string;
 };
 
-export function waAssign01(d: DataPenugasan) {
-  return `[NOTIFIKASI MONITORING IBU NIFAS - KOTA SURABAYA]
+export function waAssign01(d: DataPenugasan): PesanWa {
+  return {
+    teks: `[NOTIFIKASI MONITORING IBU NIFAS - KOTA SURABAYA]
 
 Yth. Bidan Kelurahan & Kepala Puskesmas ${d.nama_puskesmas},
 
@@ -54,7 +62,23 @@ BATAS WAKTU KUNJUNGAN: Maksimal 2x24 Jam (Sebelum ${formatWaktu(d.deadline_sla)}
 Jadwal Kunjungan Ulang: ${formatTanggal(d.jadwal_kunjungan_ulang)} di ${d.faskes_tujuan}
 
 Segera lakukan kunjungan rumah dan laporkan hasilnya melalui tautan resmi berikut:
-${d.url_kunjungan_token}`;
+${d.url_kunjungan_token}${PENUTUP}`,
+    parameter: [
+      d.nama_puskesmas,
+      d.nama_rs,
+      d.nama_ibu,
+      d.nik,
+      d.alamat_lengkap,
+      d.no_whatsapp,
+      d.diagnosis_sebelum_pulang,
+      d.diagnosis_perawatan,
+      d.rekomendasi_perawatan,
+      formatWaktu(d.deadline_sla),
+      formatTanggal(d.jadwal_kunjungan_ulang),
+      d.faskes_tujuan,
+      d.url_kunjungan_token,
+    ],
+  };
 }
 
 export type DataEdukasi = {
@@ -65,8 +89,9 @@ export type DataEdukasi = {
   no_whatsapp_bidan: string;
 };
 
-export function waEduPasien(d: DataEdukasi) {
-  return `Halo Ibu ${d.nama_ibu},
+export function waEduPasien(d: DataEdukasi): PesanWa {
+  return {
+    teks: `Halo Ibu ${d.nama_ibu},
 
 Salam hangat dari Tim Layanan Kesehatan Ibu dan Anak Kota Surabaya. Kami siap mendampingi masa pemulihan Ibu pasca-melahirkan.
 
@@ -81,9 +106,11 @@ Segera hubungi bidan atau faskes terdekat jika Ibu merasakan salah satu TANDA BA
 5. Pusing berat, muntah terus-menerus, atau lemas ekstrem
 
 Kontak Bidan Kelurahan Pendamping Anda:
-Bidan ${d.nama_bidan}: ${d.no_whatsapp_bidan}
+Bidan ${d.nama_bidan} dengan nomor ${d.no_whatsapp_bidan}
 
-Bersama Kita Pastikan Ibu dan Bayi Sehat, Aman, dan Sejahtera.`;
+Bersama Kita Pastikan Ibu dan Bayi Sehat, Aman, dan Sejahtera.`,
+    parameter: [d.nama_ibu, d.faskes_tujuan, formatTanggal(d.jadwal_kunjungan_ulang), d.nama_bidan, d.no_whatsapp_bidan],
+  };
 }
 
 // Teks berikut tidak dirinci di PRD 6.2; disusun mengikuti gaya template di atas.
@@ -96,8 +123,9 @@ export type DataSla = {
   url_kunjungan_token: string;
 };
 
-export function waRemind24h(d: DataSla) {
-  return `[PENGINGAT KUNJUNGAN NIFAS - SISA WAKTU 24 JAM]
+export function waRemind24h(d: DataSla): PesanWa {
+  return {
+    teks: `[PENGINGAT KUNJUNGAN NIFAS - SISA WAKTU 24 JAM]
 
 Kunjungan rumah untuk pasien berikut belum dilaporkan:
 - Nama Ibu: ${d.nama_ibu}
@@ -107,11 +135,14 @@ Kunjungan rumah untuk pasien berikut belum dilaporkan:
 Batas waktu kunjungan: ${formatWaktu(d.deadline_sla)}
 
 Laporkan hasil kunjungan melalui tautan berikut:
-${d.url_kunjungan_token}`;
+${d.url_kunjungan_token}${PENUTUP}`,
+    parameter: [d.nama_ibu, d.alamat_lengkap, d.nama_rs, formatWaktu(d.deadline_sla), d.url_kunjungan_token],
+  };
 }
 
-export function waAlert48h(d: DataSla & { nama_bidan: string }) {
-  return `[ESKALASI KETERLAMBATAN KUNJUNGAN NIFAS]
+export function waAlert48h(d: DataSla & { nama_bidan: string }): PesanWa {
+  return {
+    teks: `[ESKALASI KETERLAMBATAN KUNJUNGAN NIFAS]
 
 Batas waktu kunjungan 2x24 jam telah TERLEWATI tanpa laporan:
 - Nama Ibu: ${d.nama_ibu}
@@ -122,11 +153,23 @@ Batas waktu kunjungan 2x24 jam telah TERLEWATI tanpa laporan:
 
 Mohon Kepala Puskesmas segera memastikan kunjungan rumah dilakukan.
 Tautan laporan kunjungan:
-${d.url_kunjungan_token}`;
+${d.url_kunjungan_token}${PENUTUP}`,
+    parameter: [
+      d.nama_ibu,
+      d.alamat_lengkap,
+      d.nama_rs,
+      d.nama_bidan,
+      formatWaktu(d.deadline_sla),
+      d.url_kunjungan_token,
+    ],
+  };
 }
 
-export function waNomorPasienGagal(nama_ibu: string) {
-  return `Nomor WA Pasien ${nama_ibu} tidak valid. Mohon lakukan pengecekan langsung saat kunjungan rumah.`;
+export function waNomorPasienGagal(nama_ibu: string): PesanWa {
+  return {
+    teks: `Nomor WA Pasien ${nama_ibu} tidak valid. Mohon lakukan pengecekan langsung saat kunjungan rumah.`,
+    parameter: [nama_ibu],
+  };
 }
 
 export function waEmergency(d: {
@@ -135,8 +178,9 @@ export function waEmergency(d: {
   no_whatsapp: string;
   deskripsi_gejala_bahaya: string;
   timestamp_laporan: string;
-}) {
-  return `[PERINGATAN BAHAYA NIFAS - SEGERA TINDAK LANJUT]
+}): PesanWa {
+  return {
+    teks: `[PERINGATAN BAHAYA NIFAS - SEGERA TINDAK LANJUT]
 
 Ditemukan indikasi tanda bahaya pada pasien nifas binaan Anda:
 - Nama Ibu: ${d.nama_ibu}
@@ -145,5 +189,7 @@ Ditemukan indikasi tanda bahaya pada pasien nifas binaan Anda:
 - Jenis Masalah: ${d.deskripsi_gejala_bahaya}
 - Waktu Laporan: ${formatWaktu(d.timestamp_laporan)}
 
-Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeriksaan fisik langsung atau memfasilitasi rujukan cepat ke IGD Faskes/RS terdekat!`;
+Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeriksaan fisik langsung atau memfasilitasi rujukan cepat ke IGD Faskes/RS terdekat!`,
+    parameter: [d.nama_ibu, d.alamat_lengkap, d.no_whatsapp, d.deskripsi_gejala_bahaya, formatWaktu(d.timestamp_laporan)],
+  };
 }

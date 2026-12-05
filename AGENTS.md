@@ -61,7 +61,7 @@ Halaman `/admin` tersedia untuk Superadmin Dinkes: tambah master Puskesmas/RS/ke
 ## 5. Arsitektur Komunikasi WhatsApp
 
 Sistem memakai **gateway notifikasi outbound**, bukan bot percakapan dua arah.
-- Implementasi saat ini: Fonnte (`web/src/lib/wa/fonnte.ts`).
+- Implementasi saat ini: WhatsApp Cloud API Meta (`web/src/lib/wa/meta.ts`), gateway tunggal. Fonnte sudah dihapus.
 - Pesan masuk ke `log_notifikasi_wa` dengan status `QUEUED`, lalu dikirim worker `web/src/lib/wa/worker.ts`.
 - Retry maksimal 3 kali dengan exponential backoff; kegagalan permanen menjadi `FAILED`.
 - Kegagalan WA ke pasien memicu notifikasi ke Bidan Kelurahan atau Kepala Puskesmas.
@@ -145,7 +145,7 @@ E2E berjalan pada database yang ditunjuk `.env.local`. Untuk lokal, reset databa
 ## 8. RAB & Keputusan Gateway
 
 RAB, tarif pesan, dan proyeksi biaya adalah dokumen bisnis, bukan spesifikasi teknis. Letakkan rincian di `PLAN.md` atau spreadsheet anggaran, bukan di `AGENTS.md`.
-- Implementasi saat ini memakai Fonnte.
+- Implementasi saat ini memakai WhatsApp Cloud API Meta.
 - Jangan mengklaim tarif Meta Cloud API sebagai biaya implementasi selama gateway final belum diputuskan.
 - Perbedaan gateway wajib diselaraskan dengan RAB sebelum pilot.
 
@@ -179,7 +179,7 @@ Teks pesan mengikuti PRD §6.2. Jangan menambah template KF atau pesan skrining 
    - `GET /api/v1/dashboard/export` (CSV sesuai filter dan kategori)
    - `GET /api/cron` dengan `Authorization: Bearer <CRON_SECRET>`
    - `GET /api/health`
-4. **WhatsApp**: Fonnte (`web/src/lib/wa/fonnte.ts`), antrean `log_notifikasi_wa`, worker `web/src/lib/wa/worker.ts`, cron SLA `web/src/lib/wa/sla.ts`.
+4. **WhatsApp**: WhatsApp Cloud API Meta (`web/src/lib/wa/meta.ts`), antrean `log_notifikasi_wa`, worker `web/src/lib/wa/worker.ts`, webhook status `/api/v1/wa/webhook`, cron SLA `web/src/lib/wa/sla.ts`.
 5. **CSP**: `web/src/middleware.ts`. Origin Supabase lokal (`http://127.0.0.1:54321` dan `ws://127.0.0.1:54321`) wajib diizinkan pada `connect-src` agar Realtime berfungsi.
 6. **Deployment**: Dockerfile standalone non-root, `docker-compose.yml`, dan CI/CD. Target hosting belum ditetapkan; job deploy nonaktif sampai `DEPLOY_ENABLED=true`.
 7. **Prinsip operasional**: tidak terikat SIMPUS/SatuSehat pada fase pilot. Export CSV (`GET /api/v1/dashboard/export`) sudah diimplementasikan dan diuji, bukan backlog.

@@ -88,7 +88,8 @@ async function antrekanDarurat(db: Db, d: DischargeDarurat) {
       peran_penerima: n.role,
       template_id: "WA-EMERGENCY",
       prioritas: "URGENT",
-      pesan_terkirim: pesan,
+      pesan_terkirim: pesan.teks,
+      parameter_template: JSON.stringify(pesan.parameter),
       next_retry_at: sekarang,
     })),
   );

@@ -50,13 +50,15 @@ export async function prosesSla() {
 
   for (const d of perluPengingat ?? []) {
     if (!d.bidan) continue; // Belum ada bidan; Kepala Puskesmas sudah menerima tembusan penugasan.
+    const pesan = waRemind24h(dataSla(d));
     antrean.push({
       discharge_id: d.id,
       nomor_tujuan: d.bidan.no_whatsapp,
       peran_penerima: "BIDAN_KELURAHAN",
       template_id: "WA-REMIND-24H",
       prioritas: "NORMAL",
-      pesan_terkirim: waRemind24h(dataSla(d)),
+      pesan_terkirim: pesan.teks,
+      parameter_template: JSON.stringify(pesan.parameter),
       next_retry_at: iso,
     });
   }
@@ -89,7 +91,8 @@ export async function prosesSla() {
           peran_penerima: "KEPALA_PUSKESMAS",
           template_id: "WA-ALERT-48H",
           prioritas: "HIGH",
-          pesan_terkirim: pesan,
+          pesan_terkirim: pesan.teks,
+          parameter_template: JSON.stringify(pesan.parameter),
           next_retry_at: iso,
         });
       }

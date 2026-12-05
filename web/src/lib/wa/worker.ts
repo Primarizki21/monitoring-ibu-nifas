@@ -1,6 +1,7 @@
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/server";
-import { kirimWa } from "./fonnte";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { kirimWa } from "./meta";
 import { waNomorPasienGagal } from "./template";
 import { dekripsiBanyak } from "@/lib/kripto";
 
@@ -8,7 +9,7 @@ import { dekripsiBanyak } from "@/lib/kripto";
 const MAKS_PERCOBAAN = 4;
 const BACKOFF_DASAR_DETIK = 30; // 30 dtk, 1 mnt, 2 mnt
 
-type Db = ReturnType<typeof createAdminClient>;
+type Db = SupabaseClient;
 
 type BarisAntrean = {
   id: string;
@@ -17,6 +18,7 @@ type BarisAntrean = {
   peran_penerima: string;
   template_id: string;
   pesan_terkirim: string;
+  parameter_template: string | null;
   jumlah_percobaan: number;
 };
 
@@ -26,23 +28,35 @@ export type RingkasanWorker = { diproses: number; terkirim: number; diulang: num
 export async function prosesAntreanWa(batas = 20, db: Db = createAdminClient()): Promise<RingkasanWorker> {
   const ringkasan: RingkasanWorker = { diproses: 0, terkirim: 0, diulang: 0, gagal: 0 };
   // Gateway belum dikonfigurasi: biarkan pesan tetap QUEUED agar tidak habis jatah retry-nya.
-  if (!env().FONNTE_TOKEN) return ringkasan;
+  if (!env().WA_ACCESS_TOKEN || !env().WA_PHONE_NUMBER_ID) return ringkasan;
 
   const { data, error } = await db.rpc("ambil_antrean_wa", { p_batas: batas });
   if (error) throw error;
 
   // Berurutan, bukan paralel: kiriman beruntun dari satu nomor rawan diblokir WhatsApp.
   const antrean = (data ?? []) as BarisAntrean[];
-  const pesan = await dekripsiBanyak(db, antrean.map((b) => b.pesan_terkirim));
+  const parameter = await dekripsiBanyak(db, antrean.map((b) => b.parameter_template));
   for (const [i, baris] of antrean.entries()) {
     ringkasan.diproses++;
-    const hasil = await kirimWa(baris.nomor_tujuan, pesan[i]);
+    if (parameter[i] === null) {
+      // Baris lama tanpa parameter template tidak bisa dikirim sebagai template Meta.
+      ringkasan.gagal++;
+      await gagal(db, baris.id, "parameter_template kosong");
+      continue;
+    }
+    const hasil = await kirimWa(baris.template_id, baris.nomor_tujuan, JSON.parse(parameter[i]) as string[]);
 
     if (hasil.ok) {
       ringkasan.terkirim++;
       await db
         .from("log_notifikasi_wa")
-        .update({ status_pengiriman: "SENT", next_retry_at: null, response_gateway: hasil.respons })
+        .update({
+          status_pengiriman: "SENT",
+          wamid: hasil.wamid,
+          dikirim_at: new Date().toISOString(),
+          next_retry_at: null,
+          response_gateway: hasil.respons,
+        })
         .eq("id", baris.id);
       continue;
     }
@@ -58,16 +72,20 @@ export async function prosesAntreanWa(batas = 20, db: Db = createAdminClient()):
     }
 
     ringkasan.gagal++;
-    await db
-      .from("log_notifikasi_wa")
-      .update({ status_pengiriman: "FAILED", next_retry_at: null, response_gateway: hasil.respons })
-      .eq("id", baris.id);
+    await gagal(db, baris.id, hasil.kode);
     if (baris.peran_penerima === "IBU_NIFAS" && baris.discharge_id) {
       await kabariBidanNomorGagal(db, baris.discharge_id);
     }
   }
 
   return ringkasan;
+}
+
+async function gagal(db: Db, id: string, kode: string) {
+  await db
+    .from("log_notifikasi_wa")
+    .update({ status_pengiriman: "FAILED", next_retry_at: null, kode_error: kode })
+    .eq("id", id);
 }
 
 // PRD 7.3: WA ke pasien gagal -> beri tahu Bidan Kelurahan (atau Kepala Puskesmas bila belum ada bidan).
@@ -90,6 +108,7 @@ async function kabariBidanNomorGagal(db: Db, dischargeId: string) {
     penerima = (kapus ?? []).map((k) => ({ nomor: k.no_whatsapp, peran: "KEPALA_PUSKESMAS" }));
   }
 
+  const pesan = waNomorPasienGagal(d.nama_ibu);
   await db.from("log_notifikasi_wa").insert(
     penerima.map((p) => ({
       discharge_id: dischargeId,
@@ -97,7 +116,8 @@ async function kabariBidanNomorGagal(db: Db, dischargeId: string) {
       peran_penerima: p.peran,
       template_id: "WA-PASIEN-GAGAL",
       prioritas: "HIGH",
-      pesan_terkirim: waNomorPasienGagal(d.nama_ibu),
+      pesan_terkirim: pesan.teks,
+      parameter_template: JSON.stringify(pesan.parameter),
       next_retry_at: new Date().toISOString(),
     })),
   );

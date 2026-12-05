@@ -139,6 +139,13 @@ async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof disch
   ];
 
   const sekarang = new Date().toISOString();
+  const pesanEdu = waEduPasien({
+    nama_ibu: input.nama_ibu,
+    faskes_tujuan: faskesTujuan ?? "-",
+    jadwal_kunjungan_ulang: input.jadwal_kunjungan_ulang,
+    nama_bidan: bidan?.nama_lengkap ?? `di ${puskesmas?.nama_puskesmas ?? "Puskesmas"}`,
+    no_whatsapp_bidan: bidan?.no_whatsapp ?? kapus?.[0]?.no_whatsapp ?? "-",
+  });
   const antrean = [
     ...penerimaTugas.map((p) => ({
       discharge_id: d.id,
@@ -146,7 +153,8 @@ async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof disch
       peran_penerima: p.peran,
       template_id: "WA-ASSIGN-01",
       prioritas: "HIGH",
-      pesan_terkirim: pesanTugas,
+      pesan_terkirim: pesanTugas.teks,
+      parameter_template: JSON.stringify(pesanTugas.parameter),
       next_retry_at: sekarang,
     })),
     {
@@ -155,13 +163,8 @@ async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof disch
       peran_penerima: "IBU_NIFAS",
       template_id: "WA-EDU-PASIEN",
       prioritas: "NORMAL",
-      pesan_terkirim: waEduPasien({
-        nama_ibu: input.nama_ibu,
-        faskes_tujuan: faskesTujuan ?? "-",
-        jadwal_kunjungan_ulang: input.jadwal_kunjungan_ulang,
-        nama_bidan: bidan?.nama_lengkap ?? `di ${puskesmas?.nama_puskesmas ?? "Puskesmas"}`,
-        no_whatsapp_bidan: bidan?.no_whatsapp ?? kapus?.[0]?.no_whatsapp ?? "-",
-      }),
+      pesan_terkirim: pesanEdu.teks,
+      parameter_template: JSON.stringify(pesanEdu.parameter),
       next_retry_at: sekarang,
     },
   ];
