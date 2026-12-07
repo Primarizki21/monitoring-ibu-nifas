@@ -1,24 +1,15 @@
 import Link from "next/link";
-import { LogIn, MapPinned, Smartphone, Stethoscope, Zap } from "lucide-react";
-import { Logo } from "@/components/aset/logo";
-import { AlurKunjungan } from "@/components/landing/alur";
-import { HeroAdegan } from "@/components/landing/hero";
-import { AvatarPeran, IkonTandaBahaya } from "@/components/landing/ilustrasi-landing";
-import { PonselBidan } from "@/components/landing/ponsel";
+import { ArrowDown, LogIn, Siren } from "lucide-react";
+import { Logo, LogoMark } from "@/components/aset/logo";
+import { AlurKerja } from "@/components/landing/alur";
+import { IkonTandaBahaya } from "@/components/landing/ilustrasi-landing";
+import { JendelaAplikasi } from "@/components/landing/jendela";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
-  title: "SIM-Nifas Surabaya: kunjungan rumah ibu nifas dalam 48 jam",
-  description: "Rumah sakit, Puskesmas, dan bidan kelurahan di Surabaya memantau ibu nifas dari hari kepulangan sampai kontrol ulang.",
+  title: { absolute: "SI-NIFA: kunjungan rumah ibu nifas Surabaya dalam 48 jam" },
+  description: "Sistem Informasi Monitoring Nifas. Rumah sakit, Puskesmas, dan bidan kelurahan di Surabaya memantau ibu nifas dari hari kepulangan sampai kontrol ulang.",
 };
-
-const PERAN = [
-  { avatar: "bidan-rs", nama: "Bidan rumah sakit", tugas: "Mengisi data kepulangan, diagnosis, dan anjuran perawatan saat ibu keluar RS." },
-  { avatar: "bidan-kelurahan", nama: "Bidan kelurahan", tugas: "Menerima tugas lewat WhatsApp, berkunjung ke rumah, dan mengirim laporan dari ponsel." },
-  { avatar: "kepala-puskesmas", nama: "Kepala Puskesmas", tugas: "Mengawasi kunjungan di wilayahnya dan menerima eskalasi bila ada keterlambatan atau bahaya." },
-  { avatar: "dinkes", nama: "Dinas Kesehatan", tugas: "Melihat capaian seluruh kota dan data untuk audit maternal perinatal." },
-  { avatar: "ibu", nama: "Ibu nifas", tugas: "Menerima jadwal kontrol, nomor bidan pendamping, dan edukasi tanda bahaya lewat WhatsApp." },
-] as const;
 
 const TANDA = [
   { tanda: "demam", label: "Demam lebih dari 38 °C" },
@@ -28,210 +19,202 @@ const TANDA = [
   { tanda: "pusing", label: "Pusing berat, muntah, atau lemas" },
 ] as const;
 
-const WILAYAH = [
-  { kecamatan: "Bubutan", puskesmas: 3, rs: 2 },
-  { kecamatan: "Gubeng", puskesmas: 2, rs: 5 },
-  { kecamatan: "Kenjeran", puskesmas: 3, rs: 3 },
-  { kecamatan: "Mulyorejo", puskesmas: 1, rs: 1 },
-  { kecamatan: "Simokerto", puskesmas: 3, rs: 2 },
-  { kecamatan: "Tambaksari", puskesmas: 3, rs: 2 },
+// Yang pertama dilihat tiap peran setelah masuk, dengan potongan layar aslinya.
+const PERAN = [
+  { nama: "Bidan rumah sakit", Potongan: PotonganKrs, lihat: "Formulir pemulangan pasien, langsung terbuka." },
+  { nama: "Bidan kelurahan", Potongan: PotonganAntrean, lihat: "Ibu yang harus dikunjungi hari ini, yang batas waktunya paling dekat di atas." },
+  { nama: "Kepala Puskesmas", Potongan: PotonganAlert, lihat: "Tanda bahaya yang belum ditangani dan kunjungan yang hampir terlambat." },
+  { nama: "Dinas Kesehatan", Potongan: PotonganCakupan, lihat: "Cakupan kunjungan 48 jam seluruh kota, dirinci per Puskesmas." },
 ];
+
+// Bagian setelah hero setinggi satu layar di desktop; di ponsel tumbuh mengikuti isinya.
+const LAYAR = "lg:flex lg:min-h-[calc(100svh-4rem)] lg:items-center";
+
+// Satu gaya tombol untuk seluruh halaman: naik sedikit saat disorot, mengecil saat ditekan.
+const TOMBOL = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]";
 
 export default async function Beranda() {
   // Cukup cek sesi secara lokal; beranda publik tidak perlu menunggu query profil.
   const { data } = await (await createClient()).auth.getClaims();
-  const masuk = data?.claims ? { href: "/dashboard", label: "Buka SIM-Nifas" } : { href: "/login", label: "Masuk" };
+  const masuk = data?.claims ? { href: "/dashboard", label: "Buka SI-NIFA" } : { href: "/login", label: "Masuk ke SI-NIFA" };
 
   return (
-    <>
-      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4">
-        <nav className="kaca mx-auto flex max-w-7xl items-center gap-6 rounded-2xl px-4 py-2.5" aria-label="Utama">
+    <div className="bg-embun">
+      <header className="sticky top-0 z-30 border-b border-garis/70 bg-embun/95 backdrop-blur-sm">
+        <nav className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 sm:px-6" aria-label="Utama">
           <Logo />
-          <div className="hidden gap-1 text-sm font-medium text-tinta-redup md:flex">
-            <a href="#alur" className="rounded-lg px-3 py-2 hover:bg-white/60 hover:text-selat">Alur 48 jam</a>
-            <a href="#peran" className="rounded-lg px-3 py-2 hover:bg-white/60 hover:text-selat">Siapa saja terlibat</a>
-            <a href="#tanda-bahaya" className="rounded-lg px-3 py-2 hover:bg-white/60 hover:text-selat">Tanda bahaya</a>
+          <div className="hidden h-full gap-1 text-sm font-semibold text-tinta-redup md:flex">
+            {[
+              ["#alur", "Cara kerja"],
+              ["#tanda-bahaya", "Tanda bahaya"],
+              ["#peran", "Untuk petugas"],
+            ].map(([href, label]) => (
+              <a key={href} href={href} className="group relative inline-flex min-h-11 items-center px-3 transition-colors hover:text-tinta">
+                {label}
+                <span className="absolute inset-x-3 bottom-3 h-0.5 origin-left scale-x-0 rounded-full bg-selat transition-transform duration-300 group-hover:scale-x-100" aria-hidden="true" />
+              </a>
+            ))}
           </div>
-          <Link href={masuk.href} className="btn-primary ml-auto px-4 py-2.5 text-sm">
+          <Link href={masuk.href} className={`${TOMBOL} ml-auto min-h-11 bg-selat px-5 text-sm text-white hover:bg-selat-tua`}>
             <LogIn className="size-4" aria-hidden="true" />
-            {masuk.label}
+            <span className="hidden sm:inline">{masuk.label}</span>
+            <span className="sm:hidden">Masuk</span>
           </Link>
         </nav>
       </header>
 
-      <main className="overflow-x-clip">
-        {/* Hero */}
-        <section className="mx-auto max-w-7xl px-3 pb-16 pt-10 sm:px-4 lg:pt-16">
-          <div className="grid gap-6 px-1 lg:grid-cols-[1.25fr_1fr] lg:items-end lg:gap-12">
-            <h1 className="max-w-[16ch] text-balance font-display text-4xl font-semibold leading-[1.04] tracking-tight text-selat-tua sm:text-5xl lg:text-6xl">
-              Dari ruang bersalin ke ruang tamu ibu, dalam 48 jam.
+      <main id="isi" className="overflow-x-clip">
+        {/* Hero: judul di tengah, lalu jendela aplikasi naik dari bingkai bercahaya pagi */}
+        <section className="flex min-h-[calc(100svh-4rem)] flex-col px-4 pt-10 sm:px-6 sm:pt-12">
+          <div className="mx-auto max-w-[1040px] text-center">
+            <h1 data-enter className="mx-auto mt-4 text-[clamp(2.6rem,5.4vw,4.75rem)] font-bold leading-[1.03] tracking-[-0.035em] text-balance text-tinta">
+              Ibu pulang, bidan datang <br className="hidden sm:block" />
+              dalam 48 jam
             </h1>
-            <div className="space-y-5 pb-1">
-              <p className="max-w-[46ch] text-lg text-tinta-redup">
-                Saat ibu pulang dari rumah sakit, bidan kelurahannya langsung tahu. SIM-Nifas mengantar data kepulangan ke Puskesmas, mengingatkan kunjungan rumah, dan membunyikan tanda bahaya.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Link href={masuk.href} className="btn-primary">
-                  {masuk.label}
-                </Link>
-                <a href="#alur" className="btn-secondary">
-                  Lihat cara kerjanya
-                </a>
-              </div>
-            </div>
-          </div>
-          <div className="mt-10">
-            <HeroAdegan />
-          </div>
-        </section>
-
-        {/* Mengapa */}
-        <section className="mx-auto max-w-7xl px-3 pb-20 sm:px-4">
-          <div className="kaca grid gap-6 rounded-[2rem] p-6 sm:p-8 md:grid-cols-3">
-            <Fakta angka="90,9%" isi="kematian ibu di Surabaya tahun 2024 terjadi pada masa nifas." />
-            <Fakta angka="100%" isi="ibu nifas di RS tipe B yang diteliti belum mendapat perencanaan pulang yang terhubung ke Puskesmas." />
-            <Fakta angka="10,81%" isi="ibu nifas tidak datang kontrol ulang setelah pulang." />
-            <p className="text-xs text-tinta-redup md:col-span-3">Sumber: data kesehatan Kota Surabaya 2024 dan studi pendahuluan 2025 di rumah sakit tipe B Kota Surabaya.</p>
-          </div>
-        </section>
-
-        {/* Alur */}
-        <section id="alur" className="scroll-mt-24 mx-auto grid max-w-7xl gap-10 px-3 pb-24 sm:px-4 lg:grid-cols-[1fr_1.4fr]">
-          <div className="px-1 lg:sticky lg:top-28 lg:self-start">
-            <h2 className="max-w-[18ch] font-display text-3xl font-semibold tracking-tight text-selat-tua sm:text-4xl">Apa yang terjadi setelah ibu pulang</h2>
-            <p className="mt-3 max-w-[44ch] text-tinta-redup">
-              Setiap kepulangan memulai hitungan 48 jam. Sistem yang menjaga hitungan itu, supaya tidak ada ibu yang terlewat di antara rumah sakit dan Puskesmas.
+            <p data-enter style={{ animationDelay: "160ms" }} className="mx-auto mt-4 max-w-[56ch] text-lg leading-relaxed text-pretty text-tinta-redup">
+              Saat ibu nifas pulang dari rumah sakit di Surabaya, <span translate="no">SI-NIFA</span> memberi tahu bidan di kelurahannya, mengingatkan ibu jadwal kontrol, dan memantau kunjungan rumah sampai selesai.
             </p>
+            <div data-enter style={{ animationDelay: "240ms" }} className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href={masuk.href} className={`${TOMBOL} bg-selat text-white shadow-[0_10px_24px_-12px_rgb(10_107_93/0.7)] hover:bg-selat-tua`}>
+                {masuk.label}
+              </Link>
+              <a href="#alur" className={`${TOMBOL} bg-white text-tinta ring-1 ring-garis hover:ring-selat/40`}>
+                <ArrowDown className="size-4" aria-hidden="true" />
+                Lihat cara kerjanya
+              </a>
+            </div>
           </div>
-          <AlurKunjungan />
-        </section>
 
-        {/* Ponsel bidan */}
-        <section className="mx-auto max-w-7xl px-3 pb-24 sm:px-4">
-          <div className="kaca grid items-center gap-10 overflow-hidden rounded-[2.25rem] p-6 sm:p-10 lg:grid-cols-[auto_1fr] lg:gap-16 lg:p-14">
-            <PonselBidan className="mx-auto" />
-            <div>
-              <h2 className="max-w-[20ch] font-display text-3xl font-semibold tracking-tight text-selat-tua sm:text-4xl">Laporan kunjungan cukup dari tautan WhatsApp</h2>
-              <ul className="mt-6 space-y-5">
-                <Fitur ikon={<Smartphone className="size-5" />} judul="Tanpa perlu masuk akun">
-                  Tautan di pesan WhatsApp langsung membuka formulir pasien yang benar. Berlaku 7 hari dan hanya bisa dikirim sekali.
-                </Fitur>
-                <Fitur ikon={<Stethoscope className="size-5" />} judul="Pemeriksaan singkat, tombol besar">
-                  Suhu tubuh, empat tanda bahaya, dan hasil kunjungan. Nyaman diisi dengan satu tangan di teras rumah ibu.
-                </Fitur>
-                <Fitur ikon={<Zap className="size-5" />} judul="Triase langsung saat disimpan">
-                  Suhu di atas 38 °C atau satu tanda bahaya saja sudah cukup untuk mengirim peringatan darurat ke Kepala Puskesmas.
-                </Fitur>
-              </ul>
+          <div
+            data-enter
+            style={{
+              animationDelay: "360ms",
+              background: "radial-gradient(120% 90% at 50% 0%, #fde3c4 0%, #fbeee2 38%, #e6f2ec 78%, #f6f8f3 100%)",
+              maskImage: "linear-gradient(#000 82%, transparent)",
+              WebkitMaskImage: "linear-gradient(#000 82%, transparent)",
+            }}
+            className="mx-auto mt-9 w-full max-w-7xl flex-1 rounded-t-[2rem] px-4 pt-6 sm:px-10 sm:pt-10"
+          >
+            <div className="mx-auto max-w-[920px]">
+              <JendelaAplikasi />
             </div>
           </div>
         </section>
 
-        {/* Peran */}
-        <section id="peran" className="scroll-mt-24 mx-auto max-w-7xl px-3 pb-24 sm:px-4">
-          <h2 className="px-1 font-display text-3xl font-semibold tracking-tight text-selat-tua sm:text-4xl">Siapa saja terlibat</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {PERAN.map((p) => (
-              <article key={p.nama} className="kaca rounded-[var(--radius-kaca)] p-5">
-                <AvatarPeran peran={p.avatar} className="size-20" />
-                <h3 className="mt-4 font-display text-lg font-semibold">{p.nama}</h3>
-                <p className="mt-1 text-sm text-tinta-redup">{p.tugas}</p>
-              </article>
-            ))}
+        {/* Cara kerja: satu momen yang mengikuti scroll */}
+        <section id="alur" className="scroll-mt-16 px-4 pt-24 pb-24 sm:px-6 lg:pb-8">
+          <div className="mx-auto max-w-7xl">
+            <h2 className="max-w-[20ch] text-3xl font-bold tracking-[-0.025em] text-balance text-tinta sm:text-5xl">Dari pintu rumah sakit sampai pintu rumah ibu</h2>
+            <p className="mt-4 max-w-[56ch] text-lg text-tinta-redup">Empat langkah yang sama untuk setiap ibu, dikerjakan oleh petugas yang berbeda.</p>
+            <div className="mt-12">
+              <AlurKerja />
+            </div>
           </div>
         </section>
 
         {/* Tanda bahaya */}
-        <section id="tanda-bahaya" className="scroll-mt-24 mx-auto max-w-7xl px-3 pb-24 sm:px-4">
-          <div className="overflow-hidden rounded-[2.25rem] bg-gradient-to-br from-selat to-selat-tua p-6 text-white shadow-[0_40px_80px_-40px_rgb(10_52_64/0.9)] sm:p-10">
-            <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-center">
-              <div>
-                <h2 className="max-w-[16ch] font-display text-3xl font-semibold tracking-tight sm:text-4xl">Lima tanda bahaya nifas</h2>
-                <p className="mt-3 max-w-[44ch] text-white/80">
-                  Pesan ini dikirim ke setiap ibu saat pulang. Bila salah satu muncul, segera hubungi bidan atau datang ke fasilitas kesehatan terdekat.
-                </p>
-              </div>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {TANDA.map((t) => (
-                  <li key={t.tanda} className="kaca-gelap flex flex-col items-center gap-3 rounded-2xl p-4 text-center">
-                    <IkonTandaBahaya tanda={t.tanda} className="size-16" />
-                    <span className="text-sm font-medium leading-snug">{t.label}</span>
-                  </li>
-                ))}
-              </ul>
+        <section id="tanda-bahaya" className={`scroll-mt-16 bg-jambu px-4 py-24 sm:px-6 ${LAYAR}`}>
+          <div className="mx-auto w-full max-w-7xl">
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
+              <h2 className="max-w-[18ch] text-3xl font-bold tracking-[-0.025em] text-balance text-tinta sm:text-5xl">Lima tanda bahaya yang dikenalkan ke setiap ibu</h2>
+              <p className="max-w-[52ch] text-lg text-tinta-redup lg:justify-self-end">
+                Bila salah satu muncul, ibu menghubungi bidan atau datang ke IGD terdekat. Bila bidan menemukannya saat berkunjung, Kepala Puskesmas langsung mendapat peringatan.
+              </p>
             </div>
-          </div>
-        </section>
-
-        {/* Wilayah */}
-        <section className="mx-auto max-w-7xl px-3 pb-24 sm:px-4">
-          <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-center">
-            <div className="px-1">
-              <h2 className="font-display text-3xl font-semibold tracking-tight text-selat-tua sm:text-4xl">Enam kecamatan percontohan</h2>
-              <p className="mt-3 max-w-[44ch] text-tinta-redup">Uji coba dimulai di wilayah utara dan timur Surabaya, menghubungkan 15 Puskesmas dengan 15 rumah sakit rujukan.</p>
-            </div>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {WILAYAH.map((w) => (
-                <li key={w.kecamatan} className="kaca flex items-start gap-3 rounded-2xl p-4">
-                  <MapPinned className="mt-0.5 size-5 shrink-0 text-kunyit-tua" aria-hidden="true" />
-                  <div>
-                    <p className="font-display text-lg font-semibold leading-tight">{w.kecamatan}</p>
-                    <p className="text-sm text-tinta-redup">
-                      {w.puskesmas} Puskesmas, {w.rs} RS
-                    </p>
-                  </div>
+            <ul className="mt-14 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {TANDA.map((t) => (
+                <li key={t.tanda} className="flex flex-col items-center gap-4 rounded-3xl bg-white p-6 text-center">
+                  <IkonTandaBahaya tanda={t.tanda} className="size-20" />
+                  <span className="font-semibold leading-snug text-tinta">{t.label}</span>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-3 pb-12 sm:px-4">
-          <div className="kaca flex flex-col items-start gap-5 rounded-[2rem] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div>
-              <h2 className="font-display text-2xl font-semibold text-tinta">Petugas kesehatan di wilayah percontohan?</h2>
-              <p className="text-tinta-redup">Masuk dengan akun dari Dinas Kesehatan. Bidan kelurahan cukup membuka tautan dari WhatsApp.</p>
+        {/* Untuk petugas, lalu ajakan masuk */}
+        <section id="peran" className={`scroll-mt-16 px-4 py-24 sm:px-6 ${LAYAR}`}>
+          <div className="mx-auto w-full max-w-7xl">
+            <h2 className="max-w-[20ch] text-3xl font-bold tracking-[-0.025em] text-balance text-tinta sm:text-5xl">Setiap petugas langsung melihat tugasnya</h2>
+            <p className="mt-4 max-w-[56ch] text-lg text-tinta-redup">Halaman pertama setelah masuk berbeda untuk tiap peran. Grafik dan laporan tetap ada di satu tab tersendiri.</p>
+            <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PERAN.map((p) => (
+                <li key={p.nama} className="flex flex-col rounded-3xl bg-white p-6 ring-1 ring-garis">
+                  <div className="flex h-20 items-center rounded-2xl bg-kapas px-4" aria-hidden="true">
+                    <p.Potongan />
+                  </div>
+                  <h3 className="mt-5 text-lg font-bold text-tinta">{p.nama}</h3>
+                  <p className="mt-1.5 text-tinta-redup">{p.lihat}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-col items-start gap-6 rounded-3xl bg-selat-tua px-8 py-8 text-white sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-center gap-4 text-xl font-bold">
+                <LogoMark className="size-10 shrink-0" />
+                Tugas kunjungan hari ini sudah menunggu di dasbor Anda.
+              </p>
+              <Link href={masuk.href} className={`${TOMBOL} shrink-0 bg-white text-selat-tua hover:bg-selat-50`}>
+                <LogIn className="size-4" aria-hidden="true" />
+                {masuk.label}
+              </Link>
             </div>
-            <Link href={masuk.href} className="btn-primary shrink-0">
-              <LogIn className="size-4" aria-hidden="true" />
-              {masuk.label}
-            </Link>
           </div>
         </section>
       </main>
 
-      <footer className="mx-auto max-w-7xl px-4 pb-10 pt-4 text-sm text-tinta-redup">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-selat/10 pt-6">
+      <footer className="border-t border-garis px-4 pb-10 pt-6 text-sm text-tinta-redup sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <Logo />
-          <p>Prototipe program pengabdian masyarakat untuk pemantauan ibu nifas Kota Surabaya.</p>
-          <Link href="/privasi" className="underline underline-offset-4 hover:text-selat">
-            Kebijakan Privasi
+          <p className="max-w-[60ch]">Prototipe pengabdian masyarakat. Data: kesehatan Kota Surabaya 2024 dan studi pendahuluan 2025 di RS tipe B Surabaya.</p>
+          <Link href="/privasi" className="tautan inline-flex min-h-11 items-center">
+            Kebijakan privasi
           </Link>
         </div>
       </footer>
-    </>
-  );
-}
-
-function Fakta({ angka, isi }: { angka: string; isi: string }) {
-  return (
-    <div>
-      <p className="font-display text-4xl font-semibold tabular-nums text-selat-tua">{angka}</p>
-      <p className="mt-1 max-w-[34ch] text-tinta-redup">{isi}</p>
     </div>
   );
 }
 
-function Fitur({ ikon, judul, children }: { ikon: React.ReactNode; judul: string; children: React.ReactNode }) {
+function PotonganKrs() {
   return (
-    <li className="flex gap-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-kunyit/20 text-kunyit-tua" aria-hidden="true">
-        {ikon}
-      </span>
-      <div>
-        <h3 className="font-semibold text-tinta">{judul}</h3>
-        <p className="text-tinta-redup">{children}</p>
+    <div className="w-full">
+      <div className="grid grid-cols-4 gap-1">
+        {[1, 0, 0, 0].map((p, i) => (
+          <span key={i} className={`h-1.5 rounded-full ${p ? "bg-selat" : "bg-garis"}`} />
+        ))}
       </div>
-    </li>
+      <p className="mt-2 text-sm font-bold text-tinta">Identitas ibu</p>
+    </div>
+  );
+}
+
+function PotonganAntrean() {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-11 place-items-center rounded-full text-xs font-bold text-tinta" style={{ background: "conic-gradient(#0a6b5d 0 44%, #dce5e3 0)" }}>
+        <span className="grid size-8 place-items-center rounded-full bg-kapas">21 j</span>
+      </span>
+      <span className="text-sm font-semibold text-tinta">Dian Handayani</span>
+    </div>
+  );
+}
+
+function PotonganAlert() {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-bahaya px-3 py-2 text-sm font-bold text-white">
+      <Siren className="size-4" />1 tanda bahaya
+    </span>
+  );
+}
+
+function PotonganCakupan() {
+  return (
+    <div className="w-full space-y-1.5">
+      {[90, 76, 62].map((w) => (
+        <span key={w} className="block h-2 rounded-full bg-garis">
+          <span className="block h-full rounded-full bg-selat" style={{ width: `${w}%` }} />
+        </span>
+      ))}
+    </div>
   );
 }

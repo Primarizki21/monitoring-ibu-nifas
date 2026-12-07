@@ -10,12 +10,12 @@ const DIPERBARUI = "7 Desember 2026";
 
 export default function HalamanPrivasi() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
+    <main id="isi" className="mx-auto max-w-3xl px-4 py-10">
       <Link href="/" aria-label="Kembali ke beranda">
         <Logo />
       </Link>
 
-      <article className="kaca mt-8 rounded-3xl p-6 leading-relaxed text-tinta sm:p-10 [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-selat-tua [&_li]:mt-1 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
+      <article className="panel mt-8 rounded-3xl p-6 leading-relaxed text-tinta sm:p-10 [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-selat-tua [&_li]:mt-1 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
         <h1 className="font-display text-3xl font-semibold text-selat-tua">Kebijakan Privasi</h1>
         <p className="text-sm text-tinta-redup">Terakhir diperbarui: {DIPERBARUI}</p>
 

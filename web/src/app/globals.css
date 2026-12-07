@@ -1,93 +1,114 @@
 @import "tailwindcss";
 
-/* Token SIM-NIFAS: laut Selat Madura, jamu kunyit, daun sirih, cahaya subuh. */
+/* Token SI-NIFA. Nama token lama dipertahankan agar kelas yang ada tetap berlaku:
+   selat = pandan (warna utama layanan), kunyit = fajar (khusus waktu & hitung mundur 48 jam). */
 @theme {
-  --color-selat: #0f4c5c;
-  --color-selat-tua: #0a3440;
-  --color-selat-muda: #2f7383;
-  --color-kunyit: #e9a23b;
-  --color-kunyit-tua: #9a5e0c;
-  --color-sirih: #5e8c61;
-  --color-blush: #f4c7c3;
-  --color-kabut: #d8ecea;
-  --color-tinta: #1d2b36;
-  --color-tinta-redup: #4b5d6a;
+  --color-kapas: #f3f6f5;
+  --color-embun: #f6f8f3;
+  --color-jambu: #fbeee2;
+  --color-garis: #dce5e3;
+
+  --color-selat: #0a6b5d;
+  --color-selat-tua: #064a40;
+  --color-selat-muda: #2c7f72;
+  --color-selat-50: #e3f2ee;
+  --color-kunyit: #e8952b;
+  --color-kunyit-tua: #8a520a;
+  --color-sirih: #1d7a4c;
+  --color-blush: #fbe6e8;
+  --color-kabut: #e3f2ee;
+  --color-tinta: #0e2a2f;
+  --color-tinta-redup: #3d5359;
+
+  --color-bahaya: #c42b3c;
+  --color-bahaya-50: #fbe6e8;
+  --color-waspada: #a65f00;
+  --color-waspada-50: #fdf0dc;
+  --color-aman: #1d7a4c;
+  --color-aman-50: #e3f3ea;
+  --color-info: #1f5fa8;
+  --color-info-50: #e4eef9;
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-jakarta), ui-sans-serif, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-kaca: 1.5rem;
+  --radius-kaca: 1.25rem;
+
+  --ease-keluar: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Panel kaca: cukup pekat agar teks tetap kontras di atas latar warna-warni. */
-@utility kaca {
-  background: rgb(255 255 255 / 0.62);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgb(255 255 255 / 0.75);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 24px 48px -24px rgb(15 76 92 / 0.35);
+/* Permukaan solid: tanpa backdrop-filter, jadi ringan dirender di ponsel bidan. */
+@utility panel {
+  background: #fff;
+  border: 1px solid var(--color-garis);
+  box-shadow: 0 1px 2px rgb(14 42 47 / 0.04), 0 8px 24px -16px rgb(14 42 47 / 0.12);
 }
 
-@utility kaca-tipis {
-  background: rgb(255 255 255 / 0.42);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
-  border: 1px solid rgb(255 255 255 / 0.6);
+@utility panel-lembut {
+  background: var(--color-kapas);
+  border: 1px solid var(--color-garis);
 }
 
-@utility kaca-gelap {
-  background: rgb(10 52 64 / 0.72);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgb(255 255 255 / 0.14);
+@utility panel-gelap {
+  background: var(--color-selat-tua);
+  border: 1px solid rgb(255 255 255 / 0.1);
 }
 
 html {
   color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  @apply min-h-screen font-sans text-tinta antialiased;
-  background-color: #eaf3f1;
-  background-image:
-    url("/brand/ombak.svg"),
-    radial-gradient(60rem 40rem at 8% -10%, rgb(244 199 195 / 0.85), transparent 60%),
-    radial-gradient(50rem 36rem at 100% 0%, rgb(233 162 59 / 0.32), transparent 55%),
-    radial-gradient(70rem 50rem at 80% 110%, rgb(47 115 131 / 0.45), transparent 60%),
-    linear-gradient(180deg, #f6ece6 0%, #e4f0ee 55%, #d3e7e6 100%);
-  background-size: 1400px auto, auto, auto, auto, auto;
-  background-position: center bottom, 0 0, 0 0, 0 0, 0 0;
-  background-repeat: repeat-x, no-repeat, no-repeat, no-repeat, no-repeat;
-  background-attachment: fixed;
+  @apply min-h-screen bg-kapas font-sans text-tinta antialiased;
+  font-feature-settings: "ss01";
 }
 
-/* Browser tanpa backdrop-filter: panel jadi putih pekat agar tetap terbaca. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .kaca,
-  .kaca-tipis {
-    background: rgb(255 255 255 / 0.94);
-  }
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a,
+button,
+[role="button"],
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
 }
 
 @layer components {
   .input {
-    @apply block w-full rounded-xl border border-selat/20 bg-white/85 px-3.5 py-2.5 text-base text-tinta shadow-[inset_0_1px_2px_rgb(15_76_92/0.08)] outline-none transition-colors placeholder:text-tinta-redup/60 focus:border-selat-muda focus:bg-white focus:ring-4 focus:ring-selat/15 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-red-500 aria-invalid:ring-red-500/15;
+    @apply block w-full rounded-xl border border-garis bg-white px-3.5 py-3 text-base text-tinta shadow-[inset_0_1px_2px_rgb(14_42_47/0.05)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-tinta-redup/70 hover:border-tinta-redup/40 focus:border-selat focus:ring-4 focus:ring-selat/15 disabled:cursor-not-allowed disabled:bg-kapas disabled:opacity-70 aria-invalid:border-bahaya aria-invalid:ring-bahaya/15;
+  }
+  select.input {
+    @apply bg-white pr-9;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-selat px-5 py-3 font-semibold text-white shadow-[0_10px_24px_-10px_rgb(15_76_92/0.8)] transition-colors hover:bg-selat-tua focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-kunyit/50 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-selat px-5 py-3 font-semibold text-white shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_6px_16px_-8px_rgb(6_74_64/0.7)] transition-[background-color,transform,box-shadow] duration-150 ease-keluar hover:-translate-y-px hover:bg-selat-tua active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60;
   }
   .btn-secondary {
-    @apply kaca-tipis inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-medium text-selat transition-colors hover:bg-white/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-selat/20;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-garis bg-white px-4 py-2.5 font-semibold text-selat-tua transition-[background-color,border-color,transform] duration-150 ease-keluar hover:-translate-y-px hover:border-selat/40 hover:bg-selat-50 active:translate-y-0 active:scale-[0.98];
   }
   .tautan {
-    @apply font-medium text-selat underline decoration-kunyit decoration-2 underline-offset-4 hover:text-selat-tua focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-selat/30;
+    @apply font-semibold text-selat underline decoration-selat/30 decoration-2 underline-offset-4 transition-[text-decoration-color] hover:decoration-selat;
   }
 }
 
+/* Fokus keyboard yang mudah terlihat (pola NHS): garis tinta di dalam, cincin amber di luar.
+   Garis tinta menjaga kontras di atas latar terang; tidak muncul saat diklik. */
 :focus-visible {
-  outline-color: var(--color-selat);
+  outline: 3px solid var(--color-kunyit);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-tinta);
+  border-radius: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -96,13 +117,38 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-/* Satu-satunya animasi saat memuat: cincin SLA terisi dari kosong. */
+/* Cincin SLA terisi dari kosong saat pertama tampil. */
 @keyframes isi-cincin {
   from {
     stroke-dashoffset: var(--keliling);
   }
 }
+
+/* Titik status yang berdenyut pelan, hanya untuk hal yang menunggu tindakan. */
+@keyframes denyut {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Masuk sekali saat halaman dibuka (hero beranda, kartu login). */
+@keyframes masuk {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+[data-enter] {
+  animation: masuk 700ms var(--ease-keluar) both;
+}
+

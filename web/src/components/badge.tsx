@@ -1,10 +1,10 @@
 // Skema warna badge PRD 8.3. Label teks selalu ada, jadi status tidak bergantung pada warna saja.
 const WARNA = {
-  hijau: "bg-emerald-50/80 text-emerald-800 ring-emerald-600/25 [--titik:#059669]",
-  kuning: "bg-amber-50/80 text-amber-900 ring-amber-600/30 [--titik:#d97706]",
-  merah: "bg-red-50/85 text-red-800 ring-red-600/30 [--titik:#dc2626]",
-  biru: "bg-sky-50/80 text-sky-800 ring-sky-600/25 [--titik:#0284c7]",
-  abu: "bg-white/60 text-tinta-redup ring-tinta/15 [--titik:#64748b]",
+  hijau: "bg-aman-50 text-aman ring-aman/25 [--titik:var(--color-aman)]",
+  kuning: "bg-waspada-50 text-waspada ring-waspada/30 [--titik:var(--color-kunyit)]",
+  merah: "bg-bahaya-50 text-bahaya ring-bahaya/25 [--titik:var(--color-bahaya)]",
+  biru: "bg-info-50 text-info ring-info/25 [--titik:var(--color-info)]",
+  abu: "bg-white text-tinta-redup ring-garis [--titik:#7b8c91]",
 } as const;
 
 const STATUS: Record<string, { label: string; warna: keyof typeof WARNA }> = {
@@ -12,7 +12,7 @@ const STATUS: Record<string, { label: string; warna: keyof typeof WARNA }> = {
   KOMPLIKASI: { label: "Komplikasi", warna: "kuning" },
   TANDA_BAHAYA: { label: "Tanda bahaya", warna: "merah" },
   DIRAWAT_KEMBALI: { label: "Dirawat kembali", warna: "biru" },
-  MENINGGAL: { label: "Meninggal", warna: "merah" },
+  MENINGGAL: { label: "Meninggal", warna: "abu" },
   PENDING: { label: "Menunggu kunjungan", warna: "abu" },
   VISITED_ON_TIME: { label: "Dikunjungi ≤ 48 jam", warna: "hijau" },
   VISITED_LATE: { label: "Dikunjungi > 48 jam", warna: "kuning" },
@@ -26,8 +26,8 @@ export function labelStatus(status: string) {
 export function Badge({ status }: { status: string }) {
   const s = STATUS[status] ?? { label: status, warna: "abu" as const };
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset backdrop-blur ${WARNA[s.warna]}`}>
-      <span className="size-1.5 rounded-full bg-[var(--titik)]" aria-hidden="true" />
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${WARNA[s.warna]}`}>
+      <span className={`size-1.5 rounded-full bg-[var(--titik)] ${status === "PENDING" ? "motion-safe:animate-[denyut_2s_ease-in-out_infinite]" : ""}`} aria-hidden="true" />
       {s.label}
     </span>
   );

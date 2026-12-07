@@ -1,6 +1,6 @@
 import { Header } from "@/components/header";
 import { wajibLogin, type Profil } from "@/lib/auth";
-import { ambilAlertAktif, ambilAnalitik, ambilDaftarPasien, filterBawaan, KATEGORI, type Filter, type Kategori } from "@/lib/data/dashboard";
+import { ambilAlertAktif, ambilAnalitik, ambilDaftarPasien, filterBawaan, type Filter } from "@/lib/data/dashboard";
 import { createClient } from "@/lib/supabase/server";
 import { TampilanDashboard } from "./tampilan";
 
@@ -30,15 +30,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     puskesmas_id: UUID.test(q.puskesmas_id ?? "") ? q.puskesmas_id : undefined,
     kelurahan_id: UUID.test(q.kelurahan_id ?? "") ? q.kelurahan_id : undefined,
   };
-  const tab = q.tab === "data" ? "data" : "ringkasan";
-  const kategori = tab === "data" && q.kategori && q.kategori in KATEGORI ? (q.kategori as Kategori) : undefined;
 
   const db = await createClient();
   // Satu round-trip paralel ke Supabase (Singapura ~0,4 dtk): RLS sudah membatasi data, peran hanya untuk tampilan.
   const [profil, { metrics, chart_series }, pasien, alerts, pkm, kel, rs] = await Promise.all([
     wajibLogin(),
     ambilAnalitik(db, filter),
-    ambilDaftarPasien(db, filter, tab === "data" ? 500 : 6, kategori),
+    ambilDaftarPasien(db, filter, 500),
     ambilAlertAktif(db),
     db.from("m_puskesmas").select("id, nama_puskesmas").order("nama_puskesmas"),
     db.from("m_kelurahan").select("id, nama_kelurahan, puskesmas_id").order("nama_kelurahan"),
@@ -49,17 +47,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const kelurahan =
     profil.role === "BIDAN_KELURAHAN" ? null : master.kelurahan.filter((k) => profil.role !== "KEPALA_PUSKESMAS" || k.puskesmas_id === profil.puskesmas_id);
   const cakupan = namaCakupan(profil, master);
+  const jam = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta", hour: "numeric", hourCycle: "h23" }));
+  const salam = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
 
   return (
     <>
       <Header profil={profil} aktif="dashboard" />
       <TampilanDashboard
         nama={profil.nama_lengkap}
+        salam={salam}
         role={profil.role}
         cakupan={cakupan}
-        tab={tab}
-        kategori={kategori}
-        params={Object.fromEntries(Object.entries(q).filter((e): e is [string, string] => typeof e[1] === "string"))}
+        diperbarui={new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
         filter={{ mulai: filter.mulai, selesai: filter.selesai }}
         metrics={metrics}
         chart_series={chart_series}

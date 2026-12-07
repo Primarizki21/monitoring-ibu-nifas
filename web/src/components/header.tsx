@@ -5,7 +5,7 @@ import { Logo } from "@/components/aset/logo";
 import type { Profil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-const NAMA_PERAN: Record<Profil["role"], string> = {
+export const NAMA_PERAN: Record<Profil["role"], string> = {
   SUPERADMIN_DINKES: "Dinkes Kota Surabaya",
   KEPALA_PUSKESMAS: "Kepala Puskesmas",
   BIDAN_KELURAHAN: "Bidan Kelurahan",
@@ -21,6 +21,7 @@ async function keluar() {
 
 function inisial(nama: string) {
   return nama
+    .replace(/^(bd\.|dr\.|ns\.)\s*/i, "")
     .split(/\s+/)
     .slice(0, 2)
     .map((k) => k[0])
@@ -28,46 +29,73 @@ function inisial(nama: string) {
     .toUpperCase();
 }
 
+const BOLEH_KRS: Profil["role"][] = ["BIDAN_RS", "BIDAN_KELURAHAN"];
+
 export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dashboard" }) {
   const menu = [
-    ...(profil.role === "BIDAN_RS" ? [{ href: "/krs", label: "Pulangkan pasien", ikon: ClipboardPlus, kunci: "krs" }] : []),
+    ...(BOLEH_KRS.includes(profil.role) ? [{ href: "/krs", label: "Pulangkan pasien", ikon: ClipboardPlus, kunci: "krs" }] : []),
     { href: "/dashboard", label: "Dashboard", ikon: LayoutDashboard, kunci: "dashboard" },
   ];
 
   return (
-    <header className="sticky top-0 z-20 px-3 pt-3 sm:px-4">
-      <div className="kaca mx-auto flex max-w-7xl items-center gap-3 rounded-2xl px-3 py-2.5 sm:gap-6 sm:px-4">
-        <Link href="/" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-selat/30">
-          <Logo />
-        </Link>
-        <nav className="flex gap-1">
-          {menu.map((m) => (
-            <Link
-              key={m.href}
-              href={m.href}
-              aria-current={aktif === m.kunci ? "page" : undefined}
-              className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-tinta-redup transition-colors hover:bg-white/60 hover:text-selat aria-[current=page]:bg-selat aria-[current=page]:text-white"
-            >
-              <m.ikon className="size-4" aria-hidden="true" />
-              <span className="hidden sm:inline">{m.label}</span>
-            </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="hidden text-right leading-tight md:block">
-            <span className="block text-sm font-semibold">{profil.nama_lengkap}</span>
-            <span className="block text-xs text-tinta-redup">{NAMA_PERAN[profil.role]}</span>
-          </span>
-          <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-blush to-kunyit/70 text-xs font-bold text-selat-tua ring-2 ring-white" aria-hidden="true">
-            {inisial(profil.nama_lengkap)}
-          </span>
-          <form action={keluar}>
-            <button className="grid size-9 place-items-center rounded-xl text-tinta-redup transition-colors hover:bg-white/70 hover:text-selat focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-selat/30" aria-label="Keluar" title="Keluar">
-              <LogOut className="size-4.5" aria-hidden="true" />
-            </button>
-          </form>
+    <>
+      <header className="sticky top-0 z-20 border-b border-garis bg-white/95">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4">
+          <Link href="/" className="rounded-lg" aria-label="SI-NIFA, ke beranda">
+            <Logo />
+          </Link>
+          <nav aria-label="Menu utama" className="hidden h-full gap-1 sm:flex">
+            {menu.map((m) => (
+              <Link
+                key={m.href}
+                href={m.href}
+                aria-current={aktif === m.kunci ? "page" : undefined}
+                className="relative inline-flex items-center gap-2 px-3 text-sm font-semibold text-tinta-redup transition-colors hover:text-tinta aria-[current=page]:text-selat after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-selat after:opacity-0 aria-[current=page]:after:opacity-100"
+              >
+                <m.ikon className="size-4" aria-hidden="true" />
+                {m.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden text-right leading-tight md:block">
+              <span className="block text-sm font-semibold text-tinta">{profil.nama_lengkap}</span>
+              <span className="block text-xs text-tinta-redup">{NAMA_PERAN[profil.role]}</span>
+            </span>
+            <span className="grid size-9 place-items-center rounded-full bg-selat-50 text-xs font-bold text-selat-tua" aria-hidden="true">
+              {inisial(profil.nama_lengkap)}
+            </span>
+            <form action={keluar}>
+              <button className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-tinta-redup transition-colors hover:bg-kapas hover:text-tinta" aria-label="Keluar">
+                <LogOut className="size-4.5" aria-hidden="true" />
+                <span className="hidden lg:inline">Keluar</span>
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Ponsel: menu pindah ke bawah agar terjangkau ibu jari */}
+      {menu.length > 1 && (
+      <nav aria-label="Menu utama ponsel" className="fixed inset-x-0 bottom-0 z-30 border-t border-garis bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${menu.length}, minmax(0, 1fr))` }}>
+          {menu.map((m) => (
+            <li key={m.href}>
+              <Link
+                href={m.href}
+                aria-current={aktif === m.kunci ? "page" : undefined}
+                className="flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-tinta-redup aria-[current=page]:text-selat"
+              >
+                <span className="grid h-7 w-12 place-items-center rounded-full transition-colors [[aria-current=page]_&]:bg-selat-50">
+                  <m.ikon className="size-5" aria-hidden="true" />
+                </span>
+                {m.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      )}
+    </>
   );
 }

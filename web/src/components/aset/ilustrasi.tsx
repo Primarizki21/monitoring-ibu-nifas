@@ -1,10 +1,10 @@
-// Ilustrasi SIM-NIFAS. Palet terbatas pada token tema: selat, kunyit, sirih, blush, kabut.
+// Ilustrasi SI-NIFA. Palet terbatas pada token tema: selat, kunyit, sirih, blush, kabut.
 
-const SELAT = "#0f4c5c";
-const KUNYIT = "#e9a23b";
-const SIRIH = "#5e8c61";
-const BLUSH = "#f4c7c3";
-const KABUT = "#d8ecea";
+const SELAT = "#0a6b5d";
+const KUNYIT = "#e8952b";
+const SIRIH = "#1d7a4c";
+const BLUSH = "#fbe6e8";
+const KABUT = "#e3f2ee";
 
 type Props = { className?: string };
 
