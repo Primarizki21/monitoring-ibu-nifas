@@ -31,6 +31,8 @@ export const dischargeSchema = z.object({
   jadwal_kunjungan_ulang: z.iso.date(),
   faskes_kunjungan_ulang: z.enum(["RS", "PUSKESMAS"]),
   is_readmission: z.boolean().default(false),
+  // Hanya dipakai bila penginput bidan kelurahan; Bidan RS selalu memakai RS-nya sendiri.
+  rs_asal_id: z.uuid("Pilih rumah sakit asal").optional(),
 });
 
 export const kunjunganSchema = z.object({

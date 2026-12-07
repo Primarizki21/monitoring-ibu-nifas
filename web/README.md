@@ -1,4 +1,4 @@
-# SIM-Nifas Web: prototipe demo
+# SI-NIFA (Sistem Informasi Monitoring Nifas) Web: prototipe demo
 
 Aplikasi web untuk **monitoring discharge planning ibu nifas Kota Surabaya**: Bidan RS memulangkan pasien, Bidan Kelurahan menerima tugas kunjungan rumah 2x24 jam lewat WhatsApp, dan Puskesmas/Dinkes memantau dari dashboard dengan Red Alert tanda bahaya.
 
