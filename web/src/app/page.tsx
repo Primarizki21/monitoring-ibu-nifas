@@ -204,6 +204,9 @@ export default async function Beranda() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-selat/10 pt-6">
           <Logo />
           <p>Prototipe program pengabdian masyarakat untuk pemantauan ibu nifas Kota Surabaya.</p>
+          <Link href="/privasi" className="underline underline-offset-4 hover:text-selat">
+            Kebijakan Privasi
+          </Link>
         </div>
       </footer>
     </>
