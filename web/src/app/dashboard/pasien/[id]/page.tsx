@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { ArrowLeft, CalendarCheck, ClipboardList, House, MessageCircle, Siren, Stethoscope, UserRoundCheck } from "lucide-react";
+import { ArrowLeft, CalendarCheck, ChevronDown, ClipboardList, House, MessageCircle, Siren, Stethoscope, UserRoundCheck } from "lucide-react";
 import { IlustrasiRumah } from "@/components/aset/ilustrasi";
 import { Badge, labelStatus } from "@/components/badge";
 import { Header } from "@/components/header";
@@ -9,7 +9,6 @@ import { SlaRing } from "@/components/sla-ring";
 import { wajibLogin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
-import { dekripsi, dekripsiBanyak } from "@/lib/kripto";
 
 // Status lanjutan yang dicatat nakes setelah kunjungan (PRD 3, Tahap 6).
 const STATUS_LANJUTAN = ["SEHAT", "KOMPLIKASI", "TANDA_BAHAYA", "DIRAWAT_KEMBALI", "MENINGGAL"] as const;
@@ -47,11 +46,6 @@ async function selesaikanAlert(formData: FormData) {
 
 type Alert = { id: string; jenis_masalah: string; waktu_laporan: string; is_resolved: boolean; catatan_tindakan: string | null; resolved_at: string | null };
 
-function menitRespons(a: Alert) {
-  if (!a.resolved_at) return null;
-  return Math.max(0, Math.round((new Date(a.resolved_at).getTime() - new Date(a.waktu_laporan).getTime()) / 60_000));
-}
-
 export default async function DetailPasien({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = await createClient();
@@ -73,64 +67,35 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
 
   const laporan = d.laporan as Record<string, string | number | boolean | null> | null;
   const alerts = ((d.alerts ?? []) as Alert[]).sort((a, b) => Number(a.is_resolved) - Number(b.is_resolved));
-
-  const [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi] = await dekripsiBanyak(db, [
-    d.nik,
-    d.no_whatsapp_ibu,
-    d.diagnosis_sebelum_pulang,
-    d.diagnosis_perawatan,
-    d.rekomendasi_perawatan_rumah,
-  ]);
-  const catatan = laporan?.catatan_kebidanan ? await dekripsi(db, String(laporan.catatan_kebidanan)) : null;
   const nakes = PERAN_NAKES.includes(profil.role);
   const belumDikunjungi = d.status_kunjungan === "PENDING" || d.status_kunjungan === "NOT_VISITED";
 
   return (
     <>
       <Header profil={profil} aktif="dashboard" />
-      <main className="mx-auto max-w-5xl space-y-4 px-3 pb-12 pt-6 sm:px-4">
-        <Link href="/dashboard" className="inline-flex items-center gap-1.5 px-1 text-sm font-medium text-selat hover:text-selat-tua">
+      <main id="isi" className="mx-auto max-w-5xl space-y-5 px-4 pb-28 pt-6 sm:pb-12">
+        <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-selat hover:text-selat-tua">
           <ArrowLeft className="size-4" aria-hidden="true" />
           Kembali ke dashboard
         </Link>
-
-        <section className="kaca rounded-[2rem] p-5 sm:p-7">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <SlaRing waktuKrs={d.waktu_krs} deadline={d.deadline_sla} statusKunjungan={d.status_kunjungan} durasiJam={laporan?.durasi_jam_sejak_krs as number | undefined} />
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-3xl font-semibold tracking-tight text-selat-tua">{d.nama_ibu}</h1>
-              <p className="text-sm tabular-nums text-tinta-redup">NIK {nik}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Badge status={d.status_kesehatan} />
-                <Badge status={d.status_kunjungan} />
-                {d.is_readmission && <span className="rounded-full bg-sky-50/80 px-2.5 py-1 text-xs font-semibold text-sky-800 ring-1 ring-sky-600/25">Perawatan berulang</span>}
-              </div>
-            </div>
-            <a href={`https://wa.me/${waIbu.replace("+", "")}`} className="btn-secondary self-start sm:self-center">
-              <MessageCircle className="size-4" aria-hidden="true" />
-              {waIbu}
-            </a>
-          </div>
-        </section>
 
         {alerts.length > 0 && (
           <section className="space-y-2">
             {alerts.map((a) =>
               a.is_resolved ? (
-                <div key={a.id} className="kaca-tipis flex items-start gap-3 rounded-2xl p-4 text-sm">
-                  <UserRoundCheck className="mt-0.5 size-5 shrink-0 text-sirih" aria-hidden="true" />
+                <div key={a.id} className="flex items-start gap-3 rounded-2xl bg-aman-50 p-4 text-sm text-tinta">
+                  <UserRoundCheck className="mt-0.5 size-5 shrink-0 text-aman" aria-hidden="true" />
                   <p>
                     <span className="font-semibold">{a.jenis_masalah}</span> sudah ditangani {a.resolved_at && formatWaktu(a.resolved_at)}
-                    {menitRespons(a) !== null && <span className="block text-tinta-redup">Respons {menitRespons(a)} menit setelah laporan.</span>}
                     {a.catatan_tindakan && <span className="block text-tinta-redup">{a.catatan_tindakan}</span>}
                   </p>
                 </div>
               ) : (
-                <div key={a.id} className="rounded-[var(--radius-kaca)] bg-gradient-to-br from-red-600/90 to-rose-700/90 p-5 text-white ring-1 ring-white/25 backdrop-blur-xl">
+                <div key={a.id} role="alert" className="rounded-[var(--radius-kaca)] bg-bahaya p-5 text-white sm:p-6">
                   <div className="flex items-start gap-3">
                     <Siren className="mt-0.5 size-6 shrink-0" aria-hidden="true" />
                     <div>
-                      <p className="font-display text-lg font-semibold">{a.jenis_masalah}</p>
+                      <p className="text-lg font-bold">{a.jenis_masalah}</p>
                       <p className="text-sm text-white/80">Dilaporkan {formatWaktu(a.waktu_laporan)}</p>
                     </div>
                   </div>
@@ -141,8 +106,8 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
                       <label className="sr-only" htmlFor={`tindakan-${a.id}`}>
                         Tindakan yang dilakukan
                       </label>
-                      <input id={`tindakan-${a.id}`} name="catatan_tindakan" placeholder="Tindakan yang dilakukan, mis. dirujuk ke IGD RSUD Dr. Soetomo" className="input flex-1 text-sm" />
-                      <button className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50">Tandai sudah ditangani</button>
+                      <input id={`tindakan-${a.id}`} name="catatan_tindakan" placeholder="Tindakan yang dilakukan, mis. dirujuk ke IGD RSUD Dr. Soetomo" className="input flex-1 text-sm text-tinta" />
+                      <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-bold text-bahaya transition-colors hover:bg-bahaya-50">Tandai sudah ditangani</button>
                     </form>
                   )}
                 </div>
@@ -151,23 +116,50 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
           </section>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel ikon={<House className="size-4.5" />} judul="Alamat & pendamping">
-            <Item label="Alamat">
-              {d.alamat_lengkap}, Kel. {d.kelurahan?.nama_kelurahan}, Kec. {d.kelurahan?.kecamatan}
-            </Item>
-            <Item label="Puskesmas pembina">{d.puskesmas?.nama_puskesmas}</Item>
-            <Item label="Bidan kelurahan">{d.bidan ? `${d.bidan.nama_lengkap}, ${d.bidan.no_whatsapp}` : "Belum ada bidan untuk kelurahan ini"}</Item>
-          </Panel>
+        <section className="panel rounded-[var(--radius-kaca)] p-5 sm:p-7">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <SlaRing waktuKrs={d.waktu_krs} deadline={d.deadline_sla} statusKunjungan={d.status_kunjungan} durasiJam={laporan?.durasi_jam_sejak_krs as number | undefined} />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-3xl font-extrabold tracking-tight text-tinta">{d.nama_ibu}</h1>
+              <p className="text-sm tabular-nums text-tinta-redup">NIK {d.nik}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Badge status={d.status_kesehatan} />
+                <Badge status={d.status_kunjungan} />
+                {d.is_readmission && <span className="rounded-full bg-info-50 px-2.5 py-1 text-xs font-semibold text-info ring-1 ring-inset ring-info/25">Perawatan berulang</span>}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 sm:items-end">
+              {profil.role === "BIDAN_KELURAHAN" && belumDikunjungi && (
+                <Link href={`/visit/${d.token_kunjungan}`} className="btn-primary">
+                  <ClipboardList className="size-4" aria-hidden="true" />
+                  Isi laporan kunjungan
+                </Link>
+              )}
+              <a href={`https://wa.me/${d.no_whatsapp_ibu.replace("+", "")}`} className={profil.role === "BIDAN_KELURAHAN" && belumDikunjungi ? "btn-secondary" : "btn-primary"}>
+                <MessageCircle className="size-4" aria-hidden="true" />
+                Hubungi ibu lewat WhatsApp
+              </a>
+              <span className="text-sm tabular-nums text-tinta-redup">{d.no_whatsapp_ibu}</span>
+            </div>
+          </div>
+          <p className="mt-5 flex items-center gap-2 rounded-2xl bg-kapas px-4 py-3 text-sm font-semibold text-tinta">
+            <span className={`size-2.5 shrink-0 rounded-full ${alerts.some((a) => !a.is_resolved) ? "bg-bahaya" : belumDikunjungi ? "bg-kunyit" : "bg-aman"}`} aria-hidden="true" />
+            {alerts.some((a) => !a.is_resolved)
+              ? "Langkah berikutnya: tangani tanda bahaya di atas, lalu catat tindakannya."
+              : belumDikunjungi
+                ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
+                : `Kunjungan rumah selesai. Pantau sampai kontrol ulang ${formatTanggal(d.jadwal_kunjungan_ulang)}.`}
+          </p>
+          <Linimasa
+            krs={d.waktu_krs}
+            deadline={d.deadline_sla}
+            kunjungan={laporan ? String(laporan.waktu_kunjungan) : null}
+            kontrol={d.jadwal_kunjungan_ulang}
+          />
+        </section>
 
-          <Panel ikon={<Stethoscope className="size-4.5" />} judul={`Dari ${d.rs?.nama_rs ?? "rumah sakit"}`}>
-            <Item label="Pulang">{formatWaktu(d.waktu_krs)}</Item>
-            <Item label="Diagnosis sebelum pulang">{diagnosisSebelum}</Item>
-            <Item label="Diagnosis perawatan">{diagnosisPerawatan}</Item>
-            <Item label="Anjuran perawatan di rumah">{rekomendasi}</Item>
-          </Panel>
-
-          <Panel ikon={<ClipboardList className="size-4.5" />} judul="Laporan kunjungan rumah">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Panel ikon={<ClipboardList className="size-4.5" />} judul="Laporan kunjungan rumah" buka>
             {laporan ? (
               <>
                 <Item label="Waktu kunjungan">
@@ -185,22 +177,17 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
                     .join(", ") || "Tidak ditemukan"}
                 </Item>
                 <Item label="Hasil">{laporan.status_hasil === "BAIK" ? "Baik" : "Ada masalah"}</Item>
-                {catatan && <Item label="Catatan kebidanan">{catatan}</Item>}
+                {laporan.catatan_kebidanan && <Item label="Catatan kebidanan">{String(laporan.catatan_kebidanan)}</Item>}
               </>
             ) : (
               <div className="py-2 text-center">
                 <IlustrasiRumah className="mx-auto w-40" />
                 <p className="mt-1 text-sm text-tinta-redup">{belumDikunjungi ? "Bidan belum mengirim laporan kunjungan." : "Belum ada laporan."}</p>
-                {profil.role === "BIDAN_KELURAHAN" && belumDikunjungi && (
-                  <Link href={`/visit/${d.token_kunjungan}`} className="btn-primary mt-3">
-                    Isi laporan kunjungan
-                  </Link>
-                )}
               </div>
             )}
           </Panel>
 
-          <Panel ikon={<CalendarCheck className="size-4.5" />} judul="Kontrol ulang & status">
+          <Panel ikon={<CalendarCheck className="size-4.5" />} judul="Kontrol ulang & status" buka>
             <Item label="Jadwal kontrol">
               {formatTanggal(d.jadwal_kunjungan_ulang)} di {d.faskes_kunjungan_ulang === "RS" ? d.rs?.nama_rs ?? "rumah sakit" : d.puskesmas?.nama_puskesmas ?? "Puskesmas"}
             </Item>
@@ -225,23 +212,40 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
               <Item label="Kondisi saat ini">{labelStatus(d.status_kesehatan)}</Item>
             )}
           </Panel>
+
+          <Panel ikon={<House className="size-4.5" />} judul="Alamat & pendamping">
+            <Item label="Alamat">
+              {d.alamat_lengkap}, Kel. {d.kelurahan?.nama_kelurahan}, Kec. {d.kelurahan?.kecamatan}
+            </Item>
+            <Item label="Puskesmas pembina">{d.puskesmas?.nama_puskesmas}</Item>
+            <Item label="Bidan kelurahan">{d.bidan ? `${d.bidan.nama_lengkap}, ${d.bidan.no_whatsapp}` : "Belum ada bidan untuk kelurahan ini"}</Item>
+          </Panel>
+
+          <Panel ikon={<Stethoscope className="size-4.5" />} judul={`Dari ${d.rs?.nama_rs ?? "rumah sakit"}`}>
+            <Item label="Pulang">{formatWaktu(d.waktu_krs)}</Item>
+            <Item label="Diagnosis sebelum pulang">{d.diagnosis_sebelum_pulang}</Item>
+            <Item label="Diagnosis perawatan">{d.diagnosis_perawatan}</Item>
+            <Item label="Anjuran perawatan di rumah">{d.rekomendasi_perawatan_rumah}</Item>
+          </Panel>
         </div>
       </main>
     </>
   );
 }
 
-function Panel({ ikon, judul, children }: { ikon: React.ReactNode; judul: string; children: React.ReactNode }) {
+// Lipat agar halaman tidak memusingkan: yang penting terbuka, sisanya satu ketukan.
+function Panel({ ikon, judul, buka, children }: { ikon: React.ReactNode; judul: string; buka?: boolean; children: React.ReactNode }) {
   return (
-    <section className="kaca rounded-[var(--radius-kaca)] p-5 sm:p-6">
-      <h2 className="flex items-center gap-2.5 font-display text-lg font-semibold text-selat">
-        <span className="grid size-8 place-items-center rounded-lg bg-selat/10" aria-hidden="true">
+    <details open={buka} className="group panel rounded-[var(--radius-kaca)]">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 rounded-[var(--radius-kaca)] p-5 text-lg font-bold text-tinta sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span className="grid size-8 place-items-center rounded-lg bg-selat-50 text-selat" aria-hidden="true">
           {ikon}
         </span>
-        {judul}
-      </h2>
-      <dl className="mt-4 space-y-3 text-sm">{children}</dl>
-    </section>
+        <span className="flex-1">{judul}</span>
+        <ChevronDown className="size-5 text-tinta-redup transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <dl className="space-y-3 px-5 pb-5 text-sm sm:px-6 sm:pb-6">{children}</dl>
+    </details>
   );
 }
 
@@ -249,7 +253,34 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
   return (
     <div>
       <dt className="text-xs text-tinta-redup">{label}</dt>
-      <dd className="font-medium">{children}</dd>
+      <dd className="font-medium text-tinta">{children}</dd>
     </div>
+  );
+}
+
+// Perjalanan ibu setelah pulang: titik yang sudah lewat terisi, batas 48 jam berwarna fajar.
+function Linimasa({ krs, deadline, kunjungan, kontrol }: { krs: string; deadline: string; kunjungan: string | null; kontrol: string }) {
+  const titik = [
+    { label: "Pulang dari RS", waktu: formatWaktu(krs), selesai: true },
+    { label: "Batas kunjungan 48 jam", waktu: formatWaktu(deadline), selesai: !!kunjungan || new Date(deadline) < new Date(), waktuSla: true },
+    { label: "Kunjungan rumah", waktu: kunjungan ? formatWaktu(kunjungan) : "Belum", selesai: !!kunjungan },
+    { label: "Kontrol ulang", waktu: formatTanggal(kontrol), selesai: new Date(kontrol) < new Date() },
+  ];
+  return (
+    <ol className="mt-6 grid gap-4 border-t border-garis pt-5 sm:grid-cols-4 sm:gap-2" aria-label="Perjalanan ibu setelah pulang">
+      {titik.map((t, i) => (
+        <li key={t.label} className="relative flex gap-3 sm:block">
+          {i < titik.length - 1 && <span className="absolute left-[7px] top-5 h-full w-0.5 bg-garis sm:left-5 sm:top-[7px] sm:h-0.5 sm:w-full" aria-hidden="true" />}
+          <span
+            className={`relative z-10 mt-0.5 block size-4 shrink-0 rounded-full border-[3px] ${t.selesai ? (t.waktuSla ? "border-kunyit bg-kunyit" : "border-selat bg-selat") : "border-garis bg-white"}`}
+            aria-hidden="true"
+          />
+          <span className="block sm:mt-2.5">
+            <span className="block text-sm font-semibold text-tinta">{t.label}</span>
+            <span className="block text-sm tabular-nums text-tinta-redup" suppressHydrationWarning>{t.waktu}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

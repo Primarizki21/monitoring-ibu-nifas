@@ -4,8 +4,8 @@ import { Logo } from "@/components/aset/logo";
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-screen place-items-center p-4">
-      <div className="kaca w-full max-w-md space-y-4 rounded-[2rem] p-8 text-center">
+    <main id="isi" className="grid min-h-screen place-items-center p-4">
+      <div className="panel w-full max-w-md space-y-4 rounded-[2rem] p-8 text-center">
         <div className="flex justify-center">
           <Logo />
         </div>

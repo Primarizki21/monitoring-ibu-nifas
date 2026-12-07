@@ -1,18 +1,18 @@
 // Avatar peran dan ikon 5 tanda bahaya nifas untuk landing page.
 
-const SELAT = "#0f4c5c";
-const SELAT_TUA = "#0a3440";
-const KUNYIT = "#e9a23b";
-const SIRIH = "#5e8c61";
-const BLUSH = "#f4c7c3";
+const SELAT = "#0a6b5d";
+const SELAT_TUA = "#064a40";
+const KUNYIT = "#e8952b";
+const SIRIH = "#1d7a4c";
+const BLUSH = "#fbe6e8";
 const KULIT = "#e9b9a1";
-const MERAH = "#c81e3a";
+const MERAH = "#c42b3c";
 
 type Avatar = "bidan-rs" | "bidan-kelurahan" | "kepala-puskesmas" | "dinkes" | "ibu";
 
-// Potret setengah badan dalam lingkaran kaca. Kerudung & seragam mengikuti peran.
+// Potret setengah badan dalam lingkaran panel. Kerudung & seragam mengikuti peran.
 export function AvatarPeran({ peran, className = "size-20" }: { peran: Avatar; className?: string }) {
-  const latar = { "bidan-rs": "#d8ecea", "bidan-kelurahan": "#fbe3cf", "kepala-puskesmas": "#e3ecd9", dinkes: "#e6e1f0", ibu: "#f7d9d4" }[peran];
+  const latar = { "bidan-rs": "#d8ecea", "bidan-kelurahan": "#fbe3cf", "kepala-puskesmas": "#e3ecd9", dinkes: "#e4eef9", ibu: "#f7d9d4" }[peran];
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       <circle cx="50" cy="50" r="48" fill={latar} />
@@ -43,12 +43,12 @@ export function AvatarPeran({ peran, className = "size-20" }: { peran: Avatar; c
             <path d="M16 104 C 18 76 32 66 50 66 C 68 66 82 76 84 104 Z" fill={SIRIH} />
             <path d="M42 66 L50 86 L58 66" fill="#f6efe2" />
             <rect x="60" y="78" width="12" height="4" rx="1" fill="#fff" opacity=".8" />
-            <Wajah kerudung="#8a5a7a" pinggir="#6d4560" kacamata />
+            <Wajah kerudung="#2c5f7a" pinggir="#1f4a5f" kacamata />
           </>
         )}
         {peran === "dinkes" && (
           <>
-            <path d="M16 104 C 18 76 32 66 50 66 C 68 66 82 76 84 104 Z" fill="#5b4a8a" />
+            <path d="M16 104 C 18 76 32 66 50 66 C 68 66 82 76 84 104 Z" fill="#1f5fa8" />
             {/* motif batik parang sederhana pada kemeja */}
             {[0, 1, 2, 3, 4].map((i) => (
               <path key={i} d={`M${20 + i * 14} 104 L${34 + i * 14} 72`} stroke={KUNYIT} strokeOpacity=".6" strokeWidth="3" />
