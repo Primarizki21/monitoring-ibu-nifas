@@ -300,6 +300,10 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - Semua commit tugas/plan masuk ke branch fitur. `main` hanya menerima hasil merge, bukan commit langsung.
    - Setelah branch siap, dorong branch fitur dan buka PR ke `main` (`git push -u origin <branch>`, lalu `gh pr create`). Jangan pernah push langsung ke `main`; merge tetap dilakukan pengguna.
    - Jika menemukan branch aktif `main` dengan perubahan belum di-commit, pindahkan perubahan itu ke branch fitur sebelum commit pertama.
+   - **Jangan membuat branch/PR baru saat sudah berada di PR branch**:
+     - Jika pekerjaan baru masih relevan dengan unit kerja PR yang sedang terbuka, lanjutkan di branch PR yang sama dan push ke PR tersebut. Jangan membuat branch atau PR baru.
+     - Jika pekerjaan tidak relevan (unit kerja berbeda), tanyakan dulu ke pengguna apakah boleh dieksekusi di PR branch tersebut. Buat branch/PR baru hanya setelah pengguna setuju.
+     - Nilai relevansi dari kesatuan topik/unit kerja PR, bukan dari kebetulan file yang sama.
 1. **Atomic Commits dalam Satu PR**:
    - Satu PR mewakili satu unit kerja yang koheren (satu fitur, satu perbaikan, atau satu rangkaian dokumen). Jangan membuka PR baru untuk setiap commit.
    - Di dalam branch/PR yang sama, pecah hasil kerja menjadi commit atomik: satu commit = satu perubahan logis yang bisa dijelaskan dalam satu kalimat, dan repositori tetap *runnable* di setiap commit.
