@@ -89,9 +89,8 @@ async function antrekanDarurat(db: Db, d: DischargeDarurat) {
       discharge_id: d.id,
       nomor_tujuan: n.no_whatsapp,
       peran_penerima: n.role,
-      template_id: "WA-EMERGENCY",
       prioritas: "URGENT",
-      pesan_terkirim: pesan,
+      ...pesan,
       next_retry_at: sekarang,
     })),
   );

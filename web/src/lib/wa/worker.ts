@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import { kirimWa } from "./fonnte";
-import { waNomorPasienGagal } from "./template";
+import { kirimTemplate, metaSiap } from "./meta";
+import { TEMPLATE, waNomorPasienGagal, type TemplateId } from "./template";
 
 // 1 kiriman awal + 3 percobaan ulang (PRD 10).
 const MAKS_PERCOBAAN = 4;
@@ -13,8 +13,8 @@ type BarisAntrean = {
   discharge_id: string | null;
   nomor_tujuan: string;
   peran_penerima: string;
-  template_id: string;
-  pesan_terkirim: string;
+  template_id: TemplateId;
+  parameter_template: string[] | null;
   jumlah_percobaan: number;
 };
 
@@ -24,7 +24,7 @@ export type RingkasanWorker = { diproses: number; terkirim: number; diulang: num
 export async function prosesAntreanWa(batas = 20, db: Db = createAdminClient()): Promise<RingkasanWorker> {
   const ringkasan: RingkasanWorker = { diproses: 0, terkirim: 0, diulang: 0, gagal: 0 };
   // Gateway belum dikonfigurasi: biarkan pesan tetap QUEUED agar tidak habis jatah retry-nya.
-  if (!process.env.FONNTE_TOKEN) return ringkasan;
+  if (!metaSiap()) return ringkasan;
 
   const { data, error } = await db.rpc("ambil_antrean_wa", { p_batas: batas });
   if (error) throw error;
@@ -32,7 +32,11 @@ export async function prosesAntreanWa(batas = 20, db: Db = createAdminClient()):
   // Berurutan, bukan paralel: kiriman beruntun dari satu nomor rawan diblokir WhatsApp.
   for (const baris of (data ?? []) as BarisAntrean[]) {
     ringkasan.diproses++;
-    const hasil = await kirimWa(baris.nomor_tujuan, baris.pesan_terkirim);
+    const hasil = await kirimTemplate(
+      baris.nomor_tujuan,
+      TEMPLATE[baris.template_id].nama,
+      baris.parameter_template ?? [],
+    );
 
     if (hasil.ok) {
       ringkasan.terkirim++;
@@ -91,9 +95,8 @@ async function kabariBidanNomorGagal(db: Db, dischargeId: string) {
       discharge_id: dischargeId,
       nomor_tujuan: p.nomor,
       peran_penerima: p.peran,
-      template_id: "WA-PASIEN-GAGAL",
       prioritas: "HIGH",
-      pesan_terkirim: waNomorPasienGagal(d.nama_ibu),
+      ...waNomorPasienGagal(d.nama_ibu),
       next_retry_at: new Date().toISOString(),
     })),
   );

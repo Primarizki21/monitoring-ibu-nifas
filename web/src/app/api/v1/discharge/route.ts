@@ -134,18 +134,16 @@ async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof disch
       discharge_id: d.id,
       nomor_tujuan: p.nomor,
       peran_penerima: p.peran,
-      template_id: "WA-ASSIGN-01",
       prioritas: "HIGH",
-      pesan_terkirim: pesanTugas,
+      ...pesanTugas,
       next_retry_at: sekarang,
     })),
     {
       discharge_id: d.id,
       nomor_tujuan: input.no_whatsapp_ibu,
       peran_penerima: "IBU_NIFAS",
-      template_id: "WA-EDU-PASIEN",
       prioritas: "NORMAL",
-      pesan_terkirim: waEduPasien({
+      ...waEduPasien({
         nama_ibu: input.nama_ibu,
         faskes_tujuan: faskesTujuan ?? "-",
         jadwal_kunjungan_ulang: input.jadwal_kunjungan_ulang,

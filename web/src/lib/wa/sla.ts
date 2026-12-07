@@ -53,9 +53,8 @@ export async function prosesSla() {
       discharge_id: d.id,
       nomor_tujuan: d.bidan.no_whatsapp,
       peran_penerima: "BIDAN_KELURAHAN",
-      template_id: "WA-REMIND-24H",
       prioritas: "NORMAL",
-      pesan_terkirim: waRemind24h(dataSla(d)),
+      ...waRemind24h(dataSla(d)),
       next_retry_at: iso,
     });
   }
@@ -86,9 +85,8 @@ export async function prosesSla() {
           discharge_id: d.id,
           nomor_tujuan: k.no_whatsapp,
           peran_penerima: "KEPALA_PUSKESMAS",
-          template_id: "WA-ALERT-48H",
           prioritas: "HIGH",
-          pesan_terkirim: pesan,
+          ...pesan,
           next_retry_at: iso,
         });
       }
