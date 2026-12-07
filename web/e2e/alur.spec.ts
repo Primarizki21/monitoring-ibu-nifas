@@ -148,3 +148,48 @@ test("Dinkes: filter dan tab bekerja tanpa muat ulang halaman", async ({ page })
   // Penanda di window tetap ada = navigasi sisi klien, bukan muat ulang penuh.
   expect(await page.evaluate(() => (window as unknown as { penanda?: number }).penanda)).toBe(1);
 });
+
+test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelurahan yang login", async ({ page, request }) => {
+  // Pasien uji yang pulang 10 hari lalu: tautan WA (7 hari) sudah kedaluwarsa.
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const [{ data: kel }, { data: rs }] = await Promise.all([
+    admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single(),
+    admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single(),
+  ]);
+  const nama = `Kedaluwarsa ${Date.now().toString().slice(-6)} (UJI E2E)`;
+  const { data: d, error } = await admin
+    .from("tr_discharge")
+    .insert({
+      nik: `3578${(Date.now() + 7).toString().slice(-12)}`, nama_ibu: nama, alamat_lengkap: "Jl. Uji Kedaluwarsa No. 2",
+      kelurahan_id: kel!.id, no_whatsapp_ibu: "+6281200002222", diagnosis_sebelum_pulang: "Post partum normal",
+      diagnosis_perawatan: "Perawatan luka perineum", rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+      jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10), faskes_kunjungan_ulang: "PUSKESMAS",
+      rs_asal_id: rs!.rumah_sakit_id, bidan_rs_id: rs!.id, waktu_krs: new Date(Date.now() - 10 * 86400e3).toISOString(),
+    })
+    .select("token_kunjungan")
+    .single();
+  expect(error).toBeNull();
+  const token = d!.token_kunjungan as string;
+
+  // Tanpa login: halaman & API menolak.
+  await page.goto(`/visit/${token}`);
+  await expect(page.getByText("Tautan ini sudah tidak berlaku")).toBeVisible();
+  const r = await request.post("/api/v1/visit/submit", {
+    data: { token_kunjungan: token, suhu_tubuh: 36.6, perdarahan_abnormal: false, nyeri_perut_hebat: false, luka_berbau_infeksi: false, pusing_muntah_lemas: false, status_hasil: "BAIK", konfirmasi_jadwal_kontrol: new Date().toISOString().slice(0, 10) },
+  });
+  expect(r.status()).toBe(410);
+
+  // Masuk lewat tombol di halaman itu: kembali ke form yang sama dan laporan diterima.
+  await page.getByRole("link", { name: "Masuk untuk mengisi laporan" }).click();
+  await page.getByLabel("Email").fill("bidan.gundih@uji.test");
+  await page.getByLabel("Kata sandi").fill(process.env.AKUN_UJI_PASSWORD!);
+  await page.getByRole("button", { name: "Masuk" }).click();
+  await expect(page).toHaveURL(new RegExp(`/visit/${token}$`), { timeout: 60_000 });
+  await page.getByLabel("Suhu tubuh (°C)").fill("36.6");
+  await page.getByText("Baik", { exact: true }).click();
+  await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
+  await expect(page.getByText("Laporan terkirim")).toBeVisible();
+
+  const { data: hasil } = await admin.from("tr_discharge").select("status_kunjungan").eq("token_kunjungan", token).single();
+  expect(hasil!.status_kunjungan).toBe("VISITED_LATE");
+});

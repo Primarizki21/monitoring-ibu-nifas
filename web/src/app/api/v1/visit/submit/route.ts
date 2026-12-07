@@ -1,5 +1,6 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { bidanBerwenang } from "@/lib/data/kunjungan";
 import { createAdminClient } from "@/lib/supabase/server";
 import { kunjunganSchema } from "@/lib/validasi";
 import { waEmergency } from "@/lib/wa/template";
@@ -24,7 +25,9 @@ export async function POST(req: NextRequest) {
     .eq("token_kunjungan", token_kunjungan)
     .maybeSingle();
   if (!d) return gagal(404, "Tautan kunjungan tidak ditemukan.");
-  if (new Date(d.token_expires_at) < new Date()) return gagal(410, "Tautan kunjungan sudah kadaluarsa (lebih dari 7 hari).");
+  if (new Date(d.token_expires_at) < new Date() && !(await bidanBerwenang(token_kunjungan))) {
+    return gagal(410, "Tautan kunjungan sudah kadaluarsa (lebih dari 7 hari). Masuk sebagai bidan kelurahan untuk tetap melapor.");
+  }
 
   // Token hanya bisa dipakai submit sekali: discharge_id unik di tr_home_visit (PRD 7.3).
   const { error } = await db.from("tr_home_visit").insert({ discharge_id: d.id, ...laporan });

@@ -4,7 +4,8 @@ import { IlustrasiJamPasir, IlustrasiSelesai } from "@/components/aset/ilustrasi
 import { LogoMark } from "@/components/aset/logo";
 import { Badge } from "@/components/badge";
 import { SlaRing } from "@/components/sla-ring";
-import { ambilKunjungan, type LaporanKunjungan } from "@/lib/data/kunjungan";
+import Link from "next/link";
+import { ambilKunjungan, bidanBerwenang, type LaporanKunjungan } from "@/lib/data/kunjungan";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
 import { FormKunjungan } from "./form-kunjungan";
 
@@ -14,6 +15,7 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   const data = await ambilKunjungan(token);
   if (!data) notFound();
+  const tertutup = data.is_expired && !(await bidanBerwenang(token));
 
   return (
     <main className="mx-auto max-w-xl space-y-4 px-3 pb-10 pt-4 sm:px-4">
@@ -62,11 +64,14 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
 
       {data.laporan ? (
         <RingkasanLaporan laporan={data.laporan} statusKesehatan={data.status_kesehatan} />
-      ) : data.is_expired ? (
-        <section className="kaca space-y-2 rounded-[2rem] p-6 text-center">
+      ) : tertutup ? (
+        <section className="kaca space-y-3 rounded-[2rem] p-6 text-center">
           <IlustrasiJamPasir className="mx-auto size-24" />
           <h2 className="font-display text-xl font-semibold">Tautan ini sudah tidak berlaku</h2>
-          <p className="text-tinta-redup">Tautan laporan berlaku 7 hari sejak pasien pulang. Hubungi Puskesmas untuk mencatat kunjungan secara manual.</p>
+          <p className="text-tinta-redup">Tautan dari WhatsApp berlaku 7 hari sejak pasien pulang. Bidan kelurahan tetap bisa mengisi laporan setelah masuk.</p>
+          <Link href={`/login?next=${encodeURIComponent(`/visit/${token}`)}`} className="btn-primary">
+            Masuk untuk mengisi laporan
+          </Link>
         </section>
       ) : (
         <FormKunjungan token={token} jadwalKontrol={data.jadwal_kunjungan_ulang} />
