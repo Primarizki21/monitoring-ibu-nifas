@@ -309,6 +309,10 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - Di dalam branch/PR yang sama, pecah hasil kerja menjadi commit atomik: satu commit = satu perubahan logis yang bisa dijelaskan dalam satu kalimat, dan repositori tetap *runnable* di setiap commit.
    - Selesaikan dulu seluruh pekerjaan sampai terverifikasi, baru susun commit atomik dari hasil akhirnya. Jangan commit setengah jadi hanya untuk mengejar jumlah commit.
    - Kelompokkan file yang relevan dengan satu perubahan ke dalam commit yang sama (kode, test, dan dokumentasi yang menyertainya). Dilarang menggabungkan perubahan dependensi, kode backend, dan dokumentasi ke dalam satu mega-commit.
+   - **Kaitkan PR ke issue/ticket asal**:
+     - Setiap PR yang dikerjakan dari ticket wajib menyebut issue-nya di body PR dengan keyword penutup GitHub: `Closes #<n>`, `Fixes #<n>`, atau `Resolves #<n>` (satu baris per issue). Saat PR di-merge ke branch default, issue tersebut tertutup otomatis.
+     - Jika satu PR menangani beberapa issue, cantumkan semua nomornya.
+     - Jika tidak ada ticket asal, tulis ringkasan pekerjaan dan alasan tidak ada issue yang dikaitkan.
 2. **Format Pesan Standar**:
    - `feat: <deskripsi>`: Fitur, modul, atau generator baru.
    - `fix: <deskripsi>`: Perbaikan bug atau koreksi logika.
