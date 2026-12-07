@@ -40,7 +40,15 @@ export async function POST(req: NextRequest) {
       : createAdminClient().rpc("cek_krs_terakhir", { p_nik: input.nik }).maybeSingle<{ discharge_id: string; waktu_krs: string }>(),
   ]);
   if (!profil?.id) return gagal(401, "Sesi tidak valid. Silakan masuk kembali.");
-  if (profil.role !== "BIDAN_RS") return gagal(403, "Hanya Bidan RS yang dapat menginput data pemulangan.");
+  if (profil.role !== "BIDAN_RS" && profil.role !== "BIDAN_KELURAHAN") {
+    return gagal(403, "Hanya Bidan RS dan Bidan Kelurahan yang dapat menginput data pemulangan.");
+  }
+  // Bidan RS: RS-nya sendiri. Bidan kelurahan: RS pilihan, untuk ibu di kelurahannya sendiri.
+  const rsAsal = profil.role === "BIDAN_RS" ? profil.rumah_sakit_id : input.rs_asal_id;
+  if (!rsAsal) return gagal(422, "Data tidak valid.", { errors: { rs_asal_id: ["Pilih rumah sakit asal"] } });
+  if (profil.role === "BIDAN_KELURAHAN" && input.kelurahan_id !== profil.kelurahan_id) {
+    return gagal(403, "Bidan kelurahan hanya dapat menginput ibu di kelurahannya sendiri.");
+  }
 
   if (sebelumnya) {
     return gagal(409, "Pasien dengan NIK ini baru saja dipulangkan.", {
@@ -51,8 +59,8 @@ export async function POST(req: NextRequest) {
 
   const { data: discharge, error } = await supabase
     .from("tr_discharge")
-    .insert({ ...input, rs_asal_id: profil.rumah_sakit_id, bidan_rs_id: profil.id })
-    .select("id, token_kunjungan, deadline_sla, puskesmas_id, bidan_kelurahan_id")
+    .insert({ ...input, rs_asal_id: rsAsal, bidan_rs_id: profil.id })
+    .select("id, token_kunjungan, deadline_sla, waktu_krs, puskesmas_id, bidan_kelurahan_id")
     .single();
   if (error || !discharge) {
     console.error("insert tr_discharge", error);
@@ -61,7 +69,7 @@ export async function POST(req: NextRequest) {
 
   // Antre & kirim WA setelah respons dikembalikan (target < 1 menit, PRD 1.4); cron menjadi cadangan.
   after(() =>
-    antrekanNotifikasi(discharge, input, profil.rumah_sakit_id!)
+    antrekanNotifikasi(discharge, input, rsAsal)
       .then(() => prosesAntreanWa())
       .catch((e) => console.error("antrean/worker WA", e)),
   );
@@ -69,12 +77,15 @@ export async function POST(req: NextRequest) {
   return NextResponse.json(
     {
       success: true,
-      message: discharge.bidan_kelurahan_id
+      message: discharge.bidan_kelurahan_id === profil.id
+        ? "Data pemulangan ibu nifas berhasil disimpan. Pasien masuk daftar dampingan Anda."
+        : discharge.bidan_kelurahan_id
         ? "Data pemulangan ibu nifas berhasil disimpan. Tugas kunjungan telah diteruskan ke Bidan Kelurahan."
         : "Data pemulangan tersimpan, tetapi belum ada Bidan Kelurahan aktif di kelurahan ini. Kepala Puskesmas telah diberi tahu.",
       data: {
         discharge_id: discharge.id,
         deadline_sla: discharge.deadline_sla,
+        waktu_krs: discharge.waktu_krs,
         token_kunjungan: discharge.token_kunjungan,
       },
     },
@@ -86,6 +97,7 @@ type DischargeBaru = {
   id: string;
   token_kunjungan: string;
   deadline_sla: string;
+  waktu_krs: string;
   puskesmas_id: string;
   bidan_kelurahan_id: string | null;
 };
