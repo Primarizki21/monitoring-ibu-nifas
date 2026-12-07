@@ -298,11 +298,21 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
      `git switch -c <tipe>/<ringkas-kebab-case>` (contoh: `feat/token-cabut`, `fix/cron-retry`, `chore/ci-cd`).
    - Nama `tipe` mengikuti format pesan commit: `feat`, `fix`, `docs`, `chore`, `perf`, `test`.
    - Semua commit tugas/plan masuk ke branch fitur. `main` hanya menerima hasil merge, bukan commit langsung.
-   - Agen **tetap dilarang `git push`** (lihat §15). Setelah branch siap, agen berhenti dan menyerahkan push/PR ke pengguna.
+   - Setelah branch siap, dorong branch fitur dan buka PR ke `main` (`git push -u origin <branch>`, lalu `gh pr create`). Jangan pernah push langsung ke `main`; merge tetap dilakukan pengguna.
    - Jika menemukan branch aktif `main` dengan perubahan belum di-commit, pindahkan perubahan itu ke branch fitur sebelum commit pertama.
-1. **Satu Unit Perubahan Logis**:
-   - Begitu 1 unit pekerjaan selesai dan terverifikasi, langsung lakukan commit sebelum berpindah ke tugas berikutnya.
-   - Dilarang menggabungkan perubahan dependensi, kode backend, dan dokumentasi ke dalam satu mega-commit.
+   - **Jangan membuat branch/PR baru saat sudah berada di PR branch**:
+     - Jika pekerjaan baru masih relevan dengan unit kerja PR yang sedang terbuka, lanjutkan di branch PR yang sama dan push ke PR tersebut. Jangan membuat branch atau PR baru.
+     - Jika pekerjaan tidak relevan (unit kerja berbeda), tanyakan dulu ke pengguna apakah boleh dieksekusi di PR branch tersebut. Buat branch/PR baru hanya setelah pengguna setuju.
+     - Nilai relevansi dari kesatuan topik/unit kerja PR, bukan dari kebetulan file yang sama.
+1. **Atomic Commits dalam Satu PR**:
+   - Satu PR mewakili satu unit kerja yang koheren (satu fitur, satu perbaikan, atau satu rangkaian dokumen). Jangan membuka PR baru untuk setiap commit.
+   - Di dalam branch/PR yang sama, pecah hasil kerja menjadi commit atomik: satu commit = satu perubahan logis yang bisa dijelaskan dalam satu kalimat, dan repositori tetap *runnable* di setiap commit.
+   - Selesaikan dulu seluruh pekerjaan sampai terverifikasi, baru susun commit atomik dari hasil akhirnya. Jangan commit setengah jadi hanya untuk mengejar jumlah commit.
+   - Kelompokkan file yang relevan dengan satu perubahan ke dalam commit yang sama (kode, test, dan dokumentasi yang menyertainya). Dilarang menggabungkan perubahan dependensi, kode backend, dan dokumentasi ke dalam satu mega-commit.
+   - **Kaitkan PR ke issue/ticket asal**:
+     - Setiap PR yang dikerjakan dari ticket wajib menyebut issue-nya di body PR dengan keyword penutup GitHub: `Closes #<n>`, `Fixes #<n>`, atau `Resolves #<n>` (satu baris per issue). Saat PR di-merge ke branch default, issue tersebut tertutup otomatis.
+     - Jika satu PR menangani beberapa issue, cantumkan semua nomornya.
+     - Jika tidak ada ticket asal, tulis ringkasan pekerjaan dan alasan tidak ada issue yang dikaitkan.
 2. **Format Pesan Standar**:
    - `feat: <deskripsi>`: Fitur, modul, atau generator baru.
    - `fix: <deskripsi>`: Perbaikan bug atau koreksi logika.
@@ -343,10 +353,10 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
 
 ## 15. Batasan Keamanan & Eksekusi Eksternal (Strict Safety Boundaries)
 
-1. **Larangan `git push` & Larangan Commit ke `main`**:
-   - Agen **DILARANG KERAS** menjalankan `git push` atau mem-push kode ke remote repositori git dalam situasi apa pun.
+1. **Kebijakan `git push` & Larangan Commit ke `main`**:
+   - Agen **BOLEH** mendorong branch fitur dan membuka PR ke `main` (`git push -u origin <branch>`, lalu `gh pr create`) setelah Gerbang Kesiapan Push lolos.
+   - Agen **DILARANG KERAS** menjalankan `git push` langsung ke `main`, `git push --force`, atau merge PR. Merge ke `main` hanya boleh dijalankan oleh pengguna.
    - Agen **DILARANG** melakukan commit langsung di branch `main`. Seluruh pekerjaan wajib berada di branch fitur (lihat §13 Langkah 5 poin 0).
-   - Semua commit git bersifat lokal. Operasi push, PR, dan merge ke `main` hanya boleh dijalankan secara manual oleh pengguna.
 2. **Gerbang Kesiapan Push (Wajib Saat User Bertanya "Bisa Di-push?")**:
    - Saat pengguna menanyakan apakah commit/branch siap di-push atau dibuat PR, agen **DILARANG** langsung menjawab "bisa". Agen **WAJIB** memeriksa dua hal berikut lebih dulu, dengan bukti nyata, bukan asumsi.
    - **A. Keamanan**:
@@ -364,8 +374,8 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
      - Cek apakah `origin/<branch-tujuan>` sudah maju. Jika agen tidak punya akses (mis. SSH ditolak), **nyatakan eksplisit** dan minta pengguna menjalankan `git fetch`/`git rebase`.
    - **D. Laporan & Instruksi**:
      - Sajikan hasil dalam tabel periksa + bukti (perintah dan hasil ringkas) + daftar blocker bila ada.
-     - Hanya jika semua lolos, berikan perintah `git push` dan pembuatan PR kepada pengguna. Jika ada blocker, sebutkan dan jangan beri instruksi push.
-     - Agen **tetap tidak menjalankan** `git push`/PR; instruksi hanya untuk pengguna.
+     - Hanya jika semua lolos, jalankan `git push` branch fitur dan buat PR. Jika ada blocker, sebutkan dan jangan push.
+     - Merge PR ke `main` tetap milik pengguna; agen tidak pernah merge atau push ke `main`.
 3. **Prosedur Pembuatan & Eksekusi Migrasi Basis Data Supabase**:
    - **Pembuatan File Migrasi oleh Agen**:
      - Setiap kali ada kebutuhan perubahan skema basis data, agen **WAJIB** membuat berkas migrasi baru menggunakan Supabase CLI:
@@ -384,3 +394,20 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - **Basis data di CI**: CI dilarang menjalankan query atau migrasi terhadap database hosted/produksi. Validasi skema hanya pada database ephemeral lokal dengan data sintetis; `db push` dan `db reset` tetap tunduk pada poin 3.
    - **Kredensial**: Secret dilarang ditulis di kode, fixture test, atau nilai `NEXT_PUBLIC_*`. Sebelum push, diff terhadap branch tujuan wajib dipindai untuk pola kredensial.
    - **Required checks**: `main` dilindungi `quality` dan `container` dengan opsi *Require branches to be up to date before merging*. Pengaturan ini berada di GitHub Settings (ruleset/branch protection), bukan di berkas workflow.
+
+---
+
+## Agent skills
+
+### Issue tracker
+
+Issues dan spesifikasi proyek ini dilacak di GitHub Issues (`Primarizki21/monitoring-ibu-nifas`) memakai CLI `gh`. Lihat `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Lima peran triase kanonik dipetakan 1:1 ke label GitHub yang sudah ada (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). Lihat `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Layout single-context: `GLOSSARY.md` di root dan ADR di `docs/adr/`. Lihat `docs/agents/domain.md`.
+
