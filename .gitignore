@@ -25,3 +25,4 @@ graphify-out/
 
 # Konfigurasi OMP lokal per-project (MCP selection)
 /.omp/
+.vercel
