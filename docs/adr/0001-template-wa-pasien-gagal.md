@@ -10,7 +10,7 @@ PRD §6.1 menetapkan lima template WhatsApp: `WA-ASSIGN-01`, `WA-REMIND-24H`, `W
 
 ## Keputusan
 
-Menambahkan `template_id` `WA-PASIEN-GAGAL` sebagai template keenam di luar matriks PRD §6.1. Pesan dibentuk oleh `waNomorPasienGagal` di `web/src/lib/wa/template.ts` dan diantrukan oleh worker WA dengan template_id tersebut. Penerimanya Bidan Kelurahan, sesuai PRD §7.3.
+Menambahkan `template_id` `WA-PASIEN-GAGAL` sebagai template keenam. Pesan dibentuk oleh `waNomorPasienGagal` di `web/src/lib/wa/template.ts` dan diantrekan oleh worker WA dengan template_id tersebut. Penerima utamanya Bidan Kelurahan; bila tidak ditemukan, worker memakai Kepala Puskesmas sebagai fallback.
 
 ## Alternatif yang dipertimbangkan
 
@@ -21,5 +21,5 @@ Menambahkan `template_id` `WA-PASIEN-GAGAL` sebagai template keenam di luar matr
 ## Konsekuensi
 
 - PRD §7.3 terpenuhi dan bidan dapat memeriksa nomor pasien saat kunjungan rumah.
-- Matriks PRD §6.1 kini tertinggal satu template dari implementasi. Penyimpangan ini disengaja dan perlu dicatat agar tidak dianggap drift saat audit.
+- Matriks PRD §6.1 sudah diselaraskan dan memuat `WA-PASIEN-GAGAL`; fallback Kepala Puskesmas juga dicatat di PRD §7.3.
 - Pesan mengikuti antrean, retry, dan audit WA yang sudah ada, tanpa jalur pengiriman baru.
