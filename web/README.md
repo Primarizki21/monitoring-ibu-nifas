@@ -18,10 +18,13 @@ Prototipe ini berdiri sendiri (Next.js + Supabase) dan tidak memakai backend Fas
 | `/visit/[token]` | Bidan Kelurahan (tanpa login) | Laporan kunjungan rumah, triase otomatis |
 | `/dashboard` | semua nakes | Tab **Ringkasan** (10 indikator PRD, tren, donut, Red Alert realtime) dan tab **Data ibu nifas** (detail per indikator) |
 | `/dashboard/pasien/[id]` | semua nakes | Detail pasien, tindak lanjut Red Alert, ubah status (dirawat kembali / meninggal) |
+| `/admin` | Admin Dinkes | Master faskes & akun, audit tindakan admin |
+| `/admin/master` | Admin Dinkes | Ubah data master faskes yang sudah ada |
+| `/privasi` | publik | Kebijakan privasi dan penanganan data |
 
-API: `POST /api/v1/discharge`, `GET /api/v1/visit/:token`, `POST /api/v1/visit/submit`, `GET /api/v1/dashboard/analytics`, `GET /api/cron`, `GET /api/health`.
+API: `POST /api/v1/discharge`, `GET /api/v1/visit/:token`, `POST /api/v1/visit/submit`, `GET /api/v1/dashboard/analytics`, `GET /api/v1/dashboard/export`, `POST /api/v1/wa/webhook`, `GET /api/cron`, `GET /api/health`.
 
-Keamanan: env divalidasi saat start (`src/instrumentation.ts`), CSP nonce per request, header keamanan di `next.config.ts`, mutasi ber-cookie menolak origin lintas situs, dan service role hanya dipakai di server.
+Keamanan: env divalidasi saat start (`src/instrumentation.ts`), CSP nonce per request dipasang di `src/middleware.ts`, header keamanan statis di `next.config.ts`, mutasi ber-cookie menolak origin lintas situs, dan service role hanya dipakai di server.
 
 ## Struktur
 
@@ -31,7 +34,7 @@ web/
   src/components/         header, form, badge, cincin SLA, kerangka loading
   src/components/aset/    logo & ilustrasi SVG
   src/components/landing/ adegan subuh beranimasi, ponsel bidan, alur 48 jam
-  src/lib/data/           query dashboard & kunjungan (selalu lewat RLS)
+  src/lib/data/           query dashboard & kunjungan (RLS; service role hanya untuk operasi admin/readmission)
   src/lib/wa/             template pesan PRD 6.2, klien Cloud API, worker antrean, webhook status, cron SLA
   supabase/migrations/    skema, trigger SLA & triase, RLS, antrean WA, perbaikan advisor
   supabase/seed.sql       15 Puskesmas, 34 kelurahan, 15 RS (6 kecamatan percontohan)
@@ -72,13 +75,16 @@ docker compose --env-file web/.env.local down
 
 Healthcheck kontainer memakai `GET /api/health` (200 saat database terjangkau, 503 saat tidak).
 
-Database (jalankan dari folder `web/` — CLI mencari `supabase/` relatif cwd):
+Database lokal (wajib untuk development, dijalankan dari folder `web/`):
 
 ```bash
-npx supabase link --project-ref <ref>
-npx supabase db push --include-seed
+npx supabase start
+npx supabase status -o env   # isi .env.local dari output
+npx supabase db reset        # migrasi + seed
 node --env-file=.env.local scripts/buat-akun-uji.mjs   # 4 akun uji; dijalankan ulang = ganti kata sandi
 ```
+
+Untuk project hosted, `npx supabase link` dan `npx supabase db push --include-seed` hanya dijalankan manual oleh pemilik project, bukan alur development harian.
 
 Akun uji: `bidan.rs@uji.test`, `bidan.gundih@uji.test`, `kapus.gundih@uji.test`, `dinkes@uji.test` (kata sandi = `AKUN_UJI_PASSWORD`).
 
@@ -88,7 +94,7 @@ Semua pesan masuk ke `log_notifikasi_wa` (status `QUEUED`), lalu dikirim worker 
 
 - Semua pesan keluar berupa template Meta yang sudah disetujui; parameter disimpan di `parameter_template` (terenkripsi).
 - Gagal sementara (429/5xx/jaringan) dicoba ulang 3x (30 dtk, 1 mnt, 2 mnt), lalu `FAILED`.
-- WA ke pasien `FAILED` memicu pesan ke Bidan Kelurahan untuk cek langsung.
+- WA ke pasien `FAILED` memicu pesan ke Bidan Kelurahan (fallback Kepala Puskesmas bila tidak ada).
 - Tanpa `WA_ACCESS_TOKEN`/`WA_PHONE_NUMBER_ID`, pesan tetap `QUEUED` dan tidak menghabiskan jatah retry.
 - `POST /api/v1/wa/webhook` memperbarui `SENT → DELIVERED → READ` atau `FAILED` berdasarkan `wamid`; pesan masuk pasien diabaikan.
 
@@ -125,5 +131,5 @@ Waktu respons di build produksi (Supabase Singapura): login ±0,7 dtk, simpan KR
 ## Catatan
 
 - Pemetaan kelurahan ke Puskesmas di `seed.sql` masih perkiraan; verifikasi ke Dinkes.
-- Enkripsi AES-256 mengandalkan enkripsi at-rest Supabase; enkripsi per kolom (NIK, diagnosis) belum diterapkan.
-- Belum ada halaman admin untuk mengelola akun & master faskes; akun dibuat lewat skrip.
+- Enkripsi per kolom (NIK, nomor WA, diagnosis, parameter template WA) memakai `pgp_sym_encrypt` AES-256; dekripsi di server (`src/lib/kripto.ts`).
+- Halaman admin (`/admin`, `/admin/master`) tersedia untuk Superadmin Dinkes; akun uji tetap dapat dibuat lewat skrip.
