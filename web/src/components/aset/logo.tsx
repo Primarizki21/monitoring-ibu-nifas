@@ -1,15 +1,17 @@
-// Logo SI-NIFA: ibu menggendong bayi di dalam busur jam; busur amber = batas kunjungan 48 jam.
+import Image from "next/image";
+
+// Logo SI-NIFA: ibu menggendong bayi.
 
 export function LogoMark({ className = "size-9" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
-      <rect width="48" height="48" rx="14" fill="#0a6b5d" />
-      <circle cx="24" cy="24" r="16" fill="none" stroke="#fff" strokeOpacity=".18" strokeWidth="3.5" />
-      <path d="M24 8 A16 16 0 1 1 10.14 16" fill="none" stroke="#e8952b" strokeWidth="3.5" strokeLinecap="round" />
-      <circle cx="21" cy="18.5" r="3.8" fill="#fff" />
-      <path d="M13.8 31.6c2-6.6 9-8.8 16-6 3 1.2 4.3 4 3 6.1-5.5-3.1-12.4-3-19 0z" fill="#fff" />
-      <circle cx="28" cy="25.4" r="2.8" fill="#fbe6e8" stroke="#0a6b5d" strokeWidth="1.2" />
-    </svg>
+    <Image
+      src="/brand/logo-si-nifa.webp"
+      alt=""
+      width={200}
+      height={200}
+      aria-hidden="true"
+      className={`shrink-0 rounded-[29%] object-cover ${className}`}
+    />
   );
 }
 
