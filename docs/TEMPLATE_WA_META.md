@@ -1,8 +1,10 @@
 # Template WhatsApp Cloud API (Meta)
 
 Dibuat manual di WhatsApp Manager karena API menolak pembuatan template pada akun ini
-(`SMB_ACCOUNT_NOT_ON_COEX`). Nama, bahasa, kategori, dan urutan parameter harus sama
-dengan `web/src/lib/wa/template.ts`; kalau diubah di sini, ubah juga di kode.
+(`SMB_ACCOUNT_NOT_ON_COEX`). Nama dan bahasa template didefinisikan di
+`web/src/lib/wa/meta.ts`, sedangkan teks dan urutan parameter dibentuk di
+`web/src/lib/wa/template.ts`. Kategori (UTILITY) diatur manual di WhatsApp Manager;
+kalau diubah di sini, ubah juga di kode.
 
 Kategori semua template: **UTILITY**, bahasa **id**.
 
