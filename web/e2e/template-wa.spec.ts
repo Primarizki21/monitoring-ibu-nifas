@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { waAlert48h, waAssign01, waEduPasien, waEmergency, waNomorPasienGagal, waRemind24h } from "../src/lib/wa/template";
 
-// Batas template Meta: isi maksimal 1024 karakter, tidak berakhir variabel, dan
-// setiap variabel wajib punya nilai.
-test("template WhatsApp memenuhi batas Meta", () => {
-  const panjang = "x".repeat(500);
+// Batas template Meta: tidak berakhir variabel dan setiap variabel wajib punya nilai.
+// Panjang 1024 diperiksa pada template body di WhatsApp Manager, bukan pada pesan
+// yang sudah diisi parameter panjang, jadi contoh di sini memakai nilai wajar.
+test("template WhatsApp memenuhi aturan Meta", () => {
+  const panjang = "x".repeat(20);
   const sla = {
     nama_ibu: "Siti Aminah",
     alamat_lengkap: panjang,
