@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 940" role="img" aria-labelledby="judul">
+  <title id="judul">Palet warna SI-NIFA untuk desain logo</title>
+  <rect width="960" height="940" fill="#ffffff"/>
+
+  <text x="56" y="54" font-family="Inter, system-ui, sans-serif" font-size="24" font-weight="800" fill="#0e2a2f">Palet Warna SI-NIFA</text>
+  <text x="56" y="76" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#3d5359">Referensi desain logo · sumber: web/src/app/globals.css</text>
+
+  <!-- Inti merek -->
+  <text x="56" y="118" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="#0a6b5d">INTI MEREK</text>
+
+  <!-- row 1 -->
+  <g>
+    <rect x="56" y="136" width="128" height="80" rx="14" fill="#0a6b5d"/>
+    <text x="56" y="234" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">selat</text>
+    <text x="56" y="250" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#0A6B5D</text>
+  </g>
+  <g>
+    <rect x="200" y="136" width="128" height="80" rx="14" fill="#064a40"/>
+    <text x="200" y="234" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">selat-tua</text>
+    <text x="200" y="250" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#064A40</text>
+  </g>
+  <g>
+    <rect x="344" y="136" width="128" height="80" rx="14" fill="#2c7f72"/>
+    <text x="344" y="234" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">selat-muda</text>
+    <text x="344" y="250" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#2C7F72</text>
+  </g>
+  <g>
+    <rect x="488" y="136" width="128" height="80" rx="14" fill="#e3f2ee" stroke="#dce5e3"/>
+    <text x="488" y="234" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">selat-50</text>
+    <text x="488" y="250" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#E3F2EE</text>
+  </g>
+  <g>
+    <rect x="632" y="136" width="128" height="80" rx="14" fill="#e8952b"/>
+    <text x="632" y="234" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">kunyit</text>
+    <text x="632" y="250" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#E8952B</text>
+  </g>
+  <g>
+    <rect x="776" y="136" width="128" height="80" rx="14" fill="#8a520a"/>
+    <text x="776" y="234" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">kunyit-tua</text>
+    <text x="776" y="250" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#8A520A</text>
+  </g>
+
+  <!-- row 2 -->
+  <g>
+    <rect x="56" y="272" width="128" height="80" rx="14" fill="#1d7a4c"/>
+    <text x="56" y="370" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">sirih</text>
+    <text x="56" y="386" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#1D7A4C</text>
+  </g>
+  <g>
+    <rect x="200" y="272" width="128" height="80" rx="14" fill="#fbe6e8" stroke="#dce5e3"/>
+    <text x="200" y="370" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">blush</text>
+    <text x="200" y="386" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#FBE6E8</text>
+  </g>
+
+  <!-- Netral -->
+  <text x="56" y="426" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="#3d5359">NETRAL</text>
+
+  <g>
+    <rect x="56" y="444" width="128" height="80" rx="14" fill="#0e2a2f"/>
+    <text x="56" y="542" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">tinta</text>
+    <text x="56" y="558" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#0E2A2F</text>
+  </g>
+  <g>
+    <rect x="200" y="444" width="128" height="80" rx="14" fill="#3d5359"/>
+    <text x="200" y="542" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">tinta-redup</text>
+    <text x="200" y="558" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#3D5359</text>
+  </g>
+  <g>
+    <rect x="344" y="444" width="128" height="80" rx="14" fill="#dce5e3" stroke="#c8d4d1"/>
+    <text x="344" y="542" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">garis</text>
+    <text x="344" y="558" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#DCE5E3</text>
+  </g>
+  <g>
+    <rect x="488" y="444" width="128" height="80" rx="14" fill="#f3f6f5" stroke="#dce5e3"/>
+    <text x="488" y="542" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">kapas</text>
+    <text x="488" y="558" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#F3F6F5</text>
+  </g>
+  <g>
+    <rect x="632" y="444" width="128" height="80" rx="14" fill="#f6f8f3" stroke="#dce5e3"/>
+    <text x="632" y="542" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">embun</text>
+    <text x="632" y="558" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#F6F8F3</text>
+  </g>
+  <g>
+    <rect x="776" y="444" width="128" height="80" rx="14" fill="#fbeee2" stroke="#dce5e3"/>
+    <text x="776" y="542" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">jambu</text>
+    <text x="776" y="558" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#FBEEE2</text>
+  </g>
+
+  <!-- Semantik -->
+  <text x="56" y="598" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="#3d5359">SEMANTIK · STATUS KLINIS, BUKAN LOGO</text>
+
+  <g>
+    <rect x="56" y="616" width="128" height="80" rx="14" fill="#c42b3c"/>
+    <text x="56" y="714" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">bahaya</text>
+    <text x="56" y="730" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#C42B3C</text>
+  </g>
+  <g>
+    <rect x="200" y="616" width="128" height="80" rx="14" fill="#fbe6e8" stroke="#dce5e3"/>
+    <text x="200" y="714" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">bahaya-50</text>
+    <text x="200" y="730" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#FBE6E8</text>
+  </g>
+  <g>
+    <rect x="344" y="616" width="128" height="80" rx="14" fill="#a65f00"/>
+    <text x="344" y="714" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">waspada</text>
+    <text x="344" y="730" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#A65F00</text>
+  </g>
+  <g>
+    <rect x="488" y="616" width="128" height="80" rx="14" fill="#fdf0dc" stroke="#dce5e3"/>
+    <text x="488" y="714" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">waspada-50</text>
+    <text x="488" y="730" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#FDF0DC</text>
+  </g>
+  <g>
+    <rect x="632" y="616" width="128" height="80" rx="14" fill="#1d7a4c"/>
+    <text x="632" y="714" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">aman</text>
+    <text x="632" y="730" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#1D7A4C</text>
+  </g>
+  <g>
+    <rect x="776" y="616" width="128" height="80" rx="14" fill="#e3f3ea" stroke="#dce5e3"/>
+    <text x="776" y="714" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">aman-50</text>
+    <text x="776" y="730" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#E3F3EA</text>
+  </g>
+
+  <!-- row 2 -->
+  <g>
+    <rect x="56" y="752" width="128" height="80" rx="14" fill="#1f5fa8"/>
+    <text x="56" y="850" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">info</text>
+    <text x="56" y="866" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#1F5FA8</text>
+  </g>
+  <g>
+    <rect x="200" y="752" width="128" height="80" rx="14" fill="#e4eef9" stroke="#dce5e3"/>
+    <text x="200" y="850" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#0e2a2f">info-50</text>
+    <text x="200" y="866" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="0.5" fill="#3d5359">#E4EEF9</text>
+  </g>
+
+  <line x1="56" y1="884" x2="904" y2="884" stroke="#dce5e3"/>
+  <text x="56" y="906" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#3d5359">Catatan: warna semantik dipakai untuk status klinis, bukan identitas merek.</text>
+</svg>

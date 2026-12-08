@@ -66,7 +66,7 @@ Sistem memakai **gateway notifikasi outbound**, bukan bot percakapan dua arah.
 - Retry maksimal 3 kali dengan exponential backoff; kegagalan permanen menjadi `FAILED`.
 - Kegagalan WA ke pasien memicu notifikasi ke Bidan Kelurahan atau Kepala Puskesmas.
 - Tidak ada webhook balasan pasien dan tidak ada mesin skrining interaktif pada fase ini.
-- Adaptor Meta Cloud API boleh ditambahkan nanti sebagai adapter baru; jangan mengklaim Meta sudah aktif.
+- Jangan menambah adaptor atau gateway baru tanpa pembaruan RAB dan PRD.
 
 Template yang dipakai: `WA-ASSIGN-01`, `WA-REMIND-24H`, `WA-ALERT-48H`, `WA-EDU-PASIEN`, `WA-EMERGENCY`, dan `WA-PASIEN-GAGAL` untuk kegagalan WA pasien (PRD §7.3, lihat `docs/adr/0001-template-wa-pasien-gagal.md`). Teks lengkap ada di PRD §6.2 dan `web/src/lib/wa/template.ts`.
 
@@ -95,7 +95,7 @@ Template yang dipakai: `WA-ASSIGN-01`, `WA-REMIND-24H`, `WA-ALERT-48H`, `WA-EDU-
 
 ### B. Aplikasi Web
 - Direktori `web/` (Next.js 15 App Router, TypeScript, Tailwind v4).
-- Skema database: `web/supabase/migrations/` (8 migrasi, 9 tabel termasuk `log_audit_admin`, RLS, trigger SLA/triase, RPC analitik, enkripsi kolom, ekstensi penjadwal).
+- Skema database: `web/supabase/migrations/` (10 migrasi, 9 tabel termasuk `log_audit_admin`, RLS, trigger SLA/triase, RPC analitik, enkripsi kolom, ekstensi penjadwal).
 - Uji E2E: `web/e2e/alur.spec.ts`.
 
 ### C. Database Lokal (Wajib untuk Development)

@@ -7,8 +7,7 @@ Dokumen ini memuat diagram alir (*flowchart*) resmi sistem monitoring kesehatan 
 - **Keputusan / Percabangan**: Belah ketupat `{" ... "}`
 - **Garis Alur**: Orthogonal (koneksi 90 derajat rigid)
 
-> **Catatan Aset Publikasi & Cetak**:  
-> Diagram Mermaid di bawah ini digunakan untuk visualisasi Markdown interaktif di GitHub/web viewer. Seluruh aset diagram resmi beresolusi tinggi (300 DPI) untuk dokumen cetak dan Project Charter digenerate langsung menggunakan mesin Python Matplotlib murni via `uv run python tools/report_docs/render_charts.py` dan tersimpan di `docs/assets/`.
+> **Catatan Aset Publikasi & Cetak**: Diagram Mermaid di bawah adalah acuan alur terkini. Aset diagram resolusi tinggi (300 DPI) untuk dokumen cetak dan Project Charter digenerate via `uv run python tools/report_docs/render_charts.py` dari definisi di `tools/report_docs/flowchart_definitions.py` dan tersimpan di `docs/assets/`.
 
 ---
 
@@ -18,106 +17,97 @@ Dokumen ini memuat diagram alir (*flowchart*) resmi sistem monitoring kesehatan 
 %%{init: {"flowchart": {"curve": "ortho", "htmlLabels": true}} }%%
 flowchart TD
 
-    %% Definisi Subgraph Lingkup Aktor & Sistem
-    subgraph FASKES ["FASKES & REGISTRASI (DISCHARGE PLANNING)"]
-        A([Mulai: Pasien Melahirkan di RS / Puskesmas])
-        B[Persiapan Pulang / Discharge Planning]
-        C[/Bidan & Pendamping Input Data: No WA Ibu & No Darurat Suami/]
-        D[Simpan Profil Pasien & Hitung Jadwal KF1-KF4]
+    subgraph RS ["BIDAN RS - DISCHARGE PLANNING"]
+        A([Mulai: ibu nifas akan pulang])
+        B[/Input KRS: NIK, nama ibu, WA ibu, alamat dan kelurahan, diagnosis, anjuran, jadwal kontrol/]
+        C[Simpan tr_discharge]
     end
 
-    subgraph ENGINE ["SISTEM BACKEND & SCHEDULER (FASTAPI)"]
-        E[Scheduler Harian Berjalan Jam 08.00 WIB]
-        F{"Apakah Ada Jadwal KF Hari Ini?"}
-        G[Ambil Data Pasien Jatuh Tempo]
-        H[Siapkan Template Skrining Sesuai Tahap KF]
-        I[Tunggu Jadwal Hari Berikutnya]
+    subgraph DB ["DATABASE - TRIGGER"]
+        D[Trigger hitung deadline_sla = T0 + 48 jam<br/>token 64 hex berlaku 7 hari<br/>kunci Puskesmas pembina dan Bidan Kelurahan]
+        E[/Antrekan WA-ASSIGN-01 ke Bidan Kelurahan dan Kepala Puskesmas<br/>WA-EDU-PASIEN ke ibu/]
     end
 
-    subgraph WA ["LAYANAN WHATSAPP (BOT & IBU NIFAS)"]
-        J[/Kirim Pesan Reminder & Pilihan Skrining Langsung ke WA Ibu/]
-        K[/Ibu Nifas Membaca & Memilih Tombol / Angka/]
-        L[/Terima Respon Jawaban Skrining Ibu/]
+    subgraph WA ["GATEWAY NOTIFIKASI WHATSAPP - SATU ARAH"]
+        F[Worker kirim antrean log_notifikasi_wa]
+        G[/Bidan Kelurahan terima penugasan dan tautan /visit/token/]
+        H[/Ibu terima edukasi dan tanda bahaya/]
     end
 
-    subgraph TRIASE ["EVALUASI TRIASE & LOGIKA MEDIS"]
-        M[Ekstraksi Jawaban Skrining Ibu]
-        N{"Apakah Ditemukan Tanda Bahaya / Keluhan?"}
-        O[Tetapkan Status HIJAU: Normal / Aman]
-        P[Kirim Pesan Edukasi Perawatan Nifas & Bayi ke Ibu]
-        Q{"Tingkat Keparahan Keluhan?"}
-        R[Tetapkan Status KUNING: Perlu Evaluasi]
-        S[Tetapkan Status MERAH: Bahaya Akut]
-        T[/Kirim Pesan Darurat & Kontak Bidan PJ ke WA Ibu/]
-        U[/Kirim Alert Prioritas ke Dashboard Bidan Faskes/]
+    subgraph KUNJ ["KUNJUNGAN RUMAH - BIDAN KELURAHAN"]
+        I[Buka /visit/token]
+        J[/Isi laporan: suhu tubuh, checklist 5 tanda bahaya, status hasil, catatan klinis/]
+        K[Submit laporan kunjungan]
     end
 
-    subgraph RESPON ["INTERVENSI NAKES & SIKLUS HIDUP"]
-        V[Bidan Menerima Alert di Dashboard PWA]
-        W[Bidan Klik Tombol wa.me Hubungi Ibu]
-        W2[Opsi Fail-Safe: Hubungi Kontak Darurat Suami jika Ibu Tidak Respon]
-        X[Bidan Melakukan Anamnesis & Tindakan Medis]
-        Y[Bidan Update Catatan Tindakan di PWA]
-        Z{"Apakah Hari Pascasalin >= 42 Hari / KF4 Selesai?"}
-        AA[Tandai Pasien: LULUS / SELESAI PEMANTAUAN NIFAS]
-        AB([Selesai: Pemantauan Nifas Lengkap])
+    subgraph TRIASE ["TRIASE DETERMINISTIK - TRIGGER DATABASE"]
+        L{Ada tanda bahaya<br/>atau suhu > 38 C?}
+        M[TANDA_BAHAYA<br/>is_emergency = true]
+        N{Status hasil<br/>= ADA_MASALAH?}
+        O[KOMPLIKASI<br/>is_emergency = true]
+        P[SEHAT]
+        Q[/Buat tr_emergency_alert<br/>antrekan WA-EMERGENCY ke Bidan Kelurahan dan Kepala Puskesmas/]
     end
 
-    %% Relasi Garis Alur (Garis 90 Derajat)
+    subgraph SLA ["PEMANTAUAN SLA 48 JAM - CRON TIAP MENIT"]
+        R{Belum ada laporan?}
+        S[T0 + 24 jam:<br/>WA-REMIND-24H ke Bidan Kelurahan]
+        T[T0 + 48 jam:<br/>WA-ALERT-48H ke Kepala Puskesmas<br/>status NOT_VISITED]
+    end
+
+    subgraph DASH ["DASHBOARD DAN ESKALASI"]
+        U[Dashboard RS / Puskesmas / Dinkes]
+        V[Red Alert ditindaklanjuti nakes]
+        W([Selesai: status klinis dicatat, pasien tetap terpantau untuk audit])
+    end
+
     A --> B
     B --> C
     C --> D
     D --> E
-
     E --> F
-    F -- "Tidak" --> I
-    I --> E
-    F -- "Ya" --> G
-    G --> H
-    H --> J
-
+    F --> G
+    F --> H
+    G --> I
+    I --> J
     J --> K
     K --> L
-    L --> M
-    M --> N
-
-    N -- "Tidak Ada Keluhan" --> O
-    O --> P
-    P --> Z
-
-    N -- "Ada Keluhan" --> Q
-    Q -- "Gejala Ringan/Sedang" --> R
-    Q -- "Gejala Berat / Red Flag" --> S
-    R --> T
-    S --> T
+    L -- "Ya" --> M
+    L -- "Tidak" --> N
+    N -- "Ya" --> O
+    N -- "Tidak" --> P
+    M --> Q
+    O --> Q
+    Q --> U
+    P --> U
+    C --> R
+    R -- "Ya, 24 jam" --> S
+    R -- "Ya, 48 jam" --> T
+    S --> R
     T --> U
-
     U --> V
     V --> W
-    V -. "Ibu Tidak Respon" .-> W2
-    W --> X
-    W2 --> X
-    X --> Y
-    Y --> Z
-
-    Z -- "Belum (Masih Masa Nifas)" --> E
-    Z -- "Ya (Selesai 42 Hari)" --> AA
-    AA --> AB
 ```
 
 ---
 
 ## 2. Penjelasan Logika & Titik Keputusan
 
-1. **Registrasi Pasien**:
-   - Pendaftaran dibantu oleh Bidan bersama Pendamping saat kepulangan agar ibu tidak terbebani administrasi.
-   - Mengisi: Nama Ibu, **Nomor WhatsApp Utama Ibu**, **Nomor WhatsApp Darurat (Suami/Keluarga)**, Tanggal/Jam Bersalin, Jenis Persalinan (Normal/SC), Faskes Penanggung Jawab Wilayah.
-2. **Kanal Utama vs Kontak Darurat**:
-   - **Kanal Utama**: Reminder dan skrining dikirimkan langsung ke nomor WhatsApp Ibu, karena ibu adalah subjek yang merasakan langsung tanda klinis tubuhnya.
-   - **Kontak Darurat (Suami)**: Berfungsi sebagai *fail-safe* jika status pasien darurat (Merah) atau ibu tidak memberikan respons skrining dalam kurun 24 jam.
+1. **Registrasi Pasien (KRS)**:
+   - Dilakukan Bidan RS melalui `/krs` saat pasien akan pulang.
+   - Field mengikuti PRD: NIK 16 digit, nama ibu, nomor WhatsApp ibu, alamat dan kelurahan, diagnosis sebelum pulang, diagnosis perawatan, anjuran perawatan rumah, jadwal kontrol ulang, dan faskes kontrol.
+   - Tidak ada field kontak darurat suami/pendamping; PRD tidak memuatnya.
+2. **Notifikasi WhatsApp Satu Arah**:
+   - Sistem adalah gateway notifikasi outbound, bukan bot percakapan. Tidak ada skrining interaktif lewat WhatsApp.
+   - Saat KRS disimpan: `WA-ASSIGN-01` ke Bidan Kelurahan dan Kepala Puskesmas, `WA-EDU-PASIEN` ke ibu.
+   - T0 + 24 jam tanpa laporan: `WA-REMIND-24H` ke Bidan Kelurahan. T0 + 48 jam: `WA-ALERT-48H` ke Kepala Puskesmas dan status `NOT_VISITED`.
+   - Kegagalan WA ke pasien memicu `WA-PASIEN-GAGAL` ke Bidan Kelurahan, dengan fallback Kepala Puskesmas.
 3. **Triase Deterministik**:
-   - 🟢 **Hijau**: Respons normal $\rightarrow$ kirim edukasi $\rightarrow$ lanjut siklus hari berikutnya.
-   - 🟡 **Kuning**: Respons keluhan ringan/sedang $\rightarrow$ alert ke bidan faskes terkait.
-   - 🔴 **Merah**: Respons red flag (perdarahan deras, demam tinggi, nyeri kepala hebat, kejang) $\rightarrow$ instruksi darurat ke ibu + kontak bidan PJ + alert prioritas merah ke bidan.
-4. **Siklus Hidup (Lifecycle Loop)**:
-   - Intervensi nakes pada satu insiden tidak menghentikan jadwal berikutnya. Sistem terus memantau hingga ambang 42 hari pascasalin (KF4 terpenuhi).
+   - Suhu > 38 C atau satu checklist tanda bahaya: `TANDA_BAHAYA`, `is_emergency = true`, Red Alert, `WA-EMERGENCY`.
+   - `status_hasil = ADA_MASALAH` tanpa checklist bahaya: `KOMPLIKASI`, `is_emergency = true`.
+   - Tanpa tanda bahaya: `SEHAT`.
+   - Aturan dijalankan trigger database, bukan model generatif.
+4. **Status dan Siklus Hidup**:
+   - Status kunjungan: `PENDING`, `VISITED_ON_TIME`, `VISITED_LATE`, `NOT_VISITED`.
+   - Status kesehatan: `SEHAT`, `KOMPLIKASI`, `TANDA_BAHAYA`, `DIRAWAT_KEMBALI`, `MENINGGAL`.
+   - Tidak ada siklus KF1-KF4 atau pemantauan 42 hari. Setelah laporan diterima, pasien tetap tampil di dashboard untuk pemantauan dan audit maternal; status lanjutan diubah manual oleh nakes berwenang.

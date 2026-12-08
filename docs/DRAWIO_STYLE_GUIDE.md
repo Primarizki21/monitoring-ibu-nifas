@@ -74,7 +74,7 @@ Penyambungan alur dari fase satu ke fase berikutnya menerapkan prinsip jembatan 
 
 ## 4. Spesifikasi Visual & Tipografi
 
-Mengacu pada berkas acuan `Flowchart_1.drawio`:
+Mengacu pada berkas acuan `Flowchart_1_manual.drawio`:
 - **Wadah Fase (*Container/Swimlane*)**:
   - Warna latar (*fill*): Hijau pastel lembut (`fillColor=#F0FDF4`).
   - Garis batas (*stroke*): Hijau solid (`strokeColor=#4ADE80`, `strokeWidth=1`).

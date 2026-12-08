@@ -15,7 +15,7 @@ Waktu pemulangan pasien dicatat, yakni titik awal hitung mundur SLA 2×24 jam.
 Batas akhir kunjungan rumah, yaitu T0 ditambah 48 jam. Laporan yang masuk setelah batas ini dikategorikan terlambat.
 
 ## Token kunjungan
-Tautan akses sekali pakai yang diberikan kepada Bidan Kelurahan untuk mengisi laporan kunjungan tanpa login. Berlaku maksimal 7 hari.
+Tautan akses sekali pakai yang diberikan kepada Bidan Kelurahan untuk mengisi laporan kunjungan tanpa login. Berlaku maksimal 7 hari untuk akses anonim; Bidan Kelurahan yang sudah login tetap dapat mengirim laporan setelah token kedaluwarsa.
 
 ## Kunjungan rumah
 Pemeriksaan fisik langsung di rumah ibu nifas oleh Bidan Kelurahan dalam batas SLA, meliputi suhu tubuh dan lima tanda bahaya nifas.

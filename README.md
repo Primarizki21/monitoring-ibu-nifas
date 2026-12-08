@@ -63,7 +63,7 @@ sequenceDiagram
     Note over BidanRS,Web: Tahap 1: Pemulangan Pasien (KRS)
     BidanRS->>Web: Input Form KRS (/krs) & Submit
     Web->>DB: Insert tr_discharge (Hitung SLA = KRS + 48 Jam & Buat Token 64-Hex)
-    DB-->>Web: Trigger antrean pesan ke log_notifikasi_wa
+    Web->>DB: Antrekan WA-ASSIGN-01 & WA-EDU-PASIEN ke log_notifikasi_wa
 
     par Distribusi Penugasan & Edukasi
         Web->>WA: Kirim Notifikasi Penugasan (Bidan Kelurahan & Kapus)
@@ -120,7 +120,7 @@ pengmas-rs-surabaya/
 
 ## 5. Skema Basis Data & Fitur Supabase
 
-Platform operasional web SIM-NIFAS menggunakan **Supabase (PostgreSQL 16)** dengan isolasi keamanan data dan automasi logika di level basis data:
+Platform operasional web SIM-NIFAS menggunakan **Supabase (PostgreSQL; stack lokal memakai versi 17 sesuai `web/supabase/config.toml`)** dengan isolasi keamanan data dan automasi logika di level basis data:
 
 ### Entitas Relasional Utama
 | Tabel | Keterangan Entitas | Karakteristik Kunci |
@@ -137,7 +137,7 @@ Platform operasional web SIM-NIFAS menggunakan **Supabase (PostgreSQL 16)** deng
 ### Keunggulan Engine Basis Data Supabase
 1. **Row Level Security (RLS)**: Pembatasan data transaksional otomatis sesuai peran nakes dan wilayah kerja tanpa risiko kebocoran data antar-faskes.
 2. **Database Triggers**: Kalkulasi batas waktu SLA ($T_{\text{deadline}} = T_0 + 48\text{ jam}$), penerbitan token, dan kalkulasi triase tanda bahaya dieksekusi secara instan di level database.
-3. **RPC Function (`get_dashboard_analytics`)**: Seluruh 10 indikator kinerja nifas dihitung langsung oleh mesin PostgreSQL, mengeliminasi masalah performa query N+1 pada dashboard pimpinan.
+3. **RPC Function (`hitung_analitik_dashboard`)**: Seluruh 10 indikator kinerja nifas dihitung langsung oleh mesin PostgreSQL, mengeliminasi masalah performa query N+1 pada dashboard pimpinan.
 4. **Supabase Realtime**: Menyebarkan sinyal peringatan bahaya (*Red Alert*) seketika ke antarmuka web tanpa perlu memuat ulang halaman (*polling*).
 
 ---
@@ -220,7 +220,7 @@ make setup
 
 ### Langkah 2: Konfigurasi `web/.env.local`
 
-Hanya 7 variabel. Tiga wajib, tiga opsional, satu khusus pengujian lokal. Semua diisi manual — tidak ada yang di-generate sistem.
+Sepuluh variabel: tiga wajib dan sisanya opsional. `NEXT_PUBLIC_APP_URL` punya default `http://localhost:3000`. Nilai rahasia diisi manual, tidak ada yang di-generate sistem.
 
 | Variabel | Wajib | Dari mana | Catatan |
 |---|---|---|---|
@@ -309,15 +309,21 @@ Halaman `/admin` hanya dapat dibuka Superadmin Dinkes. Dari sana, master Puskesm
 | `make help` | Menampilkan panduan seluruh perintah Makefile |
 | `make doctor` | Memeriksa Node, npm, Docker, Supabase CLI, dan `.env.local` |
 | `make setup` | Menyiapkan `web/.env.local` dan mengunduh dependensi npm |
+| `make install` | Memasang dependensi npm di `web/` |
 | `make db-start` | Menjalankan Supabase lokal Docker (didahului `make doctor`) |
 | `make db-status` | Menampilkan URL dan kunci Supabase lokal |
 | `make db-stop` | Menghentikan container; data di Docker volume tetap ada |
 | `make db-reset` | Menghapus dan membangun ulang database lokal dari migrasi + seed |
+| `make db-push` | Mendorong migrasi ke project Supabase hosted yang sudah di-link (hanya pemilik project) |
 | `make dev` | Menjalankan server development Next.js |
 | `make build` | Mengompilasi aplikasi untuk mode produksi |
 | `make start` | Menjalankan server aplikasi mode produksi |
 | `make seed-users` | Mendaftarkan 4 akun nakes uji ke Supabase Auth |
 | `make lint` | Memeriksa kualitas kode web dengan ESLint |
+| `make typecheck` | Pemeriksaan tipe TypeScript (`tsc --noEmit`) |
+| `make docker-build` | Membangun image Docker aplikasi web |
+| `make docker-up` | Menjalankan stack Docker dengan `web/.env.local` |
+| `make docker-down` | Menghentikan stack Docker |
 | `make test-e2e` | Menjalankan automated test Playwright end-to-end |
 | `make charts` | Merender ulang gambar flowchart 300 DPI (`tools/report_docs/render_charts.py`) |
 | `make docs` | Mengompilasi dokumen Project Charter DOCX formal (`tools/report_docs/main.py`) |
@@ -447,7 +453,7 @@ docker login ghcr.io            # agar `docker compose pull` bisa menarik image 
 | `DEPLOY_KNOWN_HOSTS` | secret | Output `ssh-keyscan -H <host>` (mencegah MITM) |
 | `DEPLOY_PATH` | secret | Direktori berisi `docker-compose.yml` dan `web/.env.local` |
 
-`CRON_SECRET` dan kredensial Supabase **tidak** diambil dari GitHub; isi di `web/.env.local` pada VPS. Nilai `CRON_SECRET` harus sama dengan secret di Supabase Vault (`cron_schedule`).
+`CRON_SECRET` dan kredensial Supabase **tidak** diambil dari GitHub; isi di `web/.env.local` pada VPS. Nilai `CRON_SECRET` harus sama dengan secret di Supabase Vault (`cron_secret`).
 
 ### Rollback
 
