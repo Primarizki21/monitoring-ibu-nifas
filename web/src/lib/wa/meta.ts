@@ -35,7 +35,8 @@ export async function kirimWa(templateId: string, nomor: string, parameter: stri
       name: template.nama,
       language: { code: template.bahasa },
       components: parameter.length
-        ? [{ type: "body", parameters: parameter.map((text) => ({ type: "text", text })) }]
+        // Meta menolak baris baru/tab di nilai variabel; rapikan ke satu spasi.
+        ? [{ type: "body", parameters: parameter.map((text) => ({ type: "text", text: text.replace(/\s+/g, " ").trim() || "-" })) }]
         : [],
     },
   };

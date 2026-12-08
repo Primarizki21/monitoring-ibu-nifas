@@ -1,44 +1,92 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { z } from "zod";
+import { z } from "zod";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, CalendarCheck, Check, House, ShieldAlert, Stethoscope, UserRound, type LucideIcon } from "lucide-react";
 import { dischargeSchema } from "@/lib/validasi";
-import { formatTanggal, formatWaktu } from "@/lib/wa/template";
-import { CalendarCheck, House, ShieldAlert, Stethoscope, UserRound } from "lucide-react";
-import { IlustrasiSelesai } from "@/components/aset/ilustrasi";
-import { Bagian, Field } from "@/components/form";
+import { formatTanggal } from "@/lib/wa/template";
+import { Field } from "@/components/form";
+import { SlaRing } from "@/components/sla-ring";
 
 export type Kelurahan = { id: string; nama_kelurahan: string; kecamatan: string };
+type Rs = { id: string; nama_rs: string };
 type Input = z.input<typeof dischargeSchema>;
 type Output = z.output<typeof dischargeSchema>;
+type Hasil = { message: string; data: { deadline_sla: string; waktu_krs?: string } };
 
-type Hasil = { message: string; data: { deadline_sla: string } };
+// Bidan kelurahan wajib memilih RS asal; Bidan RS memakai RS-nya sendiri (diisi server).
+const skemaBidanKel = dischargeSchema.extend({ rs_asal_id: z.uuid("Pilih rumah sakit asal") });
+
+const LANGKAH: { judul: string; ikon: LucideIcon; field: (keyof Input)[] }[] = [
+  { judul: "Identitas ibu", ikon: UserRound, field: ["rs_asal_id", "nik", "nama_ibu", "no_whatsapp_ibu"] },
+  { judul: "Alamat tinggal", ikon: House, field: ["kelurahan_id", "alamat_lengkap"] },
+  { judul: "Data klinis", ikon: Stethoscope, field: ["diagnosis_sebelum_pulang", "diagnosis_perawatan", "rekomendasi_perawatan_rumah"] },
+  { judul: "Kontrol ulang", ikon: CalendarCheck, field: ["jadwal_kunjungan_ulang", "faskes_kunjungan_ulang"] },
+];
 
 function hariIni() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 }
 
-export function FormKrs({ kelurahan }: { kelurahan: Kelurahan[] }) {
-  const [kecamatan, setKecamatan] = useState("");
+export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rumahSakit: Rs[] | null }) {
+  const bidanKel = rumahSakit !== null;
+  const kelTetap = bidanKel ? kelurahan[0] : undefined;
+  const [langkah, setLangkah] = useState(0);
+  const [arah, setArah] = useState(1);
   const [readmission, setReadmission] = useState<{ data: Output; waktu: string } | null>(null);
   const [hasil, setHasil] = useState<Hasil | null>(null);
   const [errorServer, setErrorServer] = useState("");
+  const judulRef = useRef<HTMLHeadingElement>(null);
+  const isiRef = useRef<HTMLDivElement>(null);
 
-  const daftarKecamatan = useMemo(() => [...new Set(kelurahan.map((k) => k.kecamatan))].sort(), [kelurahan]);
-  const kelurahanTerpilih = kelurahan.filter((k) => k.kecamatan === kecamatan);
+  // Satu pilihan kelurahan, dikelompokkan per kecamatan (dulu dua pilihan bertingkat).
+  const perKecamatan = useMemo(() => {
+    const g = new Map<string, Kelurahan[]>();
+    for (const k of kelurahan) g.set(k.kecamatan, [...(g.get(k.kecamatan) ?? []), k]);
+    return [...g.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [kelurahan]);
 
   const {
     register,
     handleSubmit,
     reset,
     setValue,
+    trigger,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<Input, unknown, Output>({
-    resolver: zodResolver(dischargeSchema),
-    defaultValues: { faskes_kunjungan_ulang: "PUSKESMAS", is_readmission: false },
+    resolver: zodResolver(bidanKel ? skemaBidanKel : dischargeSchema),
+    defaultValues: { faskes_kunjungan_ulang: "PUSKESMAS", is_readmission: false, kelurahan_id: kelTetap?.id ?? "" },
+    shouldFocusError: true,
   });
+
+  function pindah(ke: number) {
+    setArah(ke > langkah ? 1 : -1);
+    setLangkah(ke);
+    // Setelah transisi: di komputer langsung ke isian pertama (bisa terus mengetik),
+    // di ponsel ke judul langkah agar keyboard tidak tiba-tiba muncul. Pembaca layar mengumumkan keduanya.
+    setTimeout(() => {
+      const isian = isiRef.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea");
+      if (isian && window.matchMedia("(pointer: fine)").matches) isian.focus();
+      else judulRef.current?.focus();
+    }, 260);
+  }
+
+  function isi(field: keyof Input, nilai: string, tambah = false) {
+    const lama = String(getValues(field) ?? "").trim();
+    setValue(field, tambah && lama && !lama.includes(nilai) ? `${lama}, ${nilai}` : nilai, { shouldValidate: true, shouldDirty: true });
+  }
+
+  function tanggalNanti(hari: number) {
+    return new Date(Date.now() + hari * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  }
+
+  async function lanjut() {
+    if (await trigger(LANGKAH[langkah].field)) pindah(langkah + 1);
+  }
 
   async function kirim(data: Output) {
     setErrorServer("");
@@ -54,7 +102,7 @@ export function FormKrs({ kelurahan }: { kelurahan: Kelurahan[] }) {
       return;
     }
     if (!res.ok) {
-      setErrorServer(body.message ?? "Terjadi kesalahan. Coba lagi.");
+      setErrorServer(body.message ?? "Data belum tersimpan. Periksa koneksi lalu coba lagi.");
       return;
     }
     setReadmission(null);
@@ -63,138 +111,315 @@ export function FormKrs({ kelurahan }: { kelurahan: Kelurahan[] }) {
 
   if (hasil) {
     return (
-      <div className="kaca space-y-4 rounded-[2rem] p-6 text-center sm:p-8">
-        <IlustrasiSelesai className="mx-auto size-24" />
-        <h2 className="font-display text-2xl font-semibold">Pasien sudah dipulangkan</h2>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="panel space-y-5 rounded-[var(--radius-kaca)] p-6 text-center sm:p-8"
+        role="status"
+      >
+        <div className="mx-auto w-fit">
+          <SlaRing waktuKrs={hasil.data.waktu_krs ?? new Date().toISOString()} deadline={hasil.data.deadline_sla} statusKunjungan="PENDING" />
+        </div>
+        <h2 className="text-2xl font-extrabold text-tinta">Pasien sudah dipulangkan</h2>
         <p className="mx-auto max-w-[48ch] text-tinta-redup">{hasil.message}</p>
-        <p className="mx-auto max-w-sm rounded-2xl bg-kunyit/15 px-4 py-3 text-sm ring-1 ring-kunyit/30">
+        <p className="mx-auto max-w-sm rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
           Batas kunjungan rumah
-          <strong className="mt-0.5 block font-display text-lg text-kunyit-tua">{formatWaktu(hasil.data.deadline_sla)}</strong>
+          <strong className="mt-0.5 block text-lg text-kunyit-tua" suppressHydrationWarning>
+            {new Date(hasil.data.deadline_sla).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} WIB
+          </strong>
         </p>
         <button
           className="btn-primary"
           onClick={() => {
             reset();
-            setKecamatan("");
+            setLangkah(0);
             setHasil(null);
           }}
         >
-          Input pasien berikutnya
+          Catat pasien berikutnya
         </button>
-      </div>
+      </motion.div>
     );
   }
 
+  const L = LANGKAH[langkah];
+  const terakhir = langkah === LANGKAH.length - 1;
+  const v = getValues();
+
   return (
     <>
-      <form onSubmit={handleSubmit(kirim)} className="space-y-4" noValidate>
-        <Bagian judul="Identitas ibu" ikon={UserRound}>
-          <Field label="NIK" error={errors.nik?.message}>
-            <input {...register("nik")} inputMode="numeric" maxLength={16} className="input tabular-nums tracking-wider" aria-invalid={!!errors.nik} />
-          </Field>
-          <Field label="Nama lengkap ibu" error={errors.nama_ibu?.message}>
-            <input {...register("nama_ibu")} className="input" aria-invalid={!!errors.nama_ibu} />
-          </Field>
-          <Field label="Nomor WhatsApp aktif" error={errors.no_whatsapp_ibu?.message} hint="Contoh: 081234567890">
-            <input {...register("no_whatsapp_ibu")} type="tel" inputMode="tel" className="input" aria-invalid={!!errors.no_whatsapp_ibu} />
-          </Field>
-        </Bagian>
+      {/* Penanda langkah: jumlah, nama, dan bilah kemajuan */}
+      <ol className="mb-5 grid grid-cols-4 gap-2" aria-label="Langkah formulir">
+        {LANGKAH.map((s, i) => (
+          <li key={s.judul}>
+            <button
+              type="button"
+              onClick={() => i < langkah && pindah(i)}
+              disabled={i >= langkah}
+              aria-current={i === langkah ? "step" : undefined}
+              className="group block w-full text-left disabled:cursor-default"
+            >
+              <span className="block h-1.5 overflow-hidden rounded-full bg-garis">
+                <motion.span
+                  className="block h-full rounded-full bg-selat"
+                  initial={false}
+                  animate={{ width: i <= langkah ? "100%" : "0%" }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </span>
+              <span className={`mt-2 hidden text-xs font-semibold sm:block ${i === langkah ? "text-selat" : i < langkah ? "text-tinta group-hover:underline" : "text-tinta-redup"}`}>
+                {s.judul}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
 
-        <Bagian judul="Alamat tinggal" ikon={House}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Kecamatan">
-              <select
-                className="input"
-                value={kecamatan}
-                onChange={(e) => {
-                  setKecamatan(e.target.value);
-                  setValue("kelurahan_id", "");
-                }}
-              >
-                <option value="">Pilih kecamatan</option>
-                {daftarKecamatan.map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Kelurahan" error={errors.kelurahan_id && "Pilih kelurahan"}>
-              <select {...register("kelurahan_id")} className="input" disabled={!kecamatan} aria-invalid={!!errors.kelurahan_id}>
-                <option value="">Pilih kelurahan</option>
-                {kelurahanTerpilih.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama_kelurahan}
-                  </option>
-                ))}
-              </select>
-            </Field>
+      <form
+        onSubmit={(e) => {
+          // Enter di langkah awal = Lanjut, bukan kirim seluruh formulir.
+          if (!terakhir) {
+            e.preventDefault();
+            lanjut();
+          } else handleSubmit(kirim)(e);
+        }}
+        noValidate
+      >
+        <div ref={isiRef} className="panel overflow-hidden rounded-[var(--radius-kaca)]">
+          <AnimatePresence mode="wait" custom={arah} initial={false}>
+            <motion.fieldset
+              key={langkah}
+              custom={arah}
+              variants={{
+                masuk: (a: number) => ({ opacity: 0, x: 24 * a }),
+                tampil: { opacity: 1, x: 0 },
+                keluar: (a: number) => ({ opacity: 0, x: -24 * a }),
+              }}
+              initial="masuk"
+              animate="tampil"
+              exit="keluar"
+              transition={{ type: "spring", stiffness: 380, damping: 34 }}
+              className="space-y-4 p-5 sm:p-7"
+            >
+              <legend className="sr-only">{L.judul}</legend>
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 place-items-center rounded-xl bg-selat-50 text-selat" aria-hidden="true">
+                  <L.ikon className="size-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-tinta-redup">
+                    Langkah {langkah + 1} dari {LANGKAH.length}
+                  </p>
+                  <h2 ref={judulRef} tabIndex={-1} className="text-xl font-bold text-tinta outline-none">
+                    {L.judul}
+                  </h2>
+                </div>
+              </div>
+
+              {langkah === 0 && (
+                <>
+                  {bidanKel && (
+                    <Field label="Rumah sakit asal" error={errors.rs_asal_id?.message}>
+                      <select {...register("rs_asal_id")} className="input" aria-invalid={!!errors.rs_asal_id}>
+                        <option value="">
+                          Pilih rumah sakit tempat ibu dirawat
+                        </option>
+                        {rumahSakit.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.nama_rs}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  )}
+                  <Field label="NIK" hint="16 digit sesuai KTP" error={errors.nik?.message}>
+                    <input {...register("nik")} inputMode="numeric" autoComplete="off" maxLength={16} className="input tabular-nums tracking-wider" aria-invalid={!!errors.nik} />
+                  </Field>
+                  <Field label="Nama lengkap ibu" error={errors.nama_ibu?.message}>
+                    <input {...register("nama_ibu")} autoComplete="off" className="input" aria-invalid={!!errors.nama_ibu} />
+                  </Field>
+                  <Field label="Nomor WhatsApp aktif" error={errors.no_whatsapp_ibu?.message} hint="Contoh: 081234567890. Pengingat dan edukasi nifas dikirim ke nomor ini.">
+                    <input {...register("no_whatsapp_ibu")} type="tel" inputMode="tel" autoComplete="off" className="input" aria-invalid={!!errors.no_whatsapp_ibu} />
+                  </Field>
+                </>
+              )}
+
+              {langkah === 1 && (
+                <>
+                  {kelTetap ? (
+                    <div className="rounded-2xl bg-selat-50 px-4 py-3 text-sm text-tinta">
+                      <p className="font-semibold">
+                        Kel. {kelTetap.nama_kelurahan}, Kec. {kelTetap.kecamatan}
+                      </p>
+                      <p className="text-tinta-redup">Bidan kelurahan hanya dapat mencatat ibu yang tinggal di wilayahnya sendiri.</p>
+                    </div>
+                  ) : (
+                    <Field label="Kelurahan" hint="Dikelompokkan per kecamatan" error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>
+                      <select {...register("kelurahan_id")} className="input" aria-invalid={!!errors.kelurahan_id}>
+                        <option value="">Pilih kelurahan tempat ibu tinggal</option>
+                        {perKecamatan.map(([kec, daftar]) => (
+                          <optgroup key={kec} label={`Kecamatan ${kec}`}>
+                            {daftar.map((k) => (
+                              <option key={k.id} value={k.id}>
+                                {k.nama_kelurahan}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </Field>
+                  )}
+                  <Field label="Alamat lengkap" hint="Nama jalan, nomor rumah, RT/RW" error={errors.alamat_lengkap?.message}>
+                    <textarea {...register("alamat_lengkap")} rows={2} autoComplete="street-address" className="input" aria-invalid={!!errors.alamat_lengkap} />
+                  </Field>
+                </>
+              )}
+
+              {langkah === 2 && (
+                <>
+                  <Field label="Diagnosis sebelum dipulangkan" error={errors.diagnosis_sebelum_pulang?.message}>
+                    <input {...register("diagnosis_sebelum_pulang")} className="input" aria-invalid={!!errors.diagnosis_sebelum_pulang} />
+                  </Field>
+                  <Cepat label="Isi cepat diagnosis" pilihan={["Post partum spontan", "Post SC", "Post partum dengan perdarahan", "Preeklampsia post partum"]} onPilih={(n) => isi("diagnosis_sebelum_pulang", n)} />
+                  <Field label="Diagnosis perawatan" error={errors.diagnosis_perawatan?.message}>
+                    <input {...register("diagnosis_perawatan")} className="input" aria-invalid={!!errors.diagnosis_perawatan} />
+                  </Field>
+                  <Cepat label="Isi cepat perawatan" pilihan={["Perawatan luka perineum", "Perawatan luka SC", "Observasi nifas", "Anemia ringan"]} onPilih={(n) => isi("diagnosis_perawatan", n)} />
+                  <Field label="Anjuran perawatan di rumah" hint="Ketuk pilihan di bawah untuk menambahkan" error={errors.rekomendasi_perawatan_rumah?.message}>
+                    <textarea {...register("rekomendasi_perawatan_rumah")} rows={3} className="input" aria-invalid={!!errors.rekomendasi_perawatan_rumah} />
+                  </Field>
+                  <Cepat
+                    label="Tambah anjuran"
+                    pilihan={["ASI eksklusif", "Jaga kebersihan luka", "Minum tablet tambah darah", "Istirahat cukup", "Makan tinggi protein"]}
+                    onPilih={(n) => isi("rekomendasi_perawatan_rumah", n, true)}
+                  />
+                </>
+              )}
+
+              {langkah === 3 && (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="Tanggal kontrol ulang" error={errors.jadwal_kunjungan_ulang && "Pilih tanggal"}>
+                      <input {...register("jadwal_kunjungan_ulang")} type="date" min={hariIni()} className="input" aria-invalid={!!errors.jadwal_kunjungan_ulang} />
+                    </Field>
+                    <div className="sm:col-span-2">
+                      <Cepat label="Kontrol dalam" pilihan={["3 hari", "7 hari", "14 hari"]} onPilih={(n) => isi("jadwal_kunjungan_ulang", tanggalNanti(parseInt(n)))} />
+                    </div>
+                    <Field label="Tempat kontrol ulang">
+                      <select {...register("faskes_kunjungan_ulang")} className="input">
+                        <option value="PUSKESMAS">Puskesmas</option>
+                        <option value="RS">Rumah sakit</option>
+                      </select>
+                    </Field>
+                  </div>
+                  <dl className="grid gap-x-6 gap-y-2 rounded-2xl bg-kapas p-4 text-sm sm:grid-cols-2">
+                    <Ringkas label="Ibu">{v.nama_ibu}</Ringkas>
+                    <Ringkas label="WhatsApp">{v.no_whatsapp_ibu}</Ringkas>
+                    <Ringkas label="Kelurahan">{kelurahan.find((k) => k.id === v.kelurahan_id)?.nama_kelurahan}</Ringkas>
+                    <Ringkas label="Diagnosis">{v.diagnosis_sebelum_pulang}</Ringkas>
+                  </dl>
+                </>
+              )}
+            </motion.fieldset>
+          </AnimatePresence>
+
+          {errorServer && (
+            <p role="alert" className="mx-5 mb-4 rounded-2xl bg-bahaya-50 px-4 py-3 text-sm font-medium text-bahaya sm:mx-7">
+              {errorServer}
+            </p>
+          )}
+
+          <div className="flex items-center gap-3 border-t border-garis bg-kapas/60 p-4 sm:px-7">
+            {langkah > 0 && (
+              <button type="button" onClick={() => pindah(langkah - 1)} className="btn-secondary">
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                Kembali
+              </button>
+            )}
+            <p className="hidden flex-1 text-sm text-tinta-redup sm:block">
+              {terakhir ? "Bidan kelurahan dan Kepala Puskesmas langsung menerima tugas lewat WhatsApp." : ""}
+            </p>
+            {terakhir ? (
+              <button type="submit" disabled={isSubmitting} className="btn-primary ml-auto">
+                <Check className="size-4" aria-hidden="true" />
+                {isSubmitting ? "Menyimpan…" : "Simpan & pulangkan pasien"}
+              </button>
+            ) : (
+              <button type="button" onClick={lanjut} className="btn-primary ml-auto">
+                Lanjut
+              </button>
+            )}
           </div>
-          <Field label="Alamat lengkap" error={errors.alamat_lengkap?.message}>
-            <textarea {...register("alamat_lengkap")} rows={2} className="input" aria-invalid={!!errors.alamat_lengkap} />
-          </Field>
-        </Bagian>
-
-        <Bagian judul="Data klinis" ikon={Stethoscope}>
-          <Field label="Diagnosis sebelum dipulangkan" error={errors.diagnosis_sebelum_pulang?.message}>
-            <input {...register("diagnosis_sebelum_pulang")} className="input" aria-invalid={!!errors.diagnosis_sebelum_pulang} />
-          </Field>
-          <Field label="Diagnosis perawatan" error={errors.diagnosis_perawatan?.message}>
-            <input {...register("diagnosis_perawatan")} className="input" aria-invalid={!!errors.diagnosis_perawatan} />
-          </Field>
-          <Field label="Anjuran perawatan di rumah" hint="Perawatan luka, obat, nutrisi" error={errors.rekomendasi_perawatan_rumah?.message}>
-            <textarea {...register("rekomendasi_perawatan_rumah")} rows={3} className="input" aria-invalid={!!errors.rekomendasi_perawatan_rumah} />
-          </Field>
-        </Bagian>
-
-        <Bagian judul="Kontrol ulang" ikon={CalendarCheck}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Tanggal kontrol ulang" error={errors.jadwal_kunjungan_ulang && "Pilih tanggal"}>
-              <input {...register("jadwal_kunjungan_ulang")} type="date" min={hariIni()} className="input" aria-invalid={!!errors.jadwal_kunjungan_ulang} />
-            </Field>
-            <Field label="Tempat kontrol ulang">
-              <select {...register("faskes_kunjungan_ulang")} className="input">
-                <option value="PUSKESMAS">Puskesmas</option>
-                <option value="RS">Rumah sakit</option>
-              </select>
-            </Field>
-          </div>
-        </Bagian>
-
-        {errorServer && <p role="alert" className="rounded-2xl bg-red-50/90 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">{errorServer}</p>}
-
-        <div className="kaca sticky bottom-3 flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center sm:justify-between sm:pl-5">
-          <p className="hidden text-sm text-tinta-redup sm:block">Bidan kelurahan dan Kepala Puskesmas langsung menerima tugas lewat WhatsApp.</p>
-          <button type="submit" disabled={isSubmitting} className="btn-primary shrink-0">
-            {isSubmitting ? "Menyimpan…" : "Simpan & pulangkan pasien"}
-          </button>
         </div>
       </form>
 
-      {readmission && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-selat-tua/30 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="judul-readmisi">
-          <div className="kaca w-full max-w-md space-y-4 rounded-[2rem] bg-white/85 p-6">
-            <span className="grid size-11 place-items-center rounded-xl bg-kunyit/20 text-kunyit-tua">
-              <ShieldAlert className="size-6" aria-hidden="true" />
-            </span>
-            <h2 id="judul-readmisi" className="font-display text-xl font-semibold">Pasien ini baru saja dipulangkan</h2>
-            <p>
-              Pasien dengan NIK ini tercatat baru saja dipulangkan pada <strong>{formatTanggal(readmission.waktu)}</strong>.
-              Apakah ini kasus perawatan berulang (readmission)?
-            </p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button className="btn-secondary" onClick={() => setReadmission(null)}>
-                Periksa NIK lagi
-              </button>
-              <button
-                className="btn-primary"
-                disabled={isSubmitting}
-                onClick={() => kirim({ ...readmission.data, is_readmission: true })}
-              >
-                Ya, ini perawatan berulang
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {readmission && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 flex items-end justify-center bg-tinta/40 p-4 sm:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="judul-readmisi"
+          >
+            <motion.div initial={{ y: 24 }} animate={{ y: 0 }} exit={{ y: 24 }} className="w-full max-w-md space-y-4 rounded-[var(--radius-kaca)] bg-white p-6 shadow-xl">
+              <span className="grid size-11 place-items-center rounded-xl bg-waspada-50 text-waspada">
+                <ShieldAlert className="size-6" aria-hidden="true" />
+              </span>
+              <h2 id="judul-readmisi" className="text-xl font-bold text-tinta">
+                Pasien ini baru saja dipulangkan
+              </h2>
+              <p className="text-tinta">
+                NIK ini tercatat dipulangkan pada <strong>{formatTanggal(readmission.waktu)}</strong>. Apakah ini kasus perawatan berulang (readmission)?
+              </p>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button
+                  className="btn-secondary"
+                  onClick={() => {
+                    setReadmission(null);
+                    pindah(0);
+                  }}
+                >
+                  Periksa NIK lagi
+                </button>
+                <button className="btn-primary" disabled={isSubmitting} onClick={() => kirim({ ...readmission.data, is_readmission: true })}>
+                  Ya, ini perawatan berulang
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
+  );
+}
+
+function Ringkas({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-tinta-redup">{label}</dt>
+      <dd className="truncate font-semibold text-tinta">{children || "–"}</dd>
+    </div>
+  );
+}
+
+// Tombol isi cepat untuk jawaban yang paling sering: mengurangi mengetik di ponsel.
+function Cepat({ label, pilihan, onPilih }: { label: string; pilihan: string[]; onPilih: (n: string) => void }) {
+  return (
+    <div className="-mt-1 flex flex-wrap items-center gap-2" role="group" aria-label={label}>
+      {pilihan.map((p) => (
+        <motion.button
+          key={p}
+          type="button"
+          whileTap={{ scale: 0.94 }}
+          onClick={() => onPilih(p)}
+          className="min-h-9 rounded-full border border-garis bg-white px-3 text-sm font-medium text-tinta transition-colors hover:border-selat/50 hover:bg-selat-50"
+        >
+          {p}
+        </motion.button>
+      ))}
+    </div>
   );
 }

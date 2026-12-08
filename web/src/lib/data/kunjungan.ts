@@ -1,4 +1,5 @@
-import { createAdminClient } from "@/lib/supabase/server";
+import type { Profil } from "@/lib/auth";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { dekripsi, dekripsiBanyak } from "@/lib/kripto";
 
 // Data ringkas pasien untuk form kunjungan bertoken (PRD 9.2). Dibaca dengan service role
@@ -36,6 +37,17 @@ export type DataKunjungan = {
 };
 
 const TOKEN_VALID = /^[0-9a-f]{64}$/;
+
+// Batas 7 hari hanya untuk tautan WA tanpa login. Bidan Kelurahan yang login tetap boleh melapor;
+// RLS hanya mengembalikan pasien di kelurahannya, jadi baris ditemukan = pasien binaannya.
+export async function bidanBerwenang(token: string) {
+  const db = await createClient();
+  const [{ data: profil }, { data: pasien }] = await Promise.all([
+    db.rpc("profil_saya").maybeSingle<Profil>(),
+    db.from("tr_discharge").select("id").eq("token_kunjungan", token).maybeSingle(),
+  ]);
+  return profil?.role === "BIDAN_KELURAHAN" && Boolean(pasien);
+}
 
 export async function ambilKunjungan(token: string): Promise<DataKunjungan | null> {
   if (!TOKEN_VALID.test(token)) return null;

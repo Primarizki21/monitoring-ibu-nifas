@@ -3,13 +3,13 @@
 import { CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Metrics, TitikGrafik } from "@/lib/data/dashboard";
 
-// Warna seri sesuai PRD 8.2 (biru, hijau, oranye, ungu); urutan tetap, divalidasi untuk buta warna
+// Warna seri mengikuti token status SI-NIFA (info, aman, fajar, bahaya); urutan tetap, divalidasi untuk buta warna
 // dengan legenda + garis putus-putus sebagai penanda kedua.
 const SERI = [
-  { key: "dipulangkan", nama: "Dipulangkan RS", warna: "#2563eb" },
-  { key: "tepat_waktu", nama: "Dikunjungi ≤ 48 jam", warna: "#16a34a" },
-  { key: "terlambat", nama: "Dikunjungi > 48 jam", warna: "#7c3aed" },
-  { key: "tidak_kunjungan", nama: "Tidak dikunjungi", warna: "#ea580c", putus: true },
+  { key: "dipulangkan", nama: "Dipulangkan RS", warna: "#1f5fa8" },
+  { key: "tepat_waktu", nama: "Dikunjungi ≤ 48 jam", warna: "#1d7a4c" },
+  { key: "terlambat", nama: "Dikunjungi > 48 jam", warna: "#e8952b" },
+  { key: "tidak_kunjungan", nama: "Tidak dikunjungi", warna: "#c42b3c", putus: true },
 ] as const;
 
 const GAYA_TOOLTIP = {
@@ -29,11 +29,11 @@ export function GrafikTren({ data }: { data: TitikGrafik[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-        <CartesianGrid stroke="#0f4c5c" strokeOpacity={0.08} vertical={false} />
-        <XAxis dataKey="tanggal" tickFormatter={labelTanggal} tick={{ fontSize: 12, fill: "#4b5d6a" }} tickLine={false} axisLine={{ stroke: "#0f4c5c", strokeOpacity: 0.2 }} minTickGap={24} />
-        <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#4b5d6a" }} tickLine={false} axisLine={false} />
+        <CartesianGrid stroke="#0e2a2f" strokeOpacity={0.08} vertical={false} />
+        <XAxis dataKey="tanggal" tickFormatter={labelTanggal} tick={{ fontSize: 12, fill: "#4a6168" }} tickLine={false} axisLine={{ stroke: "#0e2a2f", strokeOpacity: 0.2 }} minTickGap={24} />
+        <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#4a6168" }} tickLine={false} axisLine={false} />
         <Tooltip labelFormatter={(t) => labelTanggal(String(t))} contentStyle={GAYA_TOOLTIP} />
-        <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, color: "#1d2b36", paddingTop: 8 }} />
+        <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, color: "#0e2a2f", paddingTop: 8 }} />
         {SERI.map((s) => (
           <Line
             key={s.key}
@@ -53,11 +53,11 @@ export function GrafikTren({ data }: { data: TitikGrafik[] }) {
 }
 
 const STATUS = [
-  { key: "sehat", nama: "Sehat", warna: "#16a34a" },
-  { key: "komplikasi", nama: "Komplikasi", warna: "#d97706" },
-  { key: "tanda_bahaya", nama: "Tanda bahaya", warna: "#dc2626" },
-  { key: "dirawat_kembali", nama: "Dirawat kembali", warna: "#0284c7" },
-  { key: "meninggal", nama: "Meninggal", warna: "#334155" },
+  { key: "sehat", nama: "Sehat", warna: "#1d7a4c" },
+  { key: "komplikasi", nama: "Komplikasi", warna: "#e8952b" },
+  { key: "tanda_bahaya", nama: "Tanda bahaya", warna: "#c42b3c" },
+  { key: "dirawat_kembali", nama: "Dirawat kembali", warna: "#1f5fa8" },
+  { key: "meninggal", nama: "Meninggal", warna: "#4a6168" },
 ] as const;
 
 export function GrafikStatus({ metrics }: { metrics: Metrics }) {
@@ -80,7 +80,7 @@ export function GrafikStatus({ metrics }: { metrics: Metrics }) {
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-display text-3xl font-semibold tabular-nums text-selat-tua">{total}</span>
+          <span className="text-3xl font-bold tabular-nums text-tinta">{total}</span>
           <span className="text-xs text-tinta-redup">ibu nifas</span>
         </div>
       </div>
@@ -89,7 +89,7 @@ export function GrafikStatus({ metrics }: { metrics: Metrics }) {
           <li key={d.key} className="flex items-center gap-2">
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: d.warna }} />
             <span className="flex-1 text-tinta">{d.nama}</span>
-            <span className="font-display text-lg font-semibold tabular-nums">{d.nilai}</span>
+            <span className="text-base font-bold tabular-nums">{d.nilai}</span>
             <span className="w-14 text-right tabular-nums text-tinta-redup">{((d.nilai / total) * 100).toFixed(1).replace(".", ",")}%</span>
           </li>
         ))}

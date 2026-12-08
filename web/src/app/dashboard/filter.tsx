@@ -39,19 +39,19 @@ export function FilterDashboard({
   const kelurahanTampil = kelurahan?.filter((k) => !pkmAktif || k.puskesmas_id === pkmAktif) ?? [];
 
   return (
-    <div className="kaca flex flex-wrap items-end gap-2.5 rounded-2xl p-2.5" aria-busy={memuat}>
+    <div className="flex flex-wrap items-end gap-2.5" aria-busy={memuat}>
       <label className="text-xs font-semibold text-tinta-redup">
         Dari
-        <input type="date" value={mulai} max={selesai} onChange={(e) => ubah({ start_date: e.target.value })} className="input mt-1 py-2 text-sm" />
+        <input type="date" value={mulai} max={selesai} onChange={(e) => ubah({ start_date: e.target.value })} className="input mt-1 min-h-11 py-2 text-sm" />
       </label>
       <label className="text-xs font-semibold text-tinta-redup">
         Sampai
-        <input type="date" value={selesai} min={mulai} onChange={(e) => ubah({ end_date: e.target.value })} className="input mt-1 py-2 text-sm" />
+        <input type="date" value={selesai} min={mulai} onChange={(e) => ubah({ end_date: e.target.value })} className="input mt-1 min-h-11 py-2 text-sm" />
       </label>
       {puskesmas && (
         <label className="text-xs font-semibold text-tinta-redup">
           Puskesmas
-          <select value={pkmAktif} onChange={(e) => ubah({ puskesmas_id: e.target.value, kelurahan_id: "" })} className="input mt-1 py-2 text-sm">
+          <select value={pkmAktif} onChange={(e) => ubah({ puskesmas_id: e.target.value, kelurahan_id: "" })} className="input mt-1 min-h-11 py-2 text-sm">
             <option value="">Semua</option>
             {puskesmas.map((p) => (
               <option key={p.id} value={p.id}>
@@ -64,7 +64,7 @@ export function FilterDashboard({
       {kelurahan && (
         <label className="text-xs font-semibold text-tinta-redup">
           Kelurahan
-          <select value={kelAktif} onChange={(e) => ubah({ kelurahan_id: e.target.value })} className="input mt-1 py-2 text-sm">
+          <select value={kelAktif} onChange={(e) => ubah({ kelurahan_id: e.target.value })} className="input mt-1 min-h-11 py-2 text-sm">
             <option value="">Semua</option>
             {kelurahanTampil.map((k) => (
               <option key={k.id} value={k.id}>
