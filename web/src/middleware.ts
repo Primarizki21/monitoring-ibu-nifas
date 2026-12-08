@@ -37,23 +37,28 @@ export async function middleware(request: NextRequest) {
 
   let response = NextResponse.next({ request: { headers: requestHeaders } });
 
-  const supabase = createServerClient(url, anonKey, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (list) => {
-        list.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request: { headers: requestHeaders } });
-        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
-
-  // getClaims memverifikasi JWT (ES256) secara lokal: tanpa round-trip ke server Auth di setiap request.
-  const { data } = await supabase.auth.getClaims();
-  const user = data?.claims;
-
   const path = request.nextUrl.pathname;
-  if (!user && HALAMAN_TERLINDUNG.some((p) => path.startsWith(p))) {
+  // Tanpa cookie sesi Supabase tidak ada yang perlu diverifikasi: lewati pembuatan klien dan getClaims.
+  const punyaSesi = request.cookies.getAll().some(({ name }) => name.startsWith("sb-") && name.includes("-auth-token"));
+  let terautentikasi = false;
+  if (punyaSesi) {
+    const supabase = createServerClient(url, anonKey, {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (list) => {
+          list.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request: { headers: requestHeaders } });
+          list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
+      },
+    });
+
+    // getClaims memverifikasi JWT (ES256) secara lokal: tanpa round-trip ke server Auth di setiap request.
+    const { data } = await supabase.auth.getClaims();
+    terautentikasi = Boolean(data?.claims);
+  }
+
+  if (!terautentikasi && HALAMAN_TERLINDUNG.some((p) => path.startsWith(p))) {
     const redirect = request.nextUrl.clone();
     redirect.pathname = "/login";
     redirect.searchParams.set("next", path);
@@ -67,5 +72,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/).*)"],
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|json|woff2?)$).*)"],
 };
