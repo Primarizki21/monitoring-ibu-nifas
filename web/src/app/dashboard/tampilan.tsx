@@ -467,6 +467,11 @@ function TabData(d: Tampil) {
         role={d.role}
         judul={aktif.kategori ? `Ibu nifas: ${aktif.label.toLowerCase()}` : "Semua data ibu nifas"}
         sub={`${d.pasien.length} ibu, kepulangan terbaru di atas`}
+        aksi={
+          <a href={`/api/v1/dashboard/export?${new URLSearchParams(d.params)}`} className="btn-secondary min-h-11 text-sm">
+            Unduh CSV
+          </a>
+        }
       />
     </>
   );

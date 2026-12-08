@@ -8,6 +8,7 @@ import { Header } from "@/components/header";
 import { SlaRing } from "@/components/sla-ring";
 import { wajibLogin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { dekripsi, dekripsiBanyak } from "@/lib/kripto";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
 
 // Status lanjutan yang dicatat nakes setelah kunjungan (PRD 3, Tahap 6).
@@ -68,6 +69,14 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
   const laporan = d.laporan as Record<string, string | number | boolean | null> | null;
   const alerts = ((d.alerts ?? []) as Alert[]).sort((a, b) => Number(a.is_resolved) - Number(b.is_resolved));
   const nakes = PERAN_NAKES.includes(profil.role);
+  const [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi] = await dekripsiBanyak(db, [
+    d.nik,
+    d.no_whatsapp_ibu,
+    d.diagnosis_sebelum_pulang,
+    d.diagnosis_perawatan,
+    d.rekomendasi_perawatan_rumah,
+  ]);
+  const catatan = laporan?.catatan_kebidanan ? await dekripsi(db, String(laporan.catatan_kebidanan)) : null;
   const belumDikunjungi = d.status_kunjungan === "PENDING" || d.status_kunjungan === "NOT_VISITED";
 
   return (
@@ -121,7 +130,7 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
             <SlaRing waktuKrs={d.waktu_krs} deadline={d.deadline_sla} statusKunjungan={d.status_kunjungan} durasiJam={laporan?.durasi_jam_sejak_krs as number | undefined} />
             <div className="min-w-0 flex-1">
               <h1 className="text-3xl font-extrabold tracking-tight text-tinta">{d.nama_ibu}</h1>
-              <p className="text-sm tabular-nums text-tinta-redup">NIK {d.nik}</p>
+              <p className="text-sm tabular-nums text-tinta-redup">NIK {nik}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Badge status={d.status_kesehatan} />
                 <Badge status={d.status_kunjungan} />
@@ -135,11 +144,11 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
                   Isi laporan kunjungan
                 </Link>
               )}
-              <a href={`https://wa.me/${d.no_whatsapp_ibu.replace("+", "")}`} className={profil.role === "BIDAN_KELURAHAN" && belumDikunjungi ? "btn-secondary" : "btn-primary"}>
+              <a href={`https://wa.me/${waIbu.replace("+", "")}`} className={profil.role === "BIDAN_KELURAHAN" && belumDikunjungi ? "btn-secondary" : "btn-primary"}>
                 <MessageCircle className="size-4" aria-hidden="true" />
                 Hubungi ibu lewat WhatsApp
               </a>
-              <span className="text-sm tabular-nums text-tinta-redup">{d.no_whatsapp_ibu}</span>
+              <span className="text-sm tabular-nums text-tinta-redup">{waIbu}</span>
             </div>
           </div>
           <p className="mt-5 flex items-center gap-2 rounded-2xl bg-kapas px-4 py-3 text-sm font-semibold text-tinta">
@@ -177,7 +186,7 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
                     .join(", ") || "Tidak ditemukan"}
                 </Item>
                 <Item label="Hasil">{laporan.status_hasil === "BAIK" ? "Baik" : "Ada masalah"}</Item>
-                {laporan.catatan_kebidanan && <Item label="Catatan kebidanan">{String(laporan.catatan_kebidanan)}</Item>}
+                {catatan && <Item label="Catatan kebidanan">{catatan}</Item>}
               </>
             ) : (
               <div className="py-2 text-center">
@@ -223,9 +232,9 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
 
           <Panel ikon={<Stethoscope className="size-4.5" />} judul={`Dari ${d.rs?.nama_rs ?? "rumah sakit"}`}>
             <Item label="Pulang">{formatWaktu(d.waktu_krs)}</Item>
-            <Item label="Diagnosis sebelum pulang">{d.diagnosis_sebelum_pulang}</Item>
-            <Item label="Diagnosis perawatan">{d.diagnosis_perawatan}</Item>
-            <Item label="Anjuran perawatan di rumah">{d.rekomendasi_perawatan_rumah}</Item>
+            <Item label="Diagnosis sebelum pulang">{diagnosisSebelum}</Item>
+            <Item label="Diagnosis perawatan">{diagnosisPerawatan}</Item>
+            <Item label="Anjuran perawatan di rumah">{rekomendasi}</Item>
           </Panel>
         </div>
       </main>
