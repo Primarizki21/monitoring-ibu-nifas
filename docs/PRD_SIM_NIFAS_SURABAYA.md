@@ -65,13 +65,13 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 
 | Fitur / Modul | Bidan RS | Bidan Kelurahan | Kepala Puskesmas | Dinkes (Superadmin) | Ibu Nifas |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Input Data Pemulangan (KRS)** | RW | - | - | R | - |
+| **Input Data Pemulangan (KRS)** | RW (unit RS) | RW (kelurahan sendiri) | - | R | - |
 | **Terima Notifikasi Penugasan WA** | - | R | R | - | - |
 | **Form Laporan Kunjungan Rumah** | - | RW | R | R | - |
 | **Akses Dashboard Wilayah Terkait** | R (Unit RS) | R (Kelurahan) | R (Puskesmas) | RW (Kota) | - |
 | **Peringatan Darurat (Red Alert)** | R | RW | RW | RW | - |
 | **Terima WA Edukasi & Pengingat** | - | - | - | - | R |
-| **Manajemen Master Faskes & User** | - | - | - | RW | - |
+| **Manajemen Master Faskes & User** | - | - | - | RW (`/admin`, `/admin/master`) | - |
 
 *Keterangan: RW (Read/Write), R (Read Only), - (Tidak Memiliki Akses).*
 
@@ -112,10 +112,10 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 ### Tahap 1: Input Data Pemulangan Pasien (Bidan RS)
 1. Bidan RS mengakses antarmuka formulir pemulangan pasien (KRS).
 2. Memasukkan data identitas: NIK (16 digit), nama lengkap ibu, nomor WhatsApp aktif, alamat lengkap domisili.
-3. Memilih wilayah secara berjenjang (*cascading dropdown*): **Kecamatan $\rightarrow$ Kelurahan**. Sistem otomatis mengaitkan data dengan Puskesmas pembina dan akun Bidan Kelurahan yang bertugas.
+3. Memilih kelurahan lewat satu dropdown berkelompok per kecamatan (bukan dua dropdown berjenjang). Sistem otomatis mengaitkan data dengan Puskesmas pembina dan akun Bidan Kelurahan yang bertugas.
 4. Memasukkan data klinis: Diagnosis sebelum dipulangkan, diagnosis perawatan, anjuran/rekomendasi perawatan di rumah (perawatan luka, obat, nutrisi), tanggal jadwal kontrol ulang, dan fasilitas kesehatan rujukan kontrol (RS / Puskesmas).
 5. Bidan menekan tombol **"Simpan & Pulangkan Pasien"**.
-6. Sistem menetapkan waktu resmi keluar rumah sakit ($T_0 = \text{Waktu KRS}$), menghitung batas waktu SLA ($T_{\text{deadline}} = T_0 + 48\text{ jam}$), dan menerbitkan *unique secure access token*.
+6. Sistem menetapkan waktu resmi keluar rumah sakit ($T_0 = \text{Waktu KRS}$), menghitung batas waktu SLA ($T_{\text{deadline}} = T_0 + 48\text{ jam}$), dan menerbitkan token kunjungan 64 hex yang berlaku 7 hari.
 
 ### Tahap 2: Notifikasi Penugasan via WhatsApp Gateway
 1. Sistem mengirimkan pesan WhatsApp otomatis terstruktur secara paralel kepada:
@@ -136,7 +136,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
    * Mengisi tanda vital: Suhu tubuh ($^\circ\text{C}$).
    * Mengisi checklist skrining tanda bahaya nifas (Perdarahan / Nyeri Perut / Infeksi Luka / Pusing & Lemas).
    * Memilih status hasil kunjungan umum: **"Baik"** atau **"Ada Masalah"**.
-   * Memperbarui/mengonfirmasi tanggal dan lokasi kontrol ulang berikutnya.
+   * Mengonfirmasi tanggal kontrol ulang berikutnya (lokasi kontrol ditetapkan saat KRS dan belum dapat diubah dari form kunjungan).
    * Memberikan catatan naratif asuhan kebidanan nifas.
 3. Bidan menekan tombol **"Simpan Laporan Kunjungan"**.
 4. Sistem menghitung durasi:
@@ -146,7 +146,8 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 
 ### Tahap 5: Triase Otomatis & Eskalasi Kedaruratan (Red Alert)
 1. Logika triase sistem mengevaluasi input:
-   $$\text{Kondisi Bahaya} = (\text{Suhu} > 38^\circ\text{C}) \lor (\text{Checklist Bahaya} = \text{TRUE}) \lor (\text{Status} = \text{"Ada Masalah"})$$
+   * Suhu tubuh $> 38{,}0^\circ\text{C}$ atau satu checklist tanda bahaya $\rightarrow$ `TANDA_BAHAYA`.
+   * Tanpa keduanya, tetapi status hasil $\text{"Ada Masalah"}$ $\rightarrow$ `KOMPLIKASI`.
 2. Jika terdeteksi kondisi bahaya:
    * Status kesehatan pasien seketika beralih menjadi `TANDA_BAHAYA` atau `KOMPLIKASI`.
    * Di dashboard Dinkes dan Puskesmas, muncul kartu peringatan merah menyala (*Floating Red Alert Banner*).
@@ -163,10 +164,10 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 ## 4. KEBUTUHAN FUNGSIONAL & USER STORIES
 
 ### FR-01: Modul Pemulangan Pasien (Bidan RS)
-* **User Story:** *Sebagai Bidan RS, saya ingin mencatat data pemulangan ibu nifas secara terstruktur beserta alamat presisi kelurahan, sehingga Bidan Kelurahan yang tepat dapat menerima notifikasi tanpa salah sasaran.*
+* **User Story:** *Sebagai Bidan RS (atau Bidan Kelurahan untuk wilayahnya sendiri), saya ingin mencatat data pemulangan ibu nifas secara terstruktur beserta alamat presisi kelurahan, sehingga Bidan Kelurahan yang tepat dapat menerima notifikasi tanpa salah sasaran.*
 * **Acceptance Criteria (Gherkin):**
-  * `Given` Bidan RS telah masuk ke sistem dan membuka formulir KRS.
-  * `When` Bidan RS menginput NIK, nama pasien, nomor WhatsApp, memilih Kecamatan dan Kelurahan, mengisi data klinis, serta memilih jadwal kontrol.
+  * `Given` Bidan RS atau Bidan Kelurahan telah masuk ke sistem dan membuka formulir KRS.
+  * `When` Pengguna menginput NIK, nama pasien, nomor WhatsApp, memilih kelurahan, mengisi data klinis, serta memilih jadwal kontrol.
   * `Then` Sistem memvalidasi bahwa NIK terdiri dari 16 digit angka, nomor telepon berformat valid WhatsApp (+62), menyimpan data ke database, mengunci Puskesmas pembina, dan memicu webhook WhatsApp penugasan dalam $< 5\text{ detik}$.
 
 ### FR-02: Modul Pemantauan SLA & Timer Otomatis
@@ -176,7 +177,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
   * `When` Waktu mencapai $T_0 + 24\text{ jam}$ dan belum ada data laporan kunjungan.
   * `Then` Sistem secara otomatis mengirim pesan pengingat ke Bidan Kelurahan bahwa sisa waktu SLA adalah $24\text{ jam}$.
   * `When` Waktu mencapai $T_0 + 48\text{ jam}$ dan laporan kunjungan belum masuk.
-  * `Then` Sistem mengubah status kunjungan menjadi `VISITED_LATE` (atau `NOT_VISITED`) dan mengirimkan pesan peringatan eskalasi keterlambatan ke WhatsApp Kepala Puskesmas.
+  * `Then` Sistem mengubah status kunjungan menjadi `NOT_VISITED` dan mengirimkan pesan peringatan eskalasi keterlambatan ke WhatsApp Kepala Puskesmas (`VISITED_LATE` hanya diberikan bila laporan masuk setelah deadline).
 
 ### FR-03: Modul Pelaporan Kunjungan Rumah (Bidan Kelurahan)
 * **User Story:** *Sebagai Bidan Kelurahan, saya ingin membuka formulir kunjungan melalui tautan token tanpa harus login yang rumit di lapangan, sehingga proses input hasil periksa berlangsung cepat dan akurat.*
@@ -203,151 +204,17 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 
 ## 5. SKEMA DATABASE RELASIONAL (POSTGRESQL SPECIFICATION)
 
-```sql
--- 1. EXTENSIONS & ENUMS
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+Skema aktual dikelola di `web/supabase/migrations/` (10 migrasi) dan menjadi sumber kebenaran. Blok SQL rancangan awal PRD sudah tidak dipakai; perbedaan yang telah diimplementasikan:
 
-CREATE TYPE role_pengguna AS ENUM (
-    'SUPERADMIN_DINKES',
-    'KEPALA_PUSKESMAS',
-    'BIDAN_KELURAHAN',
-    'BIDAN_RS'
-);
+- **Ekstensi & ID:** `pgcrypto` dengan `gen_random_uuid()` (bukan `uuid-ossp`).
+- **`users`:** autentikasi lewat Supabase Auth (`auth.users`), tanpa `password_hash`. Faskes dipecah menjadi `puskesmas_id`, `rumah_sakit_id`, dan `kelurahan_id` dengan CHECK per peran.
+- **`m_kelurahan` dan `m_rumah_sakit`:** memiliki kolom `kecamatan`.
+- **`tr_discharge`:** kolom tambahan `token_expires_at`, `puskesmas_id`, `bidan_kelurahan_id`, `is_readmission`, `nik_hash`, `reminder_24h_sent_at`, dan `alert_48h_sent_at`; NIK, nomor WA, dan diagnosis terenkripsi. `deadline_sla` saat ini nullable walau selalu diisi trigger.
+- **`tr_home_visit`:** `bidan_pelaksana_id` dan `durasi_jam_sejak_krs` nullable serta diisi trigger; `status_hasil` memakai enum `status_hasil_kunjungan`.
+- **`log_notifikasi_wa`:** default `QUEUED`, status hingga `DELIVERED`/`READ`, plus `prioritas`, `jumlah_percobaan`, `next_retry_at`, `wamid`, dan `parameter_template` terenkripsi.
+- **`log_audit_admin`:** mencatat perubahan master faskes dan akun oleh admin.
 
-CREATE TYPE status_sla_kunjungan AS ENUM (
-    'PENDING',
-    'VISITED_ON_TIME',
-    'VISITED_LATE',
-    'NOT_VISITED'
-);
-
-CREATE TYPE status_kesehatan_ibu AS ENUM (
-    'SEHAT',
-    'KOMPLIKASI',
-    'TANDA_BAHAYA',
-    'DIRAWAT_KEMBALI',
-    'MENINGGAL'
-);
-
-CREATE TYPE tipe_faskes_rujukan AS ENUM (
-    'RS',
-    'PUSKESMAS'
-);
-
--- 2. MASTER WILAYAH & FASKES
-CREATE TABLE m_puskesmas (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    nama_puskesmas VARCHAR(100) NOT NULL,
-    kecamatan VARCHAR(50) NOT NULL,
-    no_telp_operasional VARCHAR(20),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
-CREATE TABLE m_kelurahan (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    puskesmas_id UUID NOT NULL REFERENCES m_puskesmas(id) ON DELETE CASCADE,
-    nama_kelurahan VARCHAR(100) NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
-CREATE TABLE m_rumah_sakit (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    nama_rs VARCHAR(100) NOT NULL,
-    tipe_rs VARCHAR(10),
-    alamat_rs TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- 3. TABEL PENGGUNA
-CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    nama_lengkap VARCHAR(150) NOT NULL,
-    nip VARCHAR(30),
-    email VARCHAR(100) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    no_whatsapp VARCHAR(20) NOT NULL,
-    role role_pengguna NOT NULL,
-    faskes_id UUID,
-    kelurahan_id UUID REFERENCES m_kelurahan(id) ON DELETE SET NULL,
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- 4. TRANSAKSI DISCHARGE (PEMULANGAN PASIEN DARI RS)
-CREATE TABLE tr_discharge (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    token_kunjungan VARCHAR(64) UNIQUE NOT NULL,
-    nik VARCHAR(16) NOT NULL,
-    nama_ibu VARCHAR(150) NOT NULL,
-    alamat_lengkap TEXT NOT NULL,
-    kelurahan_id UUID NOT NULL REFERENCES m_kelurahan(id),
-    no_whatsapp_ibu VARCHAR(20) NOT NULL,
-    diagnosis_sebelum_pulang TEXT NOT NULL,
-    diagnosis_perawatan TEXT NOT NULL,
-    rekomendasi_perawatan_rumah TEXT NOT NULL,
-    jadwal_kunjungan_ulang DATE NOT NULL,
-    faskes_kunjungan_ulang tipe_faskes_rujukan NOT NULL,
-    rs_asal_id UUID NOT NULL REFERENCES m_rumah_sakit(id),
-    bidan_rs_id UUID NOT NULL REFERENCES users(id),
-    waktu_krs TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    deadline_sla TIMESTAMP WITH TIME ZONE NOT NULL,
-    status_kunjungan status_sla_kunjungan DEFAULT 'PENDING',
-    status_kesehatan status_kesehatan_ibu DEFAULT 'SEHAT',
-    is_emergency BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- 5. TRANSAKSI PELAPORAN KUNJUNGAN RUMAH
-CREATE TABLE tr_home_visit (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    discharge_id UUID UNIQUE NOT NULL REFERENCES tr_discharge(id) ON DELETE CASCADE,
-    bidan_pelaksana_id UUID NOT NULL REFERENCES users(id),
-    waktu_kunjungan TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    durasi_jam_sejak_krs NUMERIC(5,2) NOT NULL,
-    suhu_tubuh NUMERIC(4,1) NOT NULL,
-    perdarahan_abnormal BOOLEAN DEFAULT FALSE,
-    nyeri_perut_hebat BOOLEAN DEFAULT FALSE,
-    luka_berbau_infeksi BOOLEAN DEFAULT FALSE,
-    pusing_muntah_lemas BOOLEAN DEFAULT FALSE,
-    status_hasil VARCHAR(20) NOT NULL, -- 'BAIK' / 'ADA_MASALAH'
-    catatan_kebidanan TEXT,
-    konfirmasi_jadwal_kontrol DATE NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- 6. ESKALASI KEDARURATAN (RED ALERT)
-CREATE TABLE tr_emergency_alert (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    discharge_id UUID NOT NULL REFERENCES tr_discharge(id) ON DELETE CASCADE,
-    jenis_masalah TEXT NOT NULL,
-    waktu_laporan TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    is_resolved BOOLEAN DEFAULT FALSE,
-    catatan_tindakan TEXT,
-    resolved_at TIMESTAMP WITH TIME ZONE,
-    resolved_by UUID REFERENCES users(id)
-);
-
--- 7. AUDIT LOG NOTIFIKASI WHATSAPP
-CREATE TABLE log_notifikasi_wa (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    discharge_id UUID REFERENCES tr_discharge(id) ON DELETE SET NULL,
-    nomor_tujuan VARCHAR(20) NOT NULL,
-    peran_penerima VARCHAR(50) NOT NULL,
-    template_id VARCHAR(50) NOT NULL,
-    pesan_terkirim TEXT NOT NULL,
-    status_pengiriman VARCHAR(20) DEFAULT 'SENT',
-    response_gateway TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- INDEXING UNTUK OPTIMASI QUERY
-CREATE INDEX idx_discharge_nik ON tr_discharge(nik);
-CREATE INDEX idx_discharge_status_kunjungan ON tr_discharge(status_kunjungan);
-CREATE INDEX idx_discharge_kelurahan ON tr_discharge(kelurahan_id);
-CREATE INDEX idx_discharge_waktu_krs ON tr_discharge(waktu_krs);
-CREATE INDEX idx_token_kunjungan ON tr_discharge(token_kunjungan);
-```
+Detail DDL, trigger SLA/triase, RLS, indeks, dan RPC analitik ada di berkas migrasi.
 
 ---
 
@@ -362,6 +229,7 @@ CREATE INDEX idx_token_kunjungan ON tr_discharge(token_kunjungan);
 | `WA-ALERT-48H` | $T_0 + 48\text{ Jam}$ & Belum Dikunjungi | Kepala Puskesmas | High | Eskalasi keterlambatan SLA kunjungan |
 | `WA-EDU-PASIEN` | Data KRS Berhasil Disimpan | Ibu Nifas | Normal | Notifikasi jadwal kontrol & 5 tanda bahaya |
 | `WA-EMERGENCY` | Tanda Bahaya Terdeteksi | Bidan Kelurahan & Kepala Puskesmas | Urgent | Peringatan darurat merah untuk tindakan/rujukan |
+| `WA-PASIEN-GAGAL` | WA ke pasien gagal terkirim | Bidan Kelurahan (fallback Kepala Puskesmas) | High | Peringatan nomor pasien tidak valid untuk dicek saat kunjungan |
 
 ### 6.2 Kontrak Teks Pesan Otomatis
 
@@ -424,6 +292,46 @@ Ditemukan indikasi tanda bahaya pada pasien nifas binaan Anda:
 Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeriksaan fisik langsung atau memfasilitasi rujukan cepat ke IGD Faskes/RS terdekat!
 ```
 
+#### Template 4: `WA-REMIND-24H` (Pengingat Bidan Kelurahan)
+```text
+[PENGINGAT KUNJUNGAN NIFAS - SISA WAKTU 24 JAM]
+
+Kunjungan rumah untuk pasien berikut belum dilaporkan:
+- Nama Ibu: {{nama_ibu}}
+- Alamat Lengkap: {{alamat_lengkap}}
+- Dipulangkan dari: {{nama_rs}}
+
+Batas waktu kunjungan: {{deadline_sla_datetime}}
+
+Laporkan hasil kunjungan melalui tautan berikut:
+{{url_kunjungan_token}}
+
+Pesan otomatis SIM-NIFAS Kota Surabaya.
+```
+
+#### Template 5: `WA-ALERT-48H` (Eskalasi ke Kepala Puskesmas)
+```text
+[ESKALASI KETERLAMBATAN KUNJUNGAN NIFAS]
+
+Batas waktu kunjungan 2x24 jam telah TERLEWATI tanpa laporan:
+- Nama Ibu: {{nama_ibu}}
+- Alamat Lengkap: {{alamat_lengkap}}
+- Dipulangkan dari: {{nama_rs}}
+- Bidan Kelurahan: {{nama_bidan}}
+- Batas waktu: {{deadline_sla_datetime}}
+
+Mohon Kepala Puskesmas segera memastikan kunjungan rumah dilakukan.
+Tautan laporan kunjungan:
+{{url_kunjungan_token}}
+
+Pesan otomatis SIM-NIFAS Kota Surabaya.
+```
+
+#### Template 6: `WA-PASIEN-GAGAL` (Nomor Pasien Tidak Valid)
+```text
+Nomor WA Pasien {{nama_ibu}} tidak valid. Mohon lakukan pengecekan langsung saat kunjungan rumah.
+```
+
 ---
 
 ## 7. LOGIKA BISNIS & PENANGANAN EDGE CASES
@@ -451,12 +359,12 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
 ### 7.3 Penanganan Edge Cases & Kegagalan Sistem
 * **Nomor WhatsApp Pasien Tidak Aktif / Gagal Terkirim:**
   * Sistem mencatat status `FAILED` pada `log_notifikasi_wa`.
-  * Sistem otomatis menembakkan notifikasi peringatan ke Bidan Kelurahan: *"Nomor WA Pasien [Nama] tidak valid. Mohon lakukan pengecekan langsung saat kunjungan rumah."*
+  * Sistem otomatis menembakkan notifikasi peringatan ke Bidan Kelurahan, dengan fallback ke Kepala Puskesmas bila Bidan Kelurahan tidak ditemukan: *"Nomor WA Pasien [Nama] tidak valid. Mohon lakukan pengecekan langsung saat kunjungan rumah."*
 * **Duplikasi Data Pasien (NIK Sama):**
   * Sistem memberlakukan *soft constraint*. Jika NIK yang sama diinput dalam rentang $< 40\text{ hari}$ sejak KRS sebelumnya, sistem memunculkan konfirmasi dialog: *"Pasien dengan NIK ini tercatat baru saja dipulangkan pada [Tanggal]. Apakah ini kasus perawatan berulang (readmission)?"*
 * **Akses Tautan Token Kadaluarsa / Dobel Submit:**
   * Token kunjungan hanya dapat digunakan untuk submit final sebanyak 1 kali.
-  * Jika tautan dibuka kembali pasca-submit, antarmuka beralih ke mode *Read-Only* yang menampilkan ringkasan hasil kunjungan yang telah terekam.
+  * Bidan Kelurahan yang sudah login tetap dapat submit setelah token 7 hari kedaluwarsa; akses anonim ditolak.
 
 ---
 
@@ -493,17 +401,18 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
 8. **Jumlah Ibu Nifas yang Sehat:** Pasien nifas normal tanpa keluhan klinis berisiko.
 9. **Dirawat Kembali Setelah KRS:** Pasien yang masuk rawat inap ulang pasca pemulangan.
 10. **Akses Data Lengkap Ibu Nifas:** Tombol pintas navigasi untuk mengekspor atau melihat keseluruhan master tabel pasien.
+11. **Menunggu Kunjungan (`menunggu_kunjungan`):** Pasien yang belum dikunjungi dan belum melewati batas SLA; ditampilkan dashboard sebagai metrik operasional tambahan.
 
 ### 8.2 Visualisasi Grafik
 * **Grafik Tren Garis Harian (Multi-Line Chart):**
   * Sumbu X: Tanggal harian pemantauan.
   * Sumbu Y: Jumlah pasien (skala $0 - 150$).
-  * Garis Seri: (1) Pasien Dipulangkan RS (Biru), (2) Kunjungan $\le 2 \times 24\text{ jam}$ (Hijau), (3) Tidak Berkunjung (Oranye), (4) Kunjungan $> 2 \times 24\text{ jam}$ (Ungu).
+  * Garis Seri: (1) Pasien Dipulangkan RS (Biru), (2) Kunjungan $\le 2 \times 24\text{ jam}$ (Hijau), (3) Kunjungan $> 2 \times 24\text{ jam}$ (Oranye), (4) Tidak Berkunjung (Merah, garis putus-putus).
 * **Grafik Proporsi Status Kesehatan (Donut Chart):**
   * Komposisi persentase: Sehat ($89{,}2\%$), Komplikasi ($3{,}3\%$), Tanda Bahaya ($2{,}5\%$), Dirawat Kembali ($4{,}2\%$), Meninggal ($0{,}8\%$).
 
 ### 8.3 Tabel Operasional & Status Badges
-* Kolom: No | Nama Ibu | Alamat | No. WhatsApp | Tanggal Pulang RS | Status Kesehatan | Status Kunjungan | Aksi.
+* Kolom desktop: Nama Ibu | Alamat | No. WhatsApp (layar lebar) | Tanggal Pulang RS | Status Kunjungan | Status Kesehatan | Aksi. Pada layar kecil tabel berubah menjadi kartu per pasien.
 * Skema Warna Badge:
   * Hijau: `Sehat` / `Kunjungan <= 2x24 Jam`
   * Kuning: `Komplikasi` / `Kunjungan > 2x24 Jam`
@@ -515,8 +424,8 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
 ## 9. SPESIFIKASI KONTRAK RESTful API
 
 ### 9.1 `POST /api/v1/discharge`
-* **Deskripsi:** Mendaftarkan data pemulangan pasien baru dari RS dan memicu otomatisasi WhatsApp.
-* **Headers:** `Authorization: Bearer <TOKEN_BIDAN_RS>`
+* **Deskripsi:** Mendaftarkan data pemulangan pasien baru dari RS atau Bidan Kelurahan dan memicu otomatisasi WhatsApp.
+* **Headers:** `Authorization: Bearer <TOKEN_SUPABASE>` atau cookie sesi Supabase (Bidan RS atau Bidan Kelurahan)
 * **Request Body:**
 ```json
 {
@@ -529,7 +438,8 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
   "diagnosis_perawatan": "Perawatan luka perineum derajat 2",
   "rekomendasi_perawatan_rumah": "Jaga kebersihan luka jahit, minum tablet tambah darah dan antibiotik rutin",
   "jadwal_kunjungan_ulang": "2026-10-22",
-  "faskes_kunjungan_ulang": "PUSKESMAS"
+  "faskes_kunjungan_ulang": "PUSKESMAS",
+  "is_readmission": false
 }
 ```
 * **Response (201 Created):**
@@ -540,7 +450,8 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
   "data": {
     "discharge_id": "8f3e1a2b-9c8d-4e5f-0a1b-2c3d4e5f6a7b",
     "deadline_sla": "2026-10-18T10:15:00Z",
-    "token_kunjungan": "a1b2c3d4e5f67890abcdef1234567890"
+    "token_kunjungan": "a1b2c3d4e5f67890abcdef1234567890",
+    "waktu_krs": "2026-10-16T10:15:00Z"
   }
 }
 ```
@@ -558,8 +469,14 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
     "alamat": "Jl. Melati No. 12, Kel. Gundih",
     "diagnosis_rs": "Post partum normal hari ke-2",
     "rekomendasi_rs": "Jaga kebersihan luka jahit, minum tablet tambah darah",
-    "deadline_sla": "2026-10-18T10:15:00Z",
-    "is_expired": false
+    "is_expired": false,
+    "no_whatsapp_ibu": "+6281234567890",
+    "diagnosis_perawatan": "Perawatan luka perineum derajat 2",
+    "waktu_krs": "2026-10-16T10:15:00Z",
+    "jadwal_kunjungan_ulang": "2026-10-22",
+    "status_kunjungan": "PENDING",
+    "status_kesehatan": "SEHAT",
+    "laporan": null
   }
 }
 ```
@@ -595,7 +512,7 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
 
 ### 9.4 `GET /api/v1/dashboard/analytics`
 * **Deskripsi:** Mengambil ringkasan 10 kartu metrik dan data visualisasi grafik.
-* **Headers:** `Authorization: Bearer <TOKEN_USER>`
+* **Headers:** `Authorization: Bearer <TOKEN_SUPABASE>` atau cookie sesi Supabase
 * **Query Params:** `start_date`, `end_date`, `puskesmas_id`, `kelurahan_id`
 * **Response (200 OK):**
 ```json
@@ -622,13 +539,19 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
 }
 ```
 
+### 9.5 Endpoint Operasional
+* `GET /api/v1/dashboard/export`: ekspor CSV sesuai filter dan kategori dashboard.
+* `GET/POST /api/v1/wa/webhook`: pembaruan status pengiriman WhatsApp dari Meta.
+* `GET/POST /api/cron`: pemrosesan SLA dan antrean WhatsApp; header `Authorization: Bearer <CRON_SECRET>`.
+* `GET /api/health`: pemeriksaan kesehatan aplikasi dan koneksi database.
+
 ---
 
 ## 10. KEBUTUHAN NON-FUNGSIONAL (NFR)
 
 * **Keamanan & Kerahasiaan Rekam Medis:**
-  * Enkripsi data sensitif (NIK, riwayat diagnosis, nomor telepon) menggunakan standar AES-256 pada level database.
-  * Tautan akses kunjungan menggunakan token hash *cryptographically secure* dengan waktu kadaluarsa maksimal 7 hari.
+  * Enkripsi data sensitif (NIK, riwayat diagnosis, nomor telepon) menggunakan standar AES-256 pada level database. Status implementasi: lihat §11.
+  * Tautan akses kunjungan menggunakan token hash *cryptographically secure* dengan waktu kadaluarsa maksimal 7 hari. Status implementasi: lihat §11.
   * Penerapan HTTPS / TLS 1.3 pada seluruh endpoint jaringan.
 * **Ketersediaan & Kehandalan (*Availability & Reliability*):**
   * Target *uptime* aplikasi minimal $99{,}9\%$ per bulan.
@@ -638,3 +561,19 @@ Instruksi: Bidan Kelurahan bersama Tim Puskesmas dimohon segera melakukan pemeri
   * Kapasitas pemrosesan simultan minimal 500 transaksi pemulangan pasien per jam tanpa degradasi performa.
 * **Kompatibilitas Antarmuka:**
   * *Mobile-First Design* untuk modul pelaporan kunjungan rumah agar nyaman digunakan oleh bidan melalui *smartphone* berbasis Android dan iOS.
+
+---
+
+## 11. CATATAN STATUS IMPLEMENTASI & DEVIASI DIKETAHUI
+
+Bagian ini mencatat selisih antara kebutuhan PRD dan implementasi saat ini. Deviasi keamanan tetap dianggap utang teknis, bukan spesifikasi baru.
+
+| Area | Kondisi aktual | Status |
+| :--- | :--- | :--- |
+| Token kunjungan | Disimpan mentah di `tr_discharge.token_kunjungan` | Belum sesuai NFR token hash; perlu migrasi |
+| Enkripsi nomor | `users.no_whatsapp` dan `log_notifikasi_wa.nomor_tujuan` masih plaintext | Sebagian; NIK, WA ibu, diagnosis, dan parameter template sudah terenkripsi |
+| Penamaan kolom | `bidan_rs_id` menyimpan Bidan RS atau Bidan Kelurahan penginput | Perlu rename atau kolom peran |
+| `deadline_sla` | Nullable di skema walau selalu diisi trigger | Perlu `NOT NULL` setelah backfill |
+| Kontrol ulang | Form kunjungan hanya mengonfirmasi tanggal; lokasi tidak dapat diubah | Sesuai kebutuhan saat ini; ubah bila lokasi harus bisa dikoreksi |
+| Token kedaluwarsa | Bidan Kelurahan yang sudah login tetap dapat submit setelah 7 hari | Disengaja; akses anonim tetap ditolak |
+| WA pasien gagal | Dikirim ke Bidan Kelurahan, fallback Kepala Puskesmas | Implementasi lebih luas dari §7.3 |
