@@ -5,7 +5,7 @@ import { LogoMark } from "@/components/aset/logo";
 import { Badge } from "@/components/badge";
 import { SlaRing } from "@/components/sla-ring";
 import Link from "next/link";
-import { ambilKunjungan, bidanBerwenang, type LaporanKunjungan } from "@/lib/data/kunjungan";
+import { ambilKunjungan, peranBerakses, type LaporanKunjungan } from "@/lib/data/kunjungan";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
 import { FormKunjungan } from "./form-kunjungan";
 
@@ -15,7 +15,13 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   const data = await ambilKunjungan(token);
   if (!data) notFound();
-  const tertutup = data.is_expired && !(await bidanBerwenang(token));
+  const peran = await peranBerakses(token);
+  const tertutup = data.is_expired && peran !== "BIDAN_KELURAHAN";
+  // Tautan WA bisa diteruskan ke orang lain: data pribadi hanya tampil selama tautan masih
+  // dipakai untuk melapor, atau bagi petugas login yang berwenang atas pasien ini.
+  if (!peran && (data.is_expired || data.laporan)) {
+    return <TautanTertutup token={token} sudahLapor={Boolean(data.laporan)} />;
+  }
 
   return (
     <main id="isi" className="mx-auto max-w-xl space-y-4 px-4 pb-10 pt-4">
@@ -76,6 +82,32 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
       ) : (
         <FormKunjungan token={token} jadwalKontrol={data.jadwal_kunjungan_ulang} />
       )}
+    </main>
+  );
+}
+
+function TautanTertutup({ token, sudahLapor }: { token: string; sudahLapor: boolean }) {
+  return (
+    <main id="isi" className="mx-auto max-w-xl space-y-4 px-4 pb-10 pt-4">
+      <header className="flex items-center gap-3 px-1">
+        <LogoMark className="size-8" />
+        <div className="leading-tight">
+          <p className="text-base font-bold text-tinta">Laporan kunjungan rumah</p>
+          <p className="text-xs text-tinta-redup">SI-NIFA Kota Surabaya</p>
+        </div>
+      </header>
+      <section className="panel space-y-3 rounded-[var(--radius-kaca)] p-6 text-center">
+        {sudahLapor ? <IlustrasiSelesai className="mx-auto size-24" /> : <IlustrasiJamPasir className="mx-auto size-24" />}
+        <h1 className="text-xl font-bold text-tinta">{sudahLapor ? "Laporan kunjungan sudah terkirim" : "Tautan ini sudah tidak berlaku"}</h1>
+        <p className="text-tinta-redup">
+          {sudahLapor
+            ? "Untuk melindungi data ibu, rincian pasien dan laporan hanya bisa dilihat petugas yang masuk ke SI-NIFA."
+            : "Tautan dari WhatsApp berlaku 7 hari sejak pasien pulang. Bidan kelurahan tetap bisa mengisi laporan setelah masuk."}
+        </p>
+        <Link href={`/login?next=${encodeURIComponent(`/visit/${token}`)}`} className="btn-primary">
+          {sudahLapor ? "Masuk untuk melihat laporan" : "Masuk untuk mengisi laporan"}
+        </Link>
+      </section>
     </main>
   );
 }
