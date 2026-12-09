@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { CircleAlert } from "lucide-react";
 
 // Batas galat per segmen: pengguna mendapat jalan keluar, bukan layar kosong Next.js.
@@ -24,6 +25,9 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         >
           Coba lagi
         </button>
+        <Link href="/dashboard" className="mt-3 block text-sm font-semibold text-selat underline">
+          Kembali ke dashboard
+        </Link>
         {error.digest && <p className="mt-3 font-mono text-xs text-tinta-redup">Kode: {error.digest}</p>}
       </div>
     </main>

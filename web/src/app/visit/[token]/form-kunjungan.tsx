@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,7 +23,7 @@ const GEJALA: readonly (readonly ["perdarahan_abnormal" | "nyeri_perut_hebat" | 
   ["pusing_muntah_lemas", "Pusing berat, muntah, atau lemas ekstrem", Siren],
 ];
 
-export function FormKunjungan({ token, jadwalKontrol }: { token: string; jadwalKontrol: string }) {
+export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: string; jadwalKontrol: string; dischargeId: string | null }) {
   const router = useRouter();
   const [errorServer, setErrorServer] = useState("");
   const [hasil, setHasil] = useState<{ darurat: boolean } | null>(null);
@@ -72,10 +73,23 @@ export function FormKunjungan({ token, jadwalKontrol }: { token: string; jadwalK
   }
 
   if (hasil) {
-    const lihat = (
-      <button className="btn-secondary mt-4 w-full" onClick={() => router.refresh()}>
-        Lihat ringkasan laporan
-      </button>
+    // Petugas login kembali ke data pasien; bidan dari tautan WA cukup menutup halaman.
+    const lihat = dischargeId ? (
+      <div className="mt-4 grid gap-2">
+        <Link href={`/dashboard/pasien/${dischargeId}`} className="btn-secondary w-full">
+          Lihat data pasien
+        </Link>
+        <Link href="/dashboard" className="btn-secondary w-full">
+          Kembali ke dashboard
+        </Link>
+      </div>
+    ) : (
+      <div className="mt-4 grid gap-2">
+        <p className="text-sm opacity-90">Anda sudah boleh menutup halaman ini.</p>
+        <button className="btn-secondary w-full" onClick={() => router.refresh()}>
+          Selesai
+        </button>
+      </div>
     );
     return (
       <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={PEGAS.lembut}>
