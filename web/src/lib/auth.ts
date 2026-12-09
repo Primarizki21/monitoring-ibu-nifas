@@ -10,6 +10,7 @@ export type Profil = {
   puskesmas_id: string | null;
   rumah_sakit_id: string | null;
   kelurahan_id: string | null;
+  no_whatsapp?: string | null;
 };
 
 // Profil pengguna login, atau redirect ke /login.
