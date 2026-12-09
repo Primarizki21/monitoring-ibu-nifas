@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { tautanWaIbu } from "@/lib/wa/tautan";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -101,7 +102,7 @@ export function RedAlert({ alerts }: { alerts: AlertAktif[] }) {
             {a.discharge && (
               <div className="flex gap-2">
                 <a
-                  href={`https://wa.me/${a.discharge.no_whatsapp_ibu.replace("+", "")}`}
+                  href={tautanWaIbu(a.discharge.no_whatsapp_ibu, a.discharge.nama_ibu)}
                   className="grid size-11 place-items-center rounded-xl bg-bahaya-50 text-bahaya transition-colors hover:bg-bahaya hover:text-white"
                   aria-label={`Hubungi ${a.discharge.nama_ibu} lewat WhatsApp`}
                 >

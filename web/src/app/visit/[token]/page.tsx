@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { tautanWaIbu } from "@/lib/wa/tautan";
 import { ArrowLeft, LogIn, MapPin, MessageCircle, Stethoscope } from "lucide-react";
 import { IlustrasiJamPasir, IlustrasiSelesai } from "@/components/aset/ilustrasi";
 import { LogoMark } from "@/components/aset/logo";
@@ -47,7 +48,7 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
             {data.alamat}
           </Baris>
           <Baris ikon={<MessageCircle className="size-4" />} label="WhatsApp ibu">
-            <a className="tautan" href={`https://wa.me/${data.no_whatsapp_ibu.replace("+", "")}`}>
+            <a className="tautan" href={tautanWaIbu(data.no_whatsapp_ibu, data.nama_ibu)}>
               {data.no_whatsapp_ibu}
             </a>
           </Baris>

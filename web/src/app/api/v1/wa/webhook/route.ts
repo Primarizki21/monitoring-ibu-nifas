@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { KODE_NOMOR_TIDAK_VALID, kabariBidanNomorGagal } from "@/lib/wa/worker";
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/server";
 import { patchStatus, tandaTanganCocok, type StatusMeta } from "@/lib/wa/webhook";
@@ -46,7 +47,17 @@ export async function POST(req: NextRequest) {
         if (!s.id) continue;
         const patch = patchStatus(s);
         if (!patch) continue; // pesan masuk/event lain diabaikan (PRD: satu arah)
-        await db.from("log_notifikasi_wa").update(patch.data).eq("wamid", s.id).in("status_pengiriman", patch.dari);
+        const { data: baris } = await db
+          .from("log_notifikasi_wa")
+          .update(patch.data)
+          .eq("wamid", s.id)
+          .in("status_pengiriman", patch.dari)
+          .select("discharge_id, peran_penerima")
+          .maybeSingle();
+        // Nomor ibu ternyata tidak bisa menerima WA (gagal setelah diterima Meta): beri tahu bidan.
+        if (baris?.peran_penerima === "IBU_NIFAS" && baris.discharge_id && KODE_NOMOR_TIDAK_VALID.has(patch.data.kode_error ?? "")) {
+          await kabariBidanNomorGagal(db, baris.discharge_id);
+        }
       }
     }
   }
