@@ -8,6 +8,7 @@ import { catatAudit } from "@/lib/audit";
 import { wajibLogin, type Role } from "@/lib/auth";
 import { ambilMasterFaskes } from "@/lib/data/master";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { bacaStatusCron } from "@/lib/cron-status";
 import { adminAkunEditSchema, adminAkunSchema, adminKelurahanSchema, adminPuskesmasSchema, adminRsSchema, UUID } from "@/lib/validasi";
 
 export const metadata = { title: "Master faskes & akun — SIM-NIFAS" };
@@ -137,6 +138,23 @@ async function tambahKelurahan(formData: FormData) {
   berhasil("Kelurahan ditambahkan.");
 }
 
+// Audit B4: pasien yang dipulangkan saat kelurahannya belum punya bidan aktif ikut ditugaskan
+// ke bidan yang baru dibuat/diaktifkan. Hanya pasien yang belum dikunjungi.
+async function tugaskanPasienTanpaBidan(bidanId: string, kelurahanId: string | null | undefined) {
+  if (!kelurahanId) return 0;
+  const { data, error } = await createAdminClient()
+    .from("tr_discharge")
+    .update({ bidan_kelurahan_id: bidanId })
+    .eq("kelurahan_id", kelurahanId)
+    .is("bidan_kelurahan_id", null)
+    .in("status_kunjungan", ["PENDING", "NOT_VISITED"])
+    .select("id");
+  if (error) console.error("gagal menugaskan pasien tanpa bidan:", error.message);
+  return data?.length ?? 0;
+}
+
+const infoTugas = (n: number) => (n ? ` ${n} ibu yang belum punya bidan kini ditugaskan ke akun ini; mereka tampil di dashboard bidan.` : "");
+
 async function tambahAkun(formData: FormData) {
   "use server";
   const profil = await pastikanDinkes();
@@ -178,8 +196,9 @@ async function tambahAkun(formData: FormData) {
     gagal(eUser.message);
   }
   await catatAudit(profil, "tambah", "users", auth.user.id, { nama_lengkap: a.nama_lengkap, email: a.email, role: a.role });
+  const ditugaskan = a.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(auth.user.id, a.kelurahan_id) : 0;
   revalidatePath("/admin");
-  berhasil("Akun tenaga kesehatan dibuat.");
+  berhasil(`Akun tenaga kesehatan dibuat.${infoTugas(ditugaskan)}`);
 }
 
 async function ubahAktif(formData: FormData) {
@@ -191,11 +210,12 @@ async function ubahAktif(formData: FormData) {
   if (id === profil.id) gagal("Akun sendiri tidak bisa dinonaktifkan.");
 
   const db = await createClient();
-  const { error } = await db.from("users").update({ is_active: aktif }).eq("id", id);
+  const { data: akun, error } = await db.from("users").update({ is_active: aktif }).eq("id", id).select("role, kelurahan_id").maybeSingle();
   if (error) gagal(error.message);
   await catatAudit(profil, aktif ? "aktifkan" : "nonaktifkan", "users", id);
+  const ditugaskan = aktif && akun?.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(id, akun.kelurahan_id) : 0;
   revalidatePath("/admin");
-  berhasil(aktif ? "Akun diaktifkan." : "Akun dinonaktifkan.");
+  berhasil(aktif ? `Akun diaktifkan.${infoTugas(ditugaskan)}` : "Akun dinonaktifkan.");
 }
 
 async function resetPassword(formData: FormData) {
@@ -253,8 +273,10 @@ async function ubahAkun(formData: FormData) {
   const { error } = await db.from("users").update(sesudah).eq("id", id);
   if (error) gagal(error.message);
   await catatAudit(profil, "ubah", "users", id, { sebelum, sesudah });
+  const { data: status } = await db.from("users").select("is_active").eq("id", id).maybeSingle();
+  const ditugaskan = sesudah.role === "BIDAN_KELURAHAN" && status?.is_active ? await tugaskanPasienTanpaBidan(id, sesudah.kelurahan_id) : 0;
   revalidatePath("/admin");
-  berhasil("Akun diperbarui.");
+  berhasil(`Akun diperbarui.${infoTugas(ditugaskan)}`);
 }
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -263,7 +285,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const q = await searchParams;
   const db = await createClient();
-  const [master, { data }, { data: dataAudit }] = await Promise.all([
+  const [master, { data }, { data: dataAudit }, cron] = await Promise.all([
     ambilMasterFaskes(),
     db
       .from("users")
@@ -276,6 +298,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       .order("created_at", { ascending: false })
       .limit(50)
       .returns<Audit[]>(),
+    bacaStatusCron(db),
   ]);
   const pengguna = data ?? [];
   const audit = dataAudit ?? [];
@@ -297,6 +320,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <p className="mt-1 max-w-[70ch] text-sm text-tinta-redup">
             {master.puskesmas.length} Puskesmas, {master.kelurahan.length} kelurahan, {master.rs.length} RS, {pengguna.length} akun tenaga kesehatan.
           </p>
+          {(cron.status === "terlambat" || cron.status === "tidak_terpasang") && (
+            <p role="alert" className="mt-3 rounded-xl bg-bahaya-50 px-3 py-2.5 text-sm font-semibold text-bahaya">
+              {cron.status === "tidak_terpasang"
+                ? "Penjadwal SLA belum terpasang: pengingat 24 jam dan eskalasi 48 jam tidak akan terkirim."
+                : `Penjadwal SLA bermasalah: terakhir berjalan ${cron.terakhir ? new Date(cron.terakhir).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "tidak diketahui"}${cron.gagal24Jam ? `, ${cron.gagal24Jam} kali gagal dalam 24 jam` : ""}. Pengingat dan eskalasi tertunda.`}
+            </p>
+          )}
           <Link href="/admin/master" className="btn-secondary mt-3 inline-flex min-h-11 px-4 py-2 text-sm">
             Kelola master faskes
           </Link>
