@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 export const TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
+
+// Tanggal hari ini menurut WIB (YYYY-MM-DD), dipakai klien & server.
+export const hariIniWib = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Rentang filter dashboard: tanggal WIB, maksimal 366 hari agar RPC tetap ringan.
@@ -44,7 +47,9 @@ export const kunjunganSchema = z.object({
   pusing_muntah_lemas: z.boolean(),
   status_hasil: z.enum(["BAIK", "ADA_MASALAH"], { error: "Pilih hasil kunjungan" }),
   catatan_kebidanan: z.string().trim().optional(),
-  konfirmasi_jadwal_kontrol: z.iso.date({ error: "Pilih tanggal" }),
+  konfirmasi_jadwal_kontrol: z.iso
+    .date({ error: "Pilih tanggal" })
+    .refine((t) => t >= hariIniWib(), "Jadwal kontrol tidak boleh tanggal yang sudah lewat"),
 });
 
 // Form admin Dinkes. Semua field faskes opsional di level skema; aturan role

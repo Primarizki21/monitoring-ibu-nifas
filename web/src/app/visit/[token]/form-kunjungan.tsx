@@ -11,7 +11,7 @@ import { Bandage, Check, ClipboardCheck, Droplets, ShieldCheck, Siren, Thermomet
 import { IlustrasiSelesai } from "@/components/aset/ilustrasi";
 import { Bagian, Field } from "@/components/form";
 import { PEGAS } from "@/components/gerak";
-import { kunjunganSchema } from "@/lib/validasi";
+import { hariIniWib, kunjunganSchema } from "@/lib/validasi";
 
 type Input = z.input<typeof kunjunganSchema>;
 type Output = z.output<typeof kunjunganSchema>;
@@ -27,13 +27,17 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
   const router = useRouter();
   const [errorServer, setErrorServer] = useState("");
   const [hasil, setHasil] = useState<{ darurat: boolean } | null>(null);
+  const [periksa, setPeriksa] = useState<Output | null>(null);
+  const [mengirim, setMengirim] = useState(false);
+  const kunciDraf = `sinifa:draf-kunjungan:${token}`;
 
   const {
     register,
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isSubmitting },
+    reset,
+    formState: { errors },
   } = useForm<Input, unknown, Output>({
     resolver: zodResolver(kunjunganSchema),
     defaultValues: {
@@ -45,6 +49,20 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
       konfirmasi_jadwal_kontrol: jadwalKontrol,
     },
   });
+
+  // Draf di perangkat bidan: sinyal hilang atau halaman termuat ulang tidak menghapus isian.
+  useEffect(() => {
+    const draf = localStorage.getItem(kunciDraf);
+    if (draf) {
+      try {
+        reset({ ...JSON.parse(draf), token_kunjungan: token });
+      } catch {
+        localStorage.removeItem(kunciDraf);
+      }
+    }
+    const langganan = watch((nilai) => localStorage.setItem(kunciDraf, JSON.stringify(nilai)));
+    return () => langganan.unsubscribe();
+  }, [kunciDraf, reset, token, watch]);
 
   const suhu = watch("suhu_tubuh");
   const demam = typeof suhu === "number" && suhu > 38;
@@ -59,16 +77,24 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
 
   async function kirim(data: Output) {
     setErrorServer("");
+    setMengirim(true);
     const res = await fetch("/api/v1/visit/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
-    });
+    }).catch(() => null);
+    setMengirim(false);
+    setPeriksa(null);
+    if (!res) {
+      setErrorServer("Tidak ada koneksi. Isian tersimpan di perangkat ini; coba kirim lagi saat sinyal kembali.");
+      return;
+    }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       setErrorServer(body.message ?? "Gagal mengirim laporan. Coba lagi.");
       return;
     }
+    localStorage.removeItem(kunciDraf);
     setHasil({ darurat: Boolean(body.data?.is_emergency_triggered) });
   }
 
@@ -99,7 +125,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
               <Siren className="size-10" aria-hidden="true" />
             </motion.span>
             <h2 className="mt-3 text-2xl font-extrabold">Tanda bahaya tercatat</h2>
-            <p className="mt-1 text-white/90">Kepala Puskesmas sudah menerima peringatan darurat. Tangani ibu di tempat atau dampingi rujukan ke IGD terdekat.</p>
+            <p className="mt-1 text-white/90">Peringatan darurat sedang dikirim lewat WhatsApp ke Kepala Puskesmas dan bidan pendamping, dan muncul di dashboard. Tangani ibu di tempat atau dampingi rujukan ke IGD terdekat.</p>
             {lihat}
           </section>
         ) : (
@@ -115,7 +141,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
   }
 
   return (
-    <form onSubmit={handleSubmit(kirim)} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit(setPeriksa)} className="space-y-4" noValidate>
       {/* Status triase hidup: bidan selalu tahu dampak isian sebelum menyimpan. */}
       <motion.div
         aria-live="polite"
@@ -136,7 +162,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         </AnimatePresence>
         <p className="text-sm leading-snug">
           <span className="block font-bold">{bahaya ? `${jumlahBahaya} tanda bahaya ditemukan` : "Belum ada tanda bahaya"}</span>
-          {bahaya ? "Saat disimpan, Kepala Puskesmas langsung menerima peringatan." : "Isi suhu dan centang bila ada keluhan."}
+          {bahaya ? "Saat disimpan, peringatan darurat dikirim ke Kepala Puskesmas dan bidan pendamping." : "Isi suhu dan centang bila ada keluhan."}
         </p>
       </motion.div>
 
@@ -212,7 +238,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         {bahaya && statusHasil === "ADA_MASALAH" && <p className="-mt-1 text-sm text-tinta-redup">Dipilih otomatis karena ada tanda bahaya.</p>}
         {errors.status_hasil && <p className="text-sm font-medium text-bahaya">{errors.status_hasil.message}</p>}
         <Field label="Jadwal kontrol ulang" error={errors.konfirmasi_jadwal_kontrol?.message}>
-          <input {...register("konfirmasi_jadwal_kontrol")} type="date" className="input" />
+          <input {...register("konfirmasi_jadwal_kontrol")} type="date" min={hariIniWib()} className="input" />
         </Field>
         <Field label="Catatan asuhan kebidanan" hint="Tidak wajib.">
           <textarea {...register("catatan_kebidanan")} rows={3} className="input" />
@@ -221,14 +247,52 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
 
       {errorServer && <p role="alert" className="rounded-2xl bg-bahaya-50 px-4 py-3 text-sm font-medium text-bahaya">{errorServer}</p>}
 
+      <AnimatePresence>
+        {periksa && (
+          <motion.div key="latar" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPeriksa(null)} className="fixed inset-0 z-[60] bg-tinta/40" aria-hidden="true" />
+        )}
+        {periksa && (
+          <motion.section
+            key="periksa"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="judul-periksa"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed inset-x-0 bottom-0 z-[70] mx-auto max-w-xl rounded-t-[var(--radius-kaca)] border-t border-garis bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-20px_40px_-20px_rgb(14_42_47/0.4)]"
+          >
+            <h2 id="judul-periksa" className="text-lg font-bold text-tinta">Periksa sebelum mengirim</h2>
+            <p className="text-sm text-tinta-redup">Laporan tidak bisa diubah setelah dikirim.</p>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              <div className="rounded-xl bg-kapas p-2.5"><dt className="text-xs text-tinta-redup">Suhu</dt><dd className="font-bold">{periksa.suhu_tubuh} °C</dd></div>
+              <div className="rounded-xl bg-kapas p-2.5"><dt className="text-xs text-tinta-redup">Hasil</dt><dd className="font-bold">{periksa.status_hasil === "BAIK" ? "Baik" : "Ada masalah"}</dd></div>
+              <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                <dt className="text-xs text-tinta-redup">Tanda bahaya</dt>
+                <dd className={`font-bold ${bahaya ? "text-bahaya" : ""}`}>
+                  {[...(periksa.suhu_tubuh > 38 ? ["Demam"] : []), ...GEJALA.filter(([k]) => periksa[k]).map(([, l]) => l)].join(", ") || "Tidak ada"}
+                </dd>
+              </div>
+            </dl>
+            {bahaya && <p className="mt-3 rounded-xl bg-bahaya-50 px-3 py-2 text-sm font-medium text-bahaya">Mengirim laporan ini memicu peringatan darurat.</p>}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setPeriksa(null)} className="btn-secondary">Periksa lagi</button>
+              <button type="button" onClick={() => kirim(periksa)} disabled={mengirim} className={bahaya ? "btn-primary bg-bahaya" : "btn-primary"}>
+                {mengirim ? "Mengirim…" : "Ya, kirim"}
+              </button>
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+
       <motion.button
         type="submit"
-        disabled={isSubmitting}
+        disabled={mengirim}
         whileTap={{ scale: 0.98 }}
         animate={{ backgroundColor: bahaya ? "#c42b3c" : "#0a6b5d" }}
         className="btn-primary sticky bottom-3 w-full py-4 text-base shadow-[0_12px_28px_-12px_rgb(6_74_64/0.6)]"
       >
-        {isSubmitting ? "Menyimpan…" : "Simpan laporan kunjungan"}
+        {mengirim ? "Menyimpan…" : "Simpan laporan kunjungan"}
       </motion.button>
     </form>
   );
