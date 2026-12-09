@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { tautanWaIbu } from "@/lib/wa/tautan";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -52,6 +53,8 @@ export type DataTampilan = {
   metrics: Metrics;
   chart_series: TitikGrafik[];
   pasien: BarisPasien[];
+  totalPasien: number;
+  antrean: BarisPasien[];
   alerts: AlertAktif[];
   puskesmas: Opsi[] | null;
   kelurahan: (Opsi & { puskesmas_id: string })[] | null;
@@ -117,7 +120,6 @@ function Pindah({ href, ...props }: React.ComponentProps<"a"> & { href: string }
 type Tab = "hari-ini" | "data" | "laporan";
 type Tampil = DataTampilan & { tab: Tab; kategori?: Kategori; params: Record<string, string> };
 
-const belumDikunjungi = (p: BarisPasien) => p.status_kunjungan === "PENDING" || p.status_kunjungan === "NOT_VISITED";
 
 export function TampilanDashboard(data: DataTampilan) {
   useDataLangsung();
@@ -230,7 +232,7 @@ function FilterLipat(d: Tampil) {
 // "Hari ini": hanya yang perlu dikerjakan sekarang, paling mendesak di atas.
 function HariIni(d: Tampil) {
   const sekarang = Date.now();
-  const antrean = d.pasien.filter(belumDikunjungi).sort((a, b) => a.deadline_sla.localeCompare(b.deadline_sla));
+  const antrean = d.antrean;
   const mendesak = antrean.filter((p) => new Date(p.deadline_sla).getTime() - sekarang < 12 * JAM).length;
   const jumlah = d.alerts.length + mendesak;
   const bidanKel = d.role === "BIDAN_KELURAHAN";
@@ -281,7 +283,7 @@ function HariIni(d: Tampil) {
                   </div>
                   <div className="flex flex-1 justify-end gap-2 sm:flex-none">
                     <a
-                      href={`https://wa.me/${p.no_whatsapp_ibu.replace("+", "")}`}
+                      href={tautanWaIbu(p.no_whatsapp_ibu, p.nama_ibu)}
                       className="grid size-11 shrink-0 place-items-center rounded-full text-selat transition-colors hover:bg-selat-50"
                       aria-label={`Hubungi ${p.nama_ibu} lewat WhatsApp`}
                     >
@@ -466,7 +468,7 @@ function TabData(d: Tampil) {
         pasien={d.pasien}
         role={d.role}
         judul={aktif.kategori ? `Ibu nifas: ${aktif.label.toLowerCase()}` : "Semua data ibu nifas"}
-        sub={`${d.pasien.length} ibu, kepulangan terbaru di atas`}
+        sub={d.totalPasien > d.pasien.length && !d.kategori ? `${d.pasien.length} dari ${d.totalPasien} ibu terbaru; persempit rentang tanggal atau unduh CSV untuk semuanya` : `${d.pasien.length} ibu, kepulangan terbaru di atas`}
         aksi={
           <a href={`/api/v1/dashboard/export?${new URLSearchParams(d.params)}`} className="btn-secondary min-h-11 text-sm">
             Unduh CSV
@@ -485,8 +487,13 @@ function DaftarPasien(props: { pasien: BarisPasien[]; role: Role; judul: string;
 const PER_HALAMAN = 50;
 
 // Menggambar 50 baris dulu: 500 baris sekaligus membuat pindah tab terasa lambat.
-function DaftarBertahap({ pasien: semua, role, judul, sub, aksi }: { pasien: BarisPasien[]; role: Role; judul: string; sub: string; aksi?: React.ReactNode }) {
+function DaftarBertahap({ pasien: daftar, role, judul, sub, aksi }: { pasien: BarisPasien[]; role: Role; judul: string; sub: string; aksi?: React.ReactNode }) {
   const [batas, setBatas] = useState(PER_HALAMAN);
+  const [cari, setCari] = useState("");
+  const kata = cari.trim().toLowerCase();
+  const semua = kata
+    ? daftar.filter((p) => `${p.nama_ibu} ${p.alamat_lengkap} ${p.kelurahan?.nama_kelurahan ?? ""}`.toLowerCase().includes(kata))
+    : daftar;
   const pasien = semua.slice(0, batas);
   const sisa = semua.length - pasien.length;
   return (
@@ -497,6 +504,12 @@ function DaftarBertahap({ pasien: semua, role, judul, sub, aksi }: { pasien: Bar
           <p className="text-sm text-tinta-redup">{sub}</p>
         </div>
         {aksi}
+        {daftar.length > 5 && (
+          <label className="w-full sm:w-64">
+            <span className="sr-only">Cari nama, alamat, atau kelurahan</span>
+            <input type="search" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama atau alamat ibu" className="input text-sm" />
+          </label>
+        )}
       </div>
       {semua.length === 0 ? (
         <div className="px-6 pb-10 text-center">

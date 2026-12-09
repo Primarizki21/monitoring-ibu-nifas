@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { tautanWaIbu } from "@/lib/wa/tautan";
+import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { ArrowLeft, CalendarCheck, ChevronDown, ClipboardList, House, MessageCircle, Siren, Stethoscope, UserRoundCheck } from "lucide-react";
 import { IlustrasiRumah } from "@/components/aset/ilustrasi";
@@ -22,33 +23,52 @@ async function ubahStatus(formData: FormData) {
   const id = String(formData.get("id"));
   const db = await createClient();
   // RLS (discharge_update) memastikan hanya nakes di wilayahnya yang bisa mengubah.
-  await db
+  const { data, error } = await db
     .from("tr_discharge")
     .update({ status_kesehatan: status, is_emergency: status === "TANDA_BAHAYA" || status === "KOMPLIKASI" })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
   revalidatePath(`/dashboard/pasien/${id}`);
+  redirect(`/dashboard/pasien/${id}?pesan=${error || !data?.length ? "status-gagal" : "status-ok"}`);
 }
 
 async function selesaikanAlert(formData: FormData) {
   "use server";
+  const id = String(formData.get("id"));
+  const catatan = String(formData.get("catatan_tindakan") || "").trim();
+  // Alert hanya boleh ditutup dengan catatan tindakan, agar audit maternal tahu apa yang dilakukan.
+  if (catatan.length < 5) redirect(`/dashboard/pasien/${id}?pesan=alert-catatan`);
   const db = await createClient();
   const { data: user } = await db.auth.getUser();
-  await db
+  const { data, error } = await db
     .from("tr_emergency_alert")
-    .update({
-      is_resolved: true,
-      catatan_tindakan: String(formData.get("catatan_tindakan") || "").trim() || null,
-      resolved_at: new Date().toISOString(),
-      resolved_by: user.user?.id,
-    })
-    .eq("id", String(formData.get("alert_id")));
-  revalidatePath(`/dashboard/pasien/${formData.get("id")}`);
+    .update({ is_resolved: true, catatan_tindakan: catatan, resolved_at: new Date().toISOString(), resolved_by: user.user?.id })
+    .eq("id", String(formData.get("alert_id")))
+    .eq("is_resolved", false)
+    .select("id");
+  revalidatePath(`/dashboard/pasien/${id}`);
+  redirect(`/dashboard/pasien/${id}?pesan=${error || !data?.length ? "alert-gagal" : "alert-ok"}`);
 }
 
-type Alert = { id: string; jenis_masalah: string; waktu_laporan: string; is_resolved: boolean; catatan_tindakan: string | null; resolved_at: string | null };
+const PESAN: Record<string, { teks: string; ok: boolean }> = {
+  "status-ok": { teks: "Kondisi ibu tersimpan.", ok: true },
+  "status-gagal": { teks: "Kondisi ibu gagal disimpan. Pastikan Anda berwenang atas pasien ini, lalu coba lagi.", ok: false },
+  "alert-ok": { teks: "Peringatan ditandai sudah ditangani.", ok: true },
+  "alert-gagal": { teks: "Peringatan gagal ditutup. Mungkin sudah ditutup petugas lain; muat ulang halaman.", ok: false },
+  "alert-catatan": { teks: "Tulis tindakan yang dilakukan (minimal 5 huruf) sebelum menutup peringatan.", ok: false },
+};
 
-export default async function DetailPasien({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+type Alert = { id: string; jenis_masalah: string; waktu_laporan: string; is_resolved: boolean; catatan_tindakan: string | null; resolved_at: string | null; penangan: { nama_lengkap: string } | null };
+
+export default async function DetailPasien({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ pesan?: string }>;
+}) {
+  const [{ id }, { pesan }] = await Promise.all([params, searchParams]);
+  const info = pesan ? PESAN[pesan] : undefined;
   const db = await createClient();
 
   const [profil, { data: d }] = await Promise.all([
@@ -59,7 +79,7 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
       `*, kelurahan:m_kelurahan(nama_kelurahan, kecamatan), puskesmas:m_puskesmas(nama_puskesmas), rs:m_rumah_sakit(nama_rs),
        bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap, no_whatsapp),
        laporan:tr_home_visit(*),
-       alerts:tr_emergency_alert(id, jenis_masalah, waktu_laporan, is_resolved, catatan_tindakan, resolved_at)`,
+       alerts:tr_emergency_alert(id, jenis_masalah, waktu_laporan, is_resolved, catatan_tindakan, resolved_at, penangan:users!tr_emergency_alert_resolved_by_fkey(nama_lengkap))`,
     )
     .eq("id", id)
     .maybeSingle(),
@@ -88,6 +108,12 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
           Kembali ke dashboard
         </Link>
 
+        {info && (
+          <p role={info.ok ? "status" : "alert"} className={`rounded-2xl px-4 py-3 text-sm font-semibold ${info.ok ? "bg-aman-50 text-aman" : "bg-bahaya-50 text-bahaya"}`}>
+            {info.teks}
+          </p>
+        )}
+
         {alerts.length > 0 && (
           <section className="space-y-2">
             {alerts.map((a) =>
@@ -96,6 +122,7 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
                   <UserRoundCheck className="mt-0.5 size-5 shrink-0 text-aman" aria-hidden="true" />
                   <p>
                     <span className="font-semibold">{a.jenis_masalah}</span> sudah ditangani {a.resolved_at && formatWaktu(a.resolved_at)}
+                    {a.penangan && ` oleh ${a.penangan.nama_lengkap}`}
                     {a.catatan_tindakan && <span className="block text-tinta-redup">{a.catatan_tindakan}</span>}
                   </p>
                 </div>
@@ -115,7 +142,7 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
                       <label className="sr-only" htmlFor={`tindakan-${a.id}`}>
                         Tindakan yang dilakukan
                       </label>
-                      <input id={`tindakan-${a.id}`} name="catatan_tindakan" placeholder="Tindakan yang dilakukan, mis. dirujuk ke IGD RSUD Dr. Soetomo" className="input flex-1 text-sm text-tinta" />
+                      <input id={`tindakan-${a.id}`} name="catatan_tindakan" required minLength={5} placeholder="Tindakan yang dilakukan, mis. dirujuk ke IGD RSUD Dr. Soetomo" className="input flex-1 text-sm text-tinta" />
                       <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-bold text-bahaya transition-colors hover:bg-bahaya-50">Tandai sudah ditangani</button>
                     </form>
                   )}
@@ -144,7 +171,7 @@ export default async function DetailPasien({ params }: { params: Promise<{ id: s
                   Isi laporan kunjungan
                 </Link>
               )}
-              <a href={`https://wa.me/${waIbu.replace("+", "")}`} className={profil.role === "BIDAN_KELURAHAN" && belumDikunjungi ? "btn-secondary" : "btn-primary"}>
+              <a href={tautanWaIbu(waIbu, d.nama_ibu)} className={profil.role === "BIDAN_KELURAHAN" && belumDikunjungi ? "btn-secondary" : "btn-primary"}>
                 <MessageCircle className="size-4" aria-hidden="true" />
                 Hubungi ibu lewat WhatsApp
               </a>
