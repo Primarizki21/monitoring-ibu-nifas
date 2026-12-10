@@ -253,7 +253,7 @@ function HariIni(d: Tampil) {
         )}
       </p>
 
-      {bolehKrs && <KartuKrs bidanKel={false} />}
+      {bolehKrs && <KartuKrs />}
 
       {!bidanKel && antrean.some((p) => !p.bidan_kelurahan_id) && (
         <p role="alert" className="rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
@@ -333,7 +333,7 @@ function HariIni(d: Tampil) {
   );
 }
 
-function KartuKrs({ bidanKel }: { bidanKel: boolean }) {
+function KartuKrs() {
   return (
     <Link
       href="/krs"
@@ -345,7 +345,7 @@ function KartuKrs({ bidanKel }: { bidanKel: boolean }) {
       <span className="min-w-0 flex-1">
         <span className="block text-xl font-extrabold">Pulangkan pasien</span>
         <span className="block text-sm text-white/80">
-          {bidanKel ? "Catat ibu yang baru pulang dari RS di kelurahan Anda." : "Isi data saat ibu keluar rumah sakit. Bidan kelurahan langsung mendapat tugas."}
+          Isi data saat ibu keluar rumah sakit. Bidan kelurahan langsung mendapat tugas.
         </span>
       </span>
     </Link>
