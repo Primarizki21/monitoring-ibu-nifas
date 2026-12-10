@@ -19,6 +19,7 @@ const LABEL_ROLE: Record<Role, string> = {
   KEPALA_PUSKESMAS: "Kepala Puskesmas",
   BIDAN_KELURAHAN: "Bidan Kelurahan",
   BIDAN_RS: "Bidan RS",
+  BIDAN_KOORDINATOR: "Bidan Koordinator",
 };
 
 type Pengguna = {
@@ -187,7 +188,7 @@ async function tambahAkun(formData: FormData) {
     email: a.email,
     no_whatsapp: a.no_whatsapp,
     role: a.role,
-    puskesmas_id: a.role === "KEPALA_PUSKESMAS" ? a.puskesmas_id : null,
+    puskesmas_id: a.role === "KEPALA_PUSKESMAS" || a.role === "BIDAN_KOORDINATOR" ? a.puskesmas_id : null,
     rumah_sakit_id: a.role === "BIDAN_RS" ? a.rumah_sakit_id : null,
     kelurahan_id: a.role === "BIDAN_KELURAHAN" ? a.kelurahan_id : null,
     is_active: true,
@@ -293,7 +294,7 @@ async function ubahAkun(formData: FormData) {
     nama_lengkap: a.nama_lengkap,
     no_whatsapp: a.no_whatsapp,
     role: a.role,
-    puskesmas_id: a.role === "KEPALA_PUSKESMAS" ? (a.puskesmas_id ?? null) : null,
+    puskesmas_id: a.role === "KEPALA_PUSKESMAS" || a.role === "BIDAN_KOORDINATOR" ? (a.puskesmas_id ?? null) : null,
     rumah_sakit_id: a.role === "BIDAN_RS" ? (a.rumah_sakit_id ?? null) : null,
     kelurahan_id: a.role === "BIDAN_KELURAHAN" ? (a.kelurahan_id ?? null) : null,
   };
@@ -338,7 +339,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const audit = dataAudit ?? [];
 
   const namaFaskes = (u: Pengguna) => {
-    if (u.role === "KEPALA_PUSKESMAS") return master.puskesmas.find((p) => p.id === u.puskesmas_id)?.nama_puskesmas ?? "-";
+    if (u.role === "KEPALA_PUSKESMAS" || u.role === "BIDAN_KOORDINATOR") return master.puskesmas.find((p) => p.id === u.puskesmas_id)?.nama_puskesmas ?? "-";
     if (u.role === "BIDAN_RS") return master.rs.find((r) => r.id === u.rumah_sakit_id)?.nama_rs ?? "-";
     if (u.role === "BIDAN_KELURAHAN") return master.kelurahan.find((k) => k.id === u.kelurahan_id)?.nama_kelurahan ?? "-";
     return "Kota Surabaya";
@@ -469,7 +470,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 </Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
-                <Field label="Puskesmas" hint="Untuk Kepala Puskesmas">
+                <Field label="Puskesmas" hint="Untuk Kepala Puskesmas / Bidan Koordinator">
                   <select name="puskesmas_id" className="input" defaultValue="">
                     <option value="">-</option>
                     {master.puskesmas.map((p) => <option key={p.id} value={p.id}>{p.nama_puskesmas}</option>)}
