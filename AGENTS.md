@@ -7,7 +7,7 @@
 ## 1. Project Overview & Scope
 Sistem informasi monitoring *discharge planning* ibu nifas untuk kegiatan Pengabdian Masyarakat (Pengmas) di Surabaya.
 - **Faskes percontohan**: 6 kecamatan, 15 Puskesmas, dan 15 RS sesuai PRD §2.2 dan `web/supabase/seed.sql`.
-- **Alur inti**: Bidan RS menginput KRS → sistem menghitung SLA 2×24 jam dan menerbitkan token → WhatsApp mengirim penugasan dan edukasi → Bidan Kelurahan mengisi laporan kunjungan rumah → triase otomatis → dashboard dan Red Alert.
+- **Alur inti**: Bidan RS atau Bidan Koordinator menginput KRS → sistem menghitung SLA 2×24 jam dan menerbitkan token → WhatsApp mengirim penugasan dan edukasi → Bidan Kelurahan mengisi laporan kunjungan rumah → triase otomatis → dashboard dan Red Alert.
 - **Sifat sistem**: *standalone*, tanpa integrasi SIMPUS/SatuSehat pada fase pilot.
 - **Prinsip klinis**: deterministik, *strictly no LLM*. Semua triase mengikuti aturan PRD §7.2, bukan model generatif.
 - **Skala pilot dan RAB** bersifat bisnis, bukan spesifikasi teknis. Rujuk `PLAN.md` dan spreadsheet anggaran.
@@ -17,14 +17,14 @@ Sistem informasi monitoring *discharge planning* ibu nifas untuk kegiatan Pengab
 ## 2. Onboarding Pasien & Kontak
 
 ### A. Pendaftaran saat Discharge Planning
-- Pendaftaran dilakukan oleh **Bidan RS** melalui `/krs` saat pasien akan pulang.
+- Pendaftaran dilakukan oleh **Bidan RS** melalui `/krs` saat pasien akan pulang, atau oleh **Bidan Koordinator** sebagai pencatatan susulan (memilih RS asal; kelurahan dalam puskesmasnya).
 - Data yang dicatat: NIK 16 digit, nama ibu, nomor WhatsApp ibu, alamat dan kelurahan, diagnosis sebelum pulang, diagnosis perawatan, anjuran perawatan rumah, jadwal kontrol ulang, dan faskes kontrol.
 - Sistem mengunci Puskesmas pembina dan Bidan Kelurahan berdasarkan `kelurahan_id`.
 
 ### B. Kontak
 1. **WhatsApp ibu nifas**: menerima pesan edukasi, jadwal kontrol, dan 5 tanda bahaya nifas.
 2. **WhatsApp Bidan Kelurahan**: menerima penugasan kunjungan rumah, pengingat 24 jam, dan peringatan darurat.
-3. **WhatsApp Kepala Puskesmas**: menerima tembusan penugasan, eskalasi 48 jam, dan peringatan darurat.
+3. **WhatsApp Kepala Puskesmas**: menerima tembusan penugasan, eskalasi 48 jam, dan peringatan darurat. **Bidan Koordinator** menerima tembusan yang sama untuk puskesmasnya.
 
 PRD tidak memuat field kontak darurat suami/pendamping. Jangan menambahkannya tanpa perubahan PRD.
 
@@ -51,6 +51,7 @@ PRD tidak memuat field kontak darurat suami/pendamping. Jangan menambahkannya ta
 | `BIDAN_RS` | RS asal | Input KRS; baca dashboard unit RS; baca Red Alert unit RS |
 | `BIDAN_KELURAHAN` | Kelurahan | Isi laporan kunjungan via token; dashboard kelurahan; tindak lanjut Red Alert |
 | `KEPALA_PUSKESMAS` | Puskesmas | Dashboard puskesmas; baca laporan; tindak lanjut Red Alert; eskalasi |
+| `BIDAN_KOORDINATOR` | Satu Puskesmas (dibuat Superadmin via `/admin`) | Input KRS pencatatan susulan (pilih RS asal; kelurahan dalam puskesmasnya); dashboard puskesmas; tindak lanjut Red Alert; edit administratif & soft delete pasien dalam wilayahnya. Tidak mengisi laporan kunjungan |
 | `SUPERADMIN_DINKES` | Kota Surabaya | Dashboard global; tindak lanjut Red Alert; manajemen master faskes dan user |
 | Ibu nifas | Nomor WhatsApp | Penerima pesan edukasi dan pengingat; bukan pengguna web |
 
@@ -64,7 +65,7 @@ Sistem memakai **gateway notifikasi outbound**, bukan bot percakapan dua arah.
 - Implementasi saat ini: WhatsApp Cloud API Meta (`web/src/lib/wa/meta.ts`), gateway tunggal. Fonnte sudah dihapus.
 - Pesan masuk ke `log_notifikasi_wa` dengan status `QUEUED`, lalu dikirim worker `web/src/lib/wa/worker.ts`.
 - Retry maksimal 3 kali dengan exponential backoff; kegagalan permanen menjadi `FAILED`.
-- Kegagalan WA ke pasien memicu notifikasi ke Bidan Kelurahan atau Kepala Puskesmas.
+- Kegagalan WA ke pasien memicu notifikasi ke Bidan Kelurahan atau Kepala Puskesmas/Bidan Koordinator.
 - Tidak ada webhook balasan pasien dan tidak ada mesin skrining interaktif pada fase ini.
 - Jangan menambah adaptor atau gateway baru tanpa pembaruan RAB dan PRD.
 
@@ -78,7 +79,7 @@ Template yang dipakai: `WA-ASSIGN-01`, `WA-REMIND-24H`, `WA-ALERT-48H`, `WA-EDU-
 |---|---|
 | KRS disimpan | Hitung deadline 48 jam; terbitkan token 7 hari; antrekan `WA-ASSIGN-01` dan `WA-EDU-PASIEN` |
 | T₀ + 24 jam, belum ada laporan | Kirim `WA-REMIND-24H` ke Bidan Kelurahan |
-| T₀ + 48 jam, belum ada laporan | Kirim `WA-ALERT-48H` ke Kepala Puskesmas; tandai `NOT_VISITED` |
+| T₀ + 48 jam, belum ada laporan | Kirim `WA-ALERT-48H` ke Kepala Puskesmas dan Bidan Koordinator; tandai `NOT_VISITED` |
 | Laporan kunjungan masuk | Hitung durasi; tetapkan `VISITED_ON_TIME`/`VISITED_LATE`; jalankan triase |
 | Suhu > 38 °C atau satu checklist bahaya | `TANDA_BAHAYA`; `is_emergency = true`; buat `tr_emergency_alert`; antrekan `WA-EMERGENCY` |
 | `status_hasil = ADA_MASALAH` tanpa checklist bahaya | `KOMPLIKASI`; `is_emergency = true` |
@@ -155,11 +156,11 @@ RAB, tarif pesan, dan proyeksi biaya adalah dokumen bisnis, bukan spesifikasi te
 
 | Template | Pemicu | Penerima | Prioritas |
 |---|---|---|---|
-| `WA-ASSIGN-01` | KRS berhasil disimpan | Bidan Kelurahan dan Kepala Puskesmas | High |
+| `WA-ASSIGN-01` | KRS berhasil disimpan | Bidan Kelurahan, Kepala Puskesmas, dan Bidan Koordinator | High |
 | `WA-REMIND-24H` | T₀ + 24 jam, belum ada laporan | Bidan Kelurahan | Normal |
-| `WA-ALERT-48H` | T₀ + 48 jam, belum ada laporan | Kepala Puskesmas | High |
+| `WA-ALERT-48H` | T₀ + 48 jam, belum ada laporan | Kepala Puskesmas dan Bidan Koordinator | High |
 | `WA-EDU-PASIEN` | KRS berhasil disimpan | Ibu nifas | Normal |
-| `WA-EMERGENCY` | Tanda bahaya terdeteksi | Bidan Kelurahan dan Kepala Puskesmas | Urgent |
+| `WA-EMERGENCY` | Tanda bahaya terdeteksi | Bidan Kelurahan, Kepala Puskesmas, dan Bidan Koordinator | Urgent |
 
 Teks pesan mengikuti PRD §6.2. Jangan menambah template KF atau pesan skrining interaktif.
 
