@@ -42,7 +42,11 @@ export type DataPenugasan = {
   url_kunjungan_token: string;
 };
 
+// NIK utuh tidak dikirim lewat WA (tersimpan selamanya di ponsel penerima); cukup 4 digit terakhir.
+export const samarkanNik = (nik: string) => `************${nik.slice(-4)}`;
+
 export function waAssign01(d: DataPenugasan): PesanWa {
+  const nik = samarkanNik(d.nik);
   return {
     teks: `[NOTIFIKASI MONITORING IBU NIFAS - KOTA SURABAYA]
 
@@ -51,7 +55,7 @@ Yth. Bidan Kelurahan & Kepala Puskesmas ${d.nama_puskesmas},
 Terdapat pasien ibu nifas baru yang dipulangkan dari ${d.nama_rs} dan memerlukan kunjungan rumah:
 
 - Nama Ibu: ${d.nama_ibu}
-- NIK: ${d.nik}
+- NIK: ${nik}
 - Alamat Lengkap: ${d.alamat_lengkap}
 - No. WhatsApp: ${d.no_whatsapp}
 - Diagnosis Sebelum Pulang: ${d.diagnosis_sebelum_pulang}
@@ -67,7 +71,7 @@ ${d.url_kunjungan_token}${PENUTUP}`,
       d.nama_puskesmas,
       d.nama_rs,
       d.nama_ibu,
-      d.nik,
+      nik,
       d.alamat_lengkap,
       d.no_whatsapp,
       d.diagnosis_sebelum_pulang,

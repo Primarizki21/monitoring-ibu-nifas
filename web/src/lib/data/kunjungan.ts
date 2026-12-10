@@ -41,12 +41,19 @@ const TOKEN_VALID = /^[0-9a-f]{64}$/;
 // Batas 7 hari hanya untuk tautan WA tanpa login. Bidan Kelurahan yang login tetap boleh melapor;
 // RLS hanya mengembalikan pasien di kelurahannya, jadi baris ditemukan = pasien binaannya.
 export async function bidanBerwenang(token: string) {
+  return (await peranBerakses(token)) === "BIDAN_KELURAHAN";
+}
+
+// Peran pengguna login yang menurut RLS boleh melihat pasien bertoken ini; null bila tamu/bukan wilayahnya.
+export async function peranBerakses(token: string): Promise<Profil["role"] | null> {
   const db = await createClient();
+  const { data: auth } = await db.auth.getUser();
+  if (!auth.user) return null;
   const [{ data: profil }, { data: pasien }] = await Promise.all([
     db.rpc("profil_saya").maybeSingle<Profil>(),
     db.from("tr_discharge").select("id").eq("token_kunjungan", token).maybeSingle(),
   ]);
-  return profil?.role === "BIDAN_KELURAHAN" && Boolean(pasien);
+  return profil?.id && pasien ? profil.role : null;
 }
 
 export async function ambilKunjungan(token: string): Promise<DataKunjungan | null> {
