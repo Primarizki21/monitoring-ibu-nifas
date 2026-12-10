@@ -394,6 +394,12 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - **Basis data di CI**: CI dilarang menjalankan query atau migrasi terhadap database hosted/produksi. Validasi skema hanya pada database ephemeral lokal dengan data sintetis; `db push` dan `db reset` tetap tunduk pada poin 3.
    - **Kredensial**: Secret dilarang ditulis di kode, fixture test, atau nilai `NEXT_PUBLIC_*`. Sebelum push, diff terhadap branch tujuan wajib dipindai untuk pola kredensial.
    - **Required checks**: `main` dilindungi `quality` dan `container` dengan opsi *Require branches to be up to date before merging*. Pengaturan ini berada di GitHub Settings (ruleset/branch protection), bukan di berkas workflow.
+5. **Larangan Menyentuh Database Hosted/Production Tanpa Izin Eksplisit**:
+   - Database Supabase hosted (project ref aktif, §7C) adalah production. Agen **DILARANG** melakukan mutasi apa pun terhadapnya — `INSERT`, `UPDATE`, `DELETE`, DDL, `apply_migration`, `db push`, RPC/function call yang menulis, perubahan Auth/RLS/storage, backfill — kecuali user memberikan izin eksplisit untuk aksi spesifik tersebut dalam tugas yang sedang berjalan. Izin pada tugas sebelumnya tidak berlaku untuk tugas berikutnya, dan kata-kata umum seperti "perbaiki", "cek", atau "deploy" bukan izin mutasi.
+   - Sebelum meminta/menjalankan mutasi production, agen **WAJIB** memaparkan terlebih dahulu dan menunggu persetujuan user: database & project ref target; SQL/query persis yang akan dijalankan (tanpa data pasien/kredensial); tabel dan estimasi baris terdampak; efek samping, reversibilitas, dan rencana rollback/backup; cara verifikasi setelah perubahan. Setelah perubahan, agen wajib melaporkan output aktual, bukan klaim sepihak.
+   - Query baca (`SELECT`/inspeksi) ke hosted tetap wajib dideklarasikan sebelum dijalankan: tujuan, tabel, dan kolom yang dibaca. Dilarang membaca data pasien, NIK, nomor WA, diagnosis, atau hash/kredensial auth bila tidak diminta eksplisit oleh user.
+   - Bila penerapan migrasi production diperlukan, agen hanya membuat dan mengaudit file migrasi; eksekusi `db push`/apply ke hosted tetap manual oleh user (poin 3), terpisah dari persetujuan isi SQL.
+   - Pengecualian hanya untuk database lokal Docker dalam development harian. Agen tetap wajib menyebut target "lokal" secara eksplisit setiap menjalankan reset/migrasi agar tidak tertukar dengan hosted.
 
 ---
 
