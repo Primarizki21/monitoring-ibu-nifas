@@ -158,9 +158,10 @@ export function TampilanDashboard(data: DataTampilan) {
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={tab}
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }}
+          transition={{ duration: 0.15 }}
+          exit={{ opacity: 0, transition: { duration: 0 } }}
           className="mt-6 space-y-6"
         >
           {tab === "hari-ini" ? <HariIni {...d} /> : tab === "data" ? <TabData {...d} /> : <Laporan {...d} />}
