@@ -21,9 +21,8 @@ const PESAN: Record<string, { teks: string; ok: boolean }> = {
 };
 
 export default async function Akun({ searchParams }: { searchParams: Promise<{ pesan?: string; atur?: string }> }) {
-  const [profil, { pesan, atur }] = await Promise.all([wajibLogin(), searchParams]);
   const db = await createClient();
-  const { data: auth } = await db.auth.getUser();
+  const [profil, { pesan, atur }, { data: auth }] = await Promise.all([wajibLogin(), searchParams, db.auth.getUser()]);
   const info = pesan ? PESAN[pesan] : undefined;
   return (
     <>

@@ -11,7 +11,7 @@ import { Header } from "@/components/header";
 import { SlaRing } from "@/components/sla-ring";
 import { wajibLogin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { dekripsi, dekripsiBanyak } from "@/lib/kripto";
+import { dekripsiBanyak } from "@/lib/kripto";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
 
 // Status lanjutan yang dicatat nakes setelah kunjungan (PRD 3, Tahap 6).
@@ -112,19 +112,22 @@ export default async function DetailPasien({
   ]);
   if (!d) notFound();
   after(() => catatAkses(d.id, profil.id, "LIHAT"));
-  const riwayatWa = (await db.rpc("status_wa_pasien", { p_discharge: d.id })).data as StatusWa[] | null;
 
   const laporan = d.laporan as Record<string, string | number | boolean | null> | null;
   const alerts = ((d.alerts ?? []) as Alert[]).sort((a, b) => Number(a.is_resolved) - Number(b.is_resolved));
   const nakes = PERAN_NAKES.includes(profil.role);
-  const [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi] = await dekripsiBanyak(db, [
-    d.nik,
-    d.no_whatsapp_ibu,
-    d.diagnosis_sebelum_pulang,
-    d.diagnosis_perawatan,
-    d.rekomendasi_perawatan_rumah,
+  const [{ data: dataWa }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan]] = await Promise.all([
+    db.rpc("status_wa_pasien", { p_discharge: d.id }),
+    dekripsiBanyak(db, [
+      d.nik,
+      d.no_whatsapp_ibu,
+      d.diagnosis_sebelum_pulang,
+      d.diagnosis_perawatan,
+      d.rekomendasi_perawatan_rumah,
+      laporan?.catatan_kebidanan ? String(laporan.catatan_kebidanan) : null,
+    ]),
   ]);
-  const catatan = laporan?.catatan_kebidanan ? await dekripsi(db, String(laporan.catatan_kebidanan)) : null;
+  const riwayatWa = dataWa as StatusWa[] | null;
   const belumDikunjungi = d.status_kunjungan === "PENDING" || d.status_kunjungan === "NOT_VISITED";
 
   return (
