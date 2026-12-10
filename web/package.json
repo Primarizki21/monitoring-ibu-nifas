@@ -6,7 +6,10 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed:akun": "node --env-file=.env.local scripts/buat-akun-uji.mjs",
+    "seed:ibu": "node --env-file=.env.local scripts/seed-ibu-uji.mjs",
+    "seed": "npm run seed:akun && npm run seed:ibu"
   },
   "dependencies": {
     "@hookform/resolvers": "^6.0.2",
