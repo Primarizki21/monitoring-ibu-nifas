@@ -46,7 +46,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
       nyeri_perut_hebat: false,
       luka_berbau_infeksi: false,
       pusing_muntah_lemas: false,
-      konfirmasi_jadwal_kontrol: jadwalKontrol,
+      konfirmasi_jadwal_kontrol: jadwalKontrol >= hariIniWib() ? jadwalKontrol : hariIniWib(),
     },
   });
 
