@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, CalendarCheck, Check, House, ShieldAlert, Stethoscope, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Check, House, LayoutDashboard, ShieldAlert, Stethoscope, UserRound, X, type LucideIcon } from "lucide-react";
 import { dischargeSchema } from "@/lib/validasi";
 import { formatTanggal } from "@/lib/wa/template";
 import { Field } from "@/components/form";
@@ -15,7 +17,10 @@ export type Kelurahan = { id: string; nama_kelurahan: string; kecamatan: string 
 type Rs = { id: string; nama_rs: string };
 type Input = z.input<typeof dischargeSchema>;
 type Output = z.output<typeof dischargeSchema>;
-type Hasil = { message: string; data: { deadline_sla: string; waktu_krs?: string } };
+type Hasil = { message: string; data: { discharge_id: string; deadline_sla: string; waktu_krs?: string } };
+
+// Draf hanya di sessionStorage (hilang saat tab ditutup) agar data pasien tidak tertinggal di perangkat bersama.
+const KUNCI_DRAF = "sinifa:draf-krs";
 
 // Bidan kelurahan wajib memilih RS asal; Bidan RS memakai RS-nya sendiri (diisi server).
 const skemaBidanKel = dischargeSchema.extend({ rs_asal_id: z.uuid("Pilih rumah sakit asal") });
@@ -39,6 +44,8 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
   const [readmission, setReadmission] = useState<{ data: Output; waktu: string } | null>(null);
   const [hasil, setHasil] = useState<Hasil | null>(null);
   const [errorServer, setErrorServer] = useState("");
+  const [drafDipulihkan, setDrafDipulihkan] = useState(false);
+  const router = useRouter();
   const judulRef = useRef<HTMLHeadingElement>(null);
   const isiRef = useRef<HTMLDivElement>(null);
 
@@ -56,12 +63,49 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
     setValue,
     trigger,
     getValues,
-    formState: { errors, isSubmitting },
+    watch,
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<Input, unknown, Output>({
     resolver: zodResolver(bidanKel ? skemaBidanKel : dischargeSchema),
     defaultValues: { faskes_kunjungan_ulang: "PUSKESMAS", is_readmission: false, kelurahan_id: kelTetap?.id ?? "" },
     shouldFocusError: true,
   });
+
+  // Pulihkan draf sekali saat dibuka, lalu simpan setiap perubahan.
+  useEffect(() => {
+    const draf = sessionStorage.getItem(KUNCI_DRAF);
+    if (draf) {
+      try {
+        reset({ ...JSON.parse(draf), ...(kelTetap ? { kelurahan_id: kelTetap.id } : {}) }, { keepDefaultValues: true });
+        setDrafDipulihkan(true);
+      } catch {
+        sessionStorage.removeItem(KUNCI_DRAF);
+      }
+    }
+    const langganan = watch((nilai) => sessionStorage.setItem(KUNCI_DRAF, JSON.stringify(nilai)));
+    return () => langganan.unsubscribe();
+  }, [reset, watch, kelTetap]);
+
+  // Peringatan saat tab ditutup/dimuat ulang di tengah pengisian.
+  useEffect(() => {
+    if (!isDirty || hasil) return;
+    const cegah = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", cegah);
+    return () => window.removeEventListener("beforeunload", cegah);
+  }, [isDirty, hasil]);
+
+  function hapusDraf() {
+    sessionStorage.removeItem(KUNCI_DRAF);
+    reset();
+    setDrafDipulihkan(false);
+    setLangkah(0);
+  }
+
+  function batal() {
+    if (isDirty && !window.confirm("Batalkan pengisian? Data yang sudah diketik akan dihapus.")) return;
+    sessionStorage.removeItem(KUNCI_DRAF);
+    router.push("/dashboard");
+  }
 
   function pindah(ke: number) {
     setArah(ke > langkah ? 1 : -1);
@@ -106,6 +150,8 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
       return;
     }
     setReadmission(null);
+    sessionStorage.removeItem(KUNCI_DRAF);
+    setDrafDipulihkan(false);
     setHasil(body);
   }
 
@@ -128,16 +174,25 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
             {new Date(hasil.data.deadline_sla).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} WIB
           </strong>
         </p>
-        <button
-          className="btn-primary"
-          onClick={() => {
-            reset();
-            setLangkah(0);
-            setHasil(null);
-          }}
-        >
-          Catat pasien berikutnya
-        </button>
+        <div className="flex flex-col justify-center gap-2 sm:flex-row">
+          <Link href={`/dashboard/pasien/${hasil.data.discharge_id}`} className="btn-primary">
+            Lihat data pasien ini
+          </Link>
+          <button
+            className="btn-secondary"
+            onClick={() => {
+              reset();
+              setLangkah(0);
+              setHasil(null);
+            }}
+          >
+            Catat pasien berikutnya
+          </button>
+        </div>
+        <Link href="/dashboard" className="tautan inline-flex min-h-11 items-center gap-1.5 text-sm">
+          <LayoutDashboard className="size-4" aria-hidden="true" />
+          Kembali ke dashboard
+        </Link>
       </motion.div>
     );
   }
@@ -148,6 +203,14 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
 
   return (
     <>
+      {drafDipulihkan && (
+        <p role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-info-50 px-4 py-3 text-sm text-tinta">
+          Isian sebelumnya dipulihkan dari draf.
+          <button type="button" onClick={hapusDraf} className="tautan font-semibold">
+            Mulai dari awal
+          </button>
+        </p>
+      )}
       {/* Penanda langkah: jumlah, nama, dan bilah kemajuan */}
       <ol className="mb-5 grid grid-cols-4 gap-2" aria-label="Langkah formulir">
         {LANGKAH.map((s, i) => (
@@ -330,10 +393,15 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
           )}
 
           <div className="flex items-center gap-3 border-t border-garis bg-kapas/60 p-4 sm:px-7">
-            {langkah > 0 && (
+            {langkah > 0 ? (
               <button type="button" onClick={() => pindah(langkah - 1)} className="btn-secondary">
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Kembali
+              </button>
+            ) : (
+              <button type="button" onClick={batal} className="btn-secondary">
+                <X className="size-4" aria-hidden="true" />
+                Batal
               </button>
             )}
             <p className="hidden flex-1 text-sm text-tinta-redup sm:block">

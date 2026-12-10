@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardPlus, LayoutDashboard, LogOut, Settings2 } from "lucide-react";
 import { Logo } from "@/components/aset/logo";
-import type { Profil } from "@/lib/auth";
+import { halamanAwal, type Profil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export const NAMA_PERAN: Record<Profil["role"], string> = {
@@ -42,7 +42,7 @@ export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dash
     <>
       <header className="sticky top-0 z-20 border-b border-garis bg-white/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4">
-          <Link href="/" className="rounded-lg" aria-label="SI-NIFA, ke beranda">
+          <Link href={halamanAwal(profil.role)} className="rounded-lg" aria-label="SI-NIFA, ke halaman utama">
             <Logo />
           </Link>
           <nav aria-label="Menu utama" className="hidden h-full gap-1 sm:flex">
@@ -77,7 +77,7 @@ export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dash
       </header>
 
       {/* Ponsel: menu pindah ke bawah agar terjangkau ibu jari */}
-      {menu.length > 1 && (
+      {menu.length > 0 && (
       <nav aria-label="Menu utama ponsel" className="fixed inset-x-0 bottom-0 z-30 border-t border-garis bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${menu.length}, minmax(0, 1fr))` }}>
           {menu.map((m) => (
