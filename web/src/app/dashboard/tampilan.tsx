@@ -254,6 +254,17 @@ function HariIni(d: Tampil) {
 
       {d.role === "BIDAN_RS" && <KartuKrs bidanKel={false} />}
 
+      {!bidanKel && antrean.some((p) => !p.bidan_kelurahan_id) && (
+        <p role="alert" className="rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
+          <span className="font-bold">{antrean.filter((p) => !p.bidan_kelurahan_id).length} ibu belum punya bidan kelurahan</span>, jadi tidak ada yang menerima tugas kunjungannya.
+          {d.role === "SUPERADMIN_DINKES" ? (
+            <> Buat atau aktifkan akun bidan untuk kelurahannya di <Link href="/admin" className="tautan font-semibold">Master & akun</Link>; ibu ini akan langsung ditugaskan.</>
+          ) : (
+            " Minta admin Dinas Kesehatan menambahkan bidan untuk kelurahannya, dan atur kunjungan secara langsung sementara itu."
+          )}
+        </p>
+      )}
+
       <RedAlert alerts={d.alerts} />
 
       <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">

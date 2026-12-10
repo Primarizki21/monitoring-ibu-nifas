@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { tautanWaIbu } from "@/lib/wa/tautan";
+import { after } from "next/server";
 import { notFound, redirect } from "next/navigation";
+import { catatAkses } from "@/lib/akses";
 import { revalidatePath } from "next/cache";
 import { ArrowLeft, CalendarCheck, ChevronDown, ClipboardList, House, MessageCircle, Siren, Stethoscope, UserRoundCheck } from "lucide-react";
 import { IlustrasiRumah } from "@/components/aset/ilustrasi";
@@ -28,6 +30,10 @@ async function ubahStatus(formData: FormData) {
     .update({ status_kesehatan: status, is_emergency: status === "TANDA_BAHAYA" || status === "KOMPLIKASI" })
     .eq("id", id)
     .select("id");
+  if (data?.length) {
+    const { data: user } = await db.auth.getUser();
+    await catatAkses(id, user.user?.id, "UBAH_STATUS");
+  }
   revalidatePath(`/dashboard/pasien/${id}`);
   redirect(`/dashboard/pasien/${id}?pesan=${error || !data?.length ? "status-gagal" : "status-ok"}`);
 }
@@ -46,6 +52,7 @@ async function selesaikanAlert(formData: FormData) {
     .eq("id", String(formData.get("alert_id")))
     .eq("is_resolved", false)
     .select("id");
+  if (data?.length) await catatAkses(id, user.user?.id, "TUTUP_ALERT");
   revalidatePath(`/dashboard/pasien/${id}`);
   redirect(`/dashboard/pasien/${id}?pesan=${error || !data?.length ? "alert-gagal" : "alert-ok"}`);
 }
@@ -56,6 +63,25 @@ const PESAN: Record<string, { teks: string; ok: boolean }> = {
   "alert-ok": { teks: "Peringatan ditandai sudah ditangani.", ok: true },
   "alert-gagal": { teks: "Peringatan gagal ditutup. Mungkin sudah ditutup petugas lain; muat ulang halaman.", ok: false },
   "alert-catatan": { teks: "Tulis tindakan yang dilakukan (minimal 5 huruf) sebelum menutup peringatan.", ok: false },
+};
+
+type StatusWa = { template_id: string; peran_penerima: string; status_pengiriman: string; kode_error: string | null; jumlah_percobaan: number; created_at: string };
+
+const NAMA_TEMPLATE: Record<string, string> = {
+  "WA-ASSIGN-01": "Penugasan kunjungan",
+  "WA-EDU-PASIEN": "Edukasi ibu",
+  "WA-REMIND-24H": "Pengingat 24 jam",
+  "WA-ALERT-48H": "Eskalasi 48 jam",
+  "WA-EMERGENCY": "Peringatan darurat",
+  "WA-PASIEN-GAGAL": "Nomor ibu bermasalah",
+};
+const NAMA_PENERIMA: Record<string, string> = { IBU_NIFAS: "Ibu", BIDAN_KELURAHAN: "Bidan kelurahan", KEPALA_PUSKESMAS: "Kepala Puskesmas" };
+const STATUS_WA: Record<string, { label: string; kelas: string }> = {
+  QUEUED: { label: "Dalam antrean", kelas: "text-tinta-redup" },
+  SENT: { label: "Terkirim", kelas: "text-info" },
+  DELIVERED: { label: "Diterima", kelas: "text-aman" },
+  READ: { label: "Dibaca", kelas: "text-aman" },
+  FAILED: { label: "Gagal", kelas: "text-bahaya font-bold" },
 };
 
 type Alert = { id: string; jenis_masalah: string; waktu_laporan: string; is_resolved: boolean; catatan_tindakan: string | null; resolved_at: string | null; penangan: { nama_lengkap: string } | null };
@@ -85,6 +111,8 @@ export default async function DetailPasien({
     .maybeSingle(),
   ]);
   if (!d) notFound();
+  after(() => catatAkses(d.id, profil.id, "LIHAT"));
+  const riwayatWa = (await db.rpc("status_wa_pasien", { p_discharge: d.id })).data as StatusWa[] | null;
 
   const laporan = d.laporan as Record<string, string | number | boolean | null> | null;
   const alerts = ((d.alerts ?? []) as Alert[]).sort((a, b) => Number(a.is_resolved) - Number(b.is_resolved));
@@ -255,6 +283,34 @@ export default async function DetailPasien({
             </Item>
             <Item label="Puskesmas pembina">{d.puskesmas?.nama_puskesmas}</Item>
             <Item label="Bidan kelurahan">{d.bidan ? `${d.bidan.nama_lengkap}, ${d.bidan.no_whatsapp}` : "Belum ada bidan untuk kelurahan ini"}</Item>
+          </Panel>
+
+          <Panel
+            ikon={<MessageCircle className="size-4.5" />}
+            judul={`Pesan WhatsApp${riwayatWa?.some((w) => w.status_pengiriman === "FAILED") ? " (ada yang gagal)" : ""}`}
+            buka={riwayatWa?.some((w) => w.status_pengiriman === "FAILED")}
+          >
+            {riwayatWa?.length ? (
+              <ul className="divide-y divide-garis text-sm">
+                {riwayatWa.map((w, i) => (
+                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
+                    <span>
+                      <span className="font-semibold">{NAMA_TEMPLATE[w.template_id] ?? w.template_id}</span>
+                      <span className="text-tinta-redup"> ke {NAMA_PENERIMA[w.peran_penerima] ?? w.peran_penerima}, {formatWaktu(w.created_at)}</span>
+                    </span>
+                    <span className={STATUS_WA[w.status_pengiriman]?.kelas}>
+                      {STATUS_WA[w.status_pengiriman]?.label ?? w.status_pengiriman}
+                      {w.status_pengiriman === "FAILED" && w.kode_error ? ` (kode ${w.kode_error})` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-tinta-redup">Belum ada pesan WhatsApp untuk pasien ini.</p>
+            )}
+            {riwayatWa?.some((w) => w.status_pengiriman === "FAILED" && w.peran_penerima !== "IBU_NIFAS") && (
+              <p className="mt-2 text-sm text-bahaya">Pesan ke petugas gagal. Hubungi bidan atau Kepala Puskesmas secara langsung agar tugas ini tidak terlewat.</p>
+            )}
           </Panel>
 
           <Panel ikon={<Stethoscope className="size-4.5" />} judul={`Dari ${d.rs?.nama_rs ?? "rumah sakit"}`}>

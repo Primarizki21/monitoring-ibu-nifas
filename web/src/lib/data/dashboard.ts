@@ -31,6 +31,7 @@ export type BarisPasien = {
   deadline_sla: string;
   status_kunjungan: string;
   status_kesehatan: string;
+  bidan_kelurahan_id: string | null;
   token_kunjungan?: string;
   kelurahan: { nama_kelurahan: string } | null;
 };
@@ -149,7 +150,7 @@ export const KATEGORI = {
 } as const;
 export type Kategori = keyof typeof KATEGORI;
 
-const KOLOM_PASIEN = "id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, kelurahan:m_kelurahan(nama_kelurahan)";
+const KOLOM_PASIEN = "id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id, kelurahan:m_kelurahan(nama_kelurahan)";
 
 function queryPasien(db: SupabaseClient, f: Filter, kategori?: Kategori, sertakanToken = false) {
   const kolom = sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN;
