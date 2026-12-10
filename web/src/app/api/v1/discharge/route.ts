@@ -49,11 +49,13 @@ export async function POST(req: NextRequest) {
   // Bidan RS: RS-nya sendiri. Bidan Koordinator: RS pilihan, untuk ibu di kelurahan wilayah puskesmasnya.
   const rsAsal = profil.role === "BIDAN_RS" ? profil.rumah_sakit_id : input.rs_asal_id;
   if (!rsAsal) return galat(422, "validation_error", "Data tidak valid.", { errors: { rs_asal_id: ["Pilih rumah sakit asal"] } });
-  if (profil.role === "BIDAN_KOORDINATOR") {
-    const { data: kel } = await createAdminClient().from("m_kelurahan").select("puskesmas_id").eq("id", input.kelurahan_id).maybeSingle();
-    if (!profil.puskesmas_id || !kel || kel.puskesmas_id !== profil.puskesmas_id) {
-      return galat(403, "forbidden", "Bidan Koordinator hanya dapat menginput ibu di wilayah puskesmasnya.");
-    }
+  // Kelurahan wajib dikenal (menolak ID basi dari cache master); Bikor hanya untuk wilayah puskesmasnya.
+  const { data: kel } = await createAdminClient().from("m_kelurahan").select("puskesmas_id").eq("id", input.kelurahan_id).maybeSingle();
+  if (!kel) {
+    return galat(422, "validation_error", "Kelurahan tidak dikenal. Muat ulang halaman lalu coba lagi.", { errors: { kelurahan_id: ["Muat ulang halaman lalu coba lagi"] } });
+  }
+  if (profil.role === "BIDAN_KOORDINATOR" && (!profil.puskesmas_id || kel.puskesmas_id !== profil.puskesmas_id)) {
+    return galat(403, "forbidden", "Bidan Koordinator hanya dapat menginput ibu di wilayah puskesmasnya.");
   }
 
   if (sebelumnya) {
@@ -71,6 +73,9 @@ export async function POST(req: NextRequest) {
     .single();
   if (error || !discharge) {
     console.error("insert tr_discharge", error);
+    if (error?.code === "23503") {
+      return galat(422, "validation_error", "Data wilayah (kelurahan/RS) tidak dikenal. Muat ulang halaman lalu coba lagi.", { errors: { kelurahan_id: ["Muat ulang halaman lalu coba lagi"] } });
+    }
     return galat(500, "internal_error", "Gagal menyimpan data pemulangan.");
   }
 
