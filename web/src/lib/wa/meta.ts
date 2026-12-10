@@ -16,6 +16,60 @@ const TEMPLATE: Record<string, { nama: string; bahasa: string }> = {
   "WA-EMERGENCY": { nama: "simnifas_emergency", bahasa: "id" },
 };
 
+// Arti kode error Meta yang paling sering muncul, untuk ditampilkan ke petugas.
+const ARTI_KODE: Record<string, string> = {
+  "131030": "nomor pengirim masih nomor uji Meta; ganti WA_PHONE_NUMBER_ID ke nomor bisnis asli",
+  "131026": "nomor penerima tidak memakai WhatsApp",
+  "131047": "di luar jendela 24 jam; harus memakai template",
+  "131056": "terlalu banyak pesan ke nomor yang sama",
+  "132000": "jumlah parameter tidak cocok dengan template",
+  "132001": "template tidak ada atau belum disetujui di akun WhatsApp ini",
+  "132015": "template dinonaktifkan Meta",
+  "190": "token akses kedaluwarsa atau tidak valid",
+  "100": "parameter tidak valid (cek WA_PHONE_NUMBER_ID)",
+  "10": "token tidak punya izin whatsapp_business_messaging",
+  "368": "akun diblokir sementara oleh Meta",
+  "CONFIG": "WA_ACCESS_TOKEN / WA_PHONE_NUMBER_ID belum diisi",
+  "NETWORK": "gagal menghubungi server Meta",
+};
+
+export function artiKodeMeta(kode: string | null | undefined): string | null {
+  return kode ? (ARTI_KODE[kode] ?? null) : null;
+}
+
+export type StatusNomorPengirim =
+  | { status: "belum_diisi" }
+  | { status: "error"; pesan: string }
+  | { status: "uji"; nomor: string; nama: string; kualitas: string | null }
+  | { status: "ok"; nomor: string; nama: string; kualitas: string | null };
+
+// Nomor uji Meta selalu berawalan +1 555 dan hanya boleh mengirim ke 5 nomor terdaftar (error 131030).
+export async function cekNomorPengirim(): Promise<StatusNomorPengirim> {
+  const e = env();
+  if (!e.WA_ACCESS_TOKEN || !e.WA_PHONE_NUMBER_ID) return { status: "belum_diisi" };
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/v23.0/${e.WA_PHONE_NUMBER_ID}?fields=display_phone_number,verified_name,quality_rating`,
+      { headers: { Authorization: `Bearer ${e.WA_ACCESS_TOKEN}` }, signal: AbortSignal.timeout(8_000), next: { revalidate: 600 } },
+    );
+    const json = (await res.json()) as {
+      display_phone_number?: string;
+      verified_name?: string;
+      quality_rating?: string;
+      error?: { code?: number; message?: string };
+    };
+    if (!res.ok || !json.display_phone_number) {
+      const kode = String(json.error?.code ?? res.status);
+      return { status: "error", pesan: artiKodeMeta(kode) ?? json.error?.message ?? `HTTP ${res.status}` };
+    }
+    const info = { nomor: json.display_phone_number, nama: json.verified_name ?? "-", kualitas: json.quality_rating ?? null };
+    const nomorUji = json.display_phone_number.replace(/\D/g, "").startsWith("1555");
+    return nomorUji ? { status: "uji", ...info } : { status: "ok", ...info };
+  } catch (err) {
+    return { status: "error", pesan: `gagal menghubungi Meta: ${String(err)}` };
+  }
+}
+
 export async function kirimWa(templateId: string, nomor: string, parameter: string[]): Promise<HasilKirim> {
   const e = env();
   if (!e.WA_ACCESS_TOKEN || !e.WA_PHONE_NUMBER_ID) {

@@ -9,6 +9,7 @@ import { wajibLogin, type Role } from "@/lib/auth";
 import { ambilMasterFaskes } from "@/lib/data/master";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { bacaStatusCron } from "@/lib/cron-status";
+import { cekNomorPengirim } from "@/lib/wa/meta";
 import { adminAkunEditSchema, adminAkunSchema, adminKelurahanSchema, adminPuskesmasSchema, adminRsSchema, UUID } from "@/lib/validasi";
 
 export const metadata = { title: "Master faskes & akun — SIM-NIFAS" };
@@ -46,6 +47,7 @@ const LABEL_AKSI: Record<string, string> = {
   aktifkan: "Aktifkan",
   nonaktifkan: "Nonaktifkan",
   reset_sandi: "Reset sandi",
+  kirim_ulang_wa: "Kirim ulang WA",
 };
 
 const LABEL_TARGET: Record<string, string> = {
@@ -234,6 +236,31 @@ async function resetPassword(formData: FormData) {
   berhasil("Kata sandi akun diperbarui.");
 }
 
+// Pesan yang ditolak Meta karena nomor pengirim masih nomor uji (131030). Setelah WA_PHONE_NUMBER_ID
+// diganti ke nomor bisnis asli, pesan 7 hari terakhir bisa dikirim ulang tanpa input ulang pasien.
+const KODE_BISA_KIRIM_ULANG = ["131030"];
+const batasKirimUlang = () => new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
+
+async function kirimUlangWaGagal() {
+  "use server";
+  const profil = await pastikanDinkes();
+  const pengirim = await cekNomorPengirim();
+  if (pengirim.status !== "ok") gagal("Nomor pengirim WhatsApp belum nomor bisnis asli. Perbaiki WA_PHONE_NUMBER_ID di Vercel lalu redeploy.");
+
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("log_notifikasi_wa")
+    .update({ status_pengiriman: "QUEUED", kode_error: null, jumlah_percobaan: 0, next_retry_at: new Date().toISOString() })
+    .eq("status_pengiriman", "FAILED")
+    .in("kode_error", KODE_BISA_KIRIM_ULANG)
+    .gte("created_at", batasKirimUlang())
+    .select("id");
+  if (error) gagal(error.message);
+  await catatAudit(profil, "kirim_ulang_wa", "log_notifikasi_wa", null, { jumlah: data?.length ?? 0 });
+  revalidatePath("/admin");
+  berhasil(`${data?.length ?? 0} pesan WhatsApp dimasukkan lagi ke antrean dan akan terkirim dalam beberapa menit.`);
+}
+
 type AkunRingkas = Pick<Pengguna, "nama_lengkap" | "no_whatsapp" | "role" | "puskesmas_id" | "rumah_sakit_id" | "kelurahan_id">;
 
 async function ubahAkun(formData: FormData) {
@@ -285,7 +312,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const q = await searchParams;
   const db = await createClient();
-  const [master, { data }, { data: dataAudit }, cron] = await Promise.all([
+  const [master, { data }, { data: dataAudit }, cron, pengirim, { count: jumlahWaGagal }] = await Promise.all([
     ambilMasterFaskes(),
     db
       .from("users")
@@ -299,6 +326,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       .limit(50)
       .returns<Audit[]>(),
     bacaStatusCron(db),
+    cekNomorPengirim(),
+    createAdminClient()
+      .from("log_notifikasi_wa")
+      .select("id", { count: "exact", head: true })
+      .eq("status_pengiriman", "FAILED")
+      .in("kode_error", KODE_BISA_KIRIM_ULANG)
+      .gte("created_at", batasKirimUlang()),
   ]);
   const pengguna = data ?? [];
   const audit = dataAudit ?? [];
@@ -326,6 +360,28 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 ? "Penjadwal SLA belum terpasang: pengingat 24 jam dan eskalasi 48 jam tidak akan terkirim."
                 : `Penjadwal SLA bermasalah: terakhir berjalan ${cron.terakhir ? new Date(cron.terakhir).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "tidak diketahui"}${cron.gagal24Jam ? `, ${cron.gagal24Jam} kali gagal dalam 24 jam` : ""}. Pengingat dan eskalasi tertunda.`}
             </p>
+          )}
+          {pengirim.status !== "ok" && (
+            <p role="alert" className="mt-3 rounded-xl bg-bahaya-50 px-3 py-2.5 text-sm font-semibold text-bahaya">
+              {pengirim.status === "belum_diisi"
+                ? "WhatsApp belum terhubung: WA_ACCESS_TOKEN / WA_PHONE_NUMBER_ID belum diisi. Pesan tertahan di antrean."
+                : pengirim.status === "uji"
+                  ? `WhatsApp masih memakai nomor uji Meta (${pengirim.nomor}). Nomor uji hanya bisa mengirim ke 5 nomor terdaftar, sehingga pesan ke bidan dan pasien ditolak (kode 131030). Ganti WA_PHONE_NUMBER_ID di Vercel ke Phone number ID nomor bisnis asli, lalu redeploy.`
+                  : `WhatsApp gagal dicek: ${pengirim.pesan}.`}
+            </p>
+          )}
+          {pengirim.status === "ok" && (
+            <p className="mt-3 text-sm text-tinta-redup">
+              WhatsApp terhubung: {pengirim.nama} ({pengirim.nomor}){pengirim.kualitas ? `, kualitas ${pengirim.kualitas}` : ""}.
+            </p>
+          )}
+          {!!jumlahWaGagal && (
+            <form action={kirimUlangWaGagal} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+              <span>{jumlahWaGagal} pesan WhatsApp 7 hari terakhir gagal karena nomor uji Meta.</span>
+              <button type="submit" disabled={pengirim.status !== "ok"} className="btn-secondary min-h-11 px-4 py-2 disabled:opacity-50">
+                Kirim ulang
+              </button>
+            </form>
           )}
           <Link href="/admin/master" className="btn-secondary mt-3 inline-flex min-h-11 px-4 py-2 text-sm">
             Kelola master faskes

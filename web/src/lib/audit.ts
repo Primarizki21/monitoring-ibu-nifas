@@ -1,7 +1,7 @@
 import type { Profil } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
-export type AksiAudit = "tambah" | "ubah" | "aktifkan" | "nonaktifkan" | "reset_sandi";
+export type AksiAudit = "tambah" | "ubah" | "aktifkan" | "nonaktifkan" | "reset_sandi" | "kirim_ulang_wa";
 
 // Menulis audit tindakan admin. Gagal menulis tidak membatalkan aksi utama yang sudah tersimpan;
 // kegagalan hanya dicatat di log server (tanpa data pasien).

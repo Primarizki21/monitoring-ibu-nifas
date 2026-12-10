@@ -13,6 +13,7 @@ import { wajibLogin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dekripsiBanyak } from "@/lib/kripto";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
+import { artiKodeMeta } from "@/lib/wa/meta";
 
 // Status lanjutan yang dicatat nakes setelah kunjungan (PRD 3, Tahap 6).
 const STATUS_LANJUTAN = ["SEHAT", "KOMPLIKASI", "TANDA_BAHAYA", "DIRAWAT_KEMBALI", "MENINGGAL"] as const;
@@ -303,7 +304,9 @@ export default async function DetailPasien({
                     </span>
                     <span className={STATUS_WA[w.status_pengiriman]?.kelas}>
                       {STATUS_WA[w.status_pengiriman]?.label ?? w.status_pengiriman}
-                      {w.status_pengiriman === "FAILED" && w.kode_error ? ` (kode ${w.kode_error})` : ""}
+                      {w.status_pengiriman === "FAILED" && w.kode_error
+                        ? ` (kode ${w.kode_error}${artiKodeMeta(w.kode_error) ? `: ${artiKodeMeta(w.kode_error)}` : ""})`
+                        : ""}
                     </span>
                   </li>
                 ))}
