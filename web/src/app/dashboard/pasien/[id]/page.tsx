@@ -308,7 +308,9 @@ export default async function DetailPasien({
             {alerts.some((a) => !a.is_resolved)
               ? "Langkah berikutnya: tangani tanda bahaya di atas, lalu catat tindakannya."
               : belumDikunjungi
-                ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
+                ? profil.role === "BIDAN_KELURAHAN"
+                  ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
+                  : "Langkah berikutnya: pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis."
                 : `Kunjungan rumah selesai. Pantau sampai kontrol ulang ${formatTanggal(d.jadwal_kunjungan_ulang)}.`}
           </p>
           <Linimasa
@@ -408,7 +410,7 @@ export default async function DetailPasien({
               <p className="text-sm text-tinta-redup">Belum ada pesan WhatsApp untuk pasien ini.</p>
             )}
             {riwayatWa?.some((w) => w.status_pengiriman === "FAILED" && w.peran_penerima !== "IBU_NIFAS") && (
-              <p className="mt-2 text-sm text-bahaya">Pesan ke petugas gagal. Hubungi bidan atau Kepala Puskesmas secara langsung agar tugas ini tidak terlewat.</p>
+              <p className="mt-2 text-sm text-bahaya">Pesan ke petugas gagal. Hubungi Bidan Kelurahan, Kepala Puskesmas, atau Bidan Koordinator secara langsung agar tugas ini tidak terlewat.</p>
             )}
           </Panel>
 

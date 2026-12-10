@@ -47,7 +47,7 @@ export default function HalamanPrivasi() {
         <ul>
           <li>Menugaskan bidan kelurahan untuk kunjungan rumah dan memantau batas waktu 48 jam.</li>
           <li>Mengirim pemberitahuan tugas, pengingat, dan peringatan tanda bahaya kepada tenaga kesehatan melalui WhatsApp.</li>
-          <li>Mengirim jadwal kontrol, kontak bidan pendamping, dan edukasi tanda bahaya nifas kepada ibu melalui WhatsApp.</li>
+          <li>Mengirim jadwal kontrol, kontak Bidan Kelurahan, dan edukasi tanda bahaya nifas kepada ibu melalui WhatsApp.</li>
           <li>Menyusun laporan capaian kunjungan untuk Puskesmas dan Dinas Kesehatan Kota Surabaya.</li>
         </ul>
         <p>Data tidak dijual, tidak dipakai untuk iklan, dan tidak dipakai untuk tujuan di luar daftar di atas.</p>
@@ -55,7 +55,7 @@ export default function HalamanPrivasi() {
         <h2>3. Siapa yang dapat melihat data</h2>
         <ul>
           <li>Bidan rumah sakit: pasien yang dipulangkan dari rumah sakitnya.</li>
-          <li>Bidan kelurahan dan Kepala Puskesmas: pasien di wilayah kerjanya.</li>
+          <li>Bidan kelurahan, Kepala Puskesmas, dan Bidan Koordinator: pasien di wilayah kerjanya.</li>
           <li>Dinas Kesehatan Kota Surabaya: rekap seluruh kota untuk pengawasan program.</li>
         </ul>
         <p>Pembatasan ini diterapkan langsung di basis data, bukan hanya di tampilan aplikasi.</p>

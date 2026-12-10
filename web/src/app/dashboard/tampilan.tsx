@@ -261,7 +261,7 @@ function HariIni(d: Tampil) {
           {d.role === "SUPERADMIN_DINKES" ? (
             <> Buat atau aktifkan akun bidan untuk kelurahannya di <Link href="/admin" className="tautan font-semibold">Master & akun</Link>; ibu ini akan langsung ditugaskan.</>
           ) : (
-            " Minta admin Dinas Kesehatan menambahkan bidan untuk kelurahannya, dan atur kunjungan secara langsung sementara itu."
+            " Minta Superadmin Dinkes menambahkan bidan untuk kelurahannya, dan atur kunjungan secara langsung sementara itu."
           )}
         </p>
       )}

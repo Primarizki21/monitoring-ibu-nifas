@@ -125,7 +125,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
               <Siren className="size-10" aria-hidden="true" />
             </motion.span>
             <h2 className="mt-3 text-2xl font-extrabold">Tanda bahaya tercatat</h2>
-            <p className="mt-1 text-white/90">Peringatan darurat sedang dikirim lewat WhatsApp ke Kepala Puskesmas dan bidan pendamping, dan muncul di dashboard. Tangani ibu di tempat atau dampingi rujukan ke IGD terdekat.</p>
+            <p className="mt-1 text-white/90">Peringatan darurat sedang dikirim lewat WhatsApp ke Bidan Kelurahan, Kepala Puskesmas, dan Bidan Koordinator, dan muncul di dashboard. Tangani ibu di tempat atau dampingi rujukan ke IGD terdekat.</p>
             {lihat}
           </section>
         ) : (
@@ -162,7 +162,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         </AnimatePresence>
         <p className="text-sm leading-snug">
           <span className="block font-bold">{bahaya ? `${jumlahBahaya} tanda bahaya ditemukan` : "Belum ada tanda bahaya"}</span>
-          {bahaya ? "Saat disimpan, peringatan darurat dikirim ke Kepala Puskesmas dan bidan pendamping." : "Isi suhu dan centang bila ada keluhan."}
+          {bahaya ? "Saat disimpan, peringatan darurat dikirim ke Bidan Kelurahan, Kepala Puskesmas, dan Bidan Koordinator." : "Isi suhu dan centang bila ada keluhan."}
         </p>
       </motion.div>
 

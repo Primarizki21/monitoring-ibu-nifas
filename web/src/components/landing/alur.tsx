@@ -22,7 +22,7 @@ const LANGKAH = [
   },
   {
     judul: "Bidan berkunjung dan melapor dari rumah ibu",
-    isi: "Suhu, tanda bahaya, dan hasil kunjungan. Bila ada tanda bahaya, Kepala Puskesmas langsung mendapat peringatan.",
+    isi: "Suhu, tanda bahaya, dan hasil kunjungan. Bila ada tanda bahaya, Kepala Puskesmas dan Bidan Koordinator langsung mendapat peringatan.",
     Gambar: GambarLaporan,
   },
 ] as const;

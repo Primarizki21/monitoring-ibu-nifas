@@ -118,7 +118,7 @@ export default async function Beranda() {
             <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
               <h2 className="max-w-[18ch] text-3xl font-bold tracking-[-0.025em] text-balance text-tinta sm:text-5xl">Lima tanda bahaya yang dikenalkan ke setiap ibu</h2>
               <p className="max-w-[52ch] text-lg text-tinta-redup lg:justify-self-end">
-                Bila salah satu muncul, ibu menghubungi bidan atau datang ke IGD terdekat. Bila bidan menemukannya saat berkunjung, Kepala Puskesmas langsung mendapat peringatan.
+                Bila salah satu muncul, ibu menghubungi bidan atau datang ke IGD terdekat. Bila bidan menemukannya saat berkunjung, Kepala Puskesmas dan Bidan Koordinator langsung mendapat peringatan.
               </p>
             </div>
             <ul className="mt-14 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
