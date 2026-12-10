@@ -6,8 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 
 const NAMA = `Uji E2E ${Date.now().toString().slice(-6)} (UJI E2E)`;
 const NIK = `3578${Date.now().toString().slice(-12)}`;
-const NAMA_KEL = `Uji Kel ${Date.now().toString().slice(-6)} (UJI E2E)`;
-const NIK_KEL = `3579${Date.now().toString().slice(-12)}`;
+const NAMA_BIKOR = `Uji Bikor ${Date.now().toString().slice(-6)} (UJI E2E)`;
+const NIK_BIKOR = `3577${Date.now().toString().slice(-12)}`;
 
 async function masuk(page: Page, email: string) {
   await page.goto("/login");
@@ -20,10 +20,17 @@ async function masuk(page: Page, email: string) {
 }
 
 // Template WA yang sudah masuk antrean untuk pasien uji (diisi di latar belakang lewat after()).
-async function templateWa() {
+async function templateWa(nama = NAMA) {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
-  const { data } = await db.from("log_notifikasi_wa").select("template_id, tr_discharge!inner(nama_ibu)").eq("tr_discharge.nama_ibu", NAMA);
+  const { data } = await db.from("log_notifikasi_wa").select("template_id, tr_discharge!inner(nama_ibu)").eq("tr_discharge.nama_ibu", nama);
   return (data ?? []).map((r) => r.template_id).sort();
+}
+
+// ID discharge pasien uji berdasarkan nama, untuk membuka halaman detailnya langsung.
+async function idPasien(nama: string) {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data } = await db.from("tr_discharge").select("id").eq("nama_ibu", nama).single();
+  return data!.id as string;
 }
 
 // Waktu navigasi sampai konten utama tampil, untuk memantau kecepatan.
@@ -79,37 +86,14 @@ test("Bidan RS memulangkan pasien", async ({ page }) => {
   );
   console.log(`  simpan KRS: ${ms} ms`);
   await expect(page.getByText("Batas kunjungan rumah")).toBeVisible();
-  await expect.poll(templateWa).toEqual(["WA-ASSIGN-01", "WA-ASSIGN-01", "WA-EDU-PASIEN"]);
+  await expect.poll(() => templateWa()).toEqual(["WA-ASSIGN-01", "WA-ASSIGN-01", "WA-ASSIGN-01", "WA-EDU-PASIEN"]);
 });
 
-test("Bidan kelurahan mencatat pemulangan ibu di wilayahnya sendiri", async ({ page }) => {
+test("Bidan kelurahan tidak dapat memulangkan pasien", async ({ page }) => {
   await masuk(page, "bidan.gundih@uji.test");
-  await page.getByRole("navigation", { name: "Menu utama" }).getByRole("link", { name: "Pulangkan pasien" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Pulangkan pasien" })).toBeVisible();
-
-  // Langkah 1 tidak bisa dilewati tanpa memilih RS asal.
-  await page.getByLabel("NIK").fill(NIK_KEL);
-  await page.getByLabel("Nama lengkap ibu").fill(NAMA_KEL);
-  await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-2222");
-  await page.getByRole("button", { name: "Lanjut" }).click();
-  await expect(page.getByText("Pilih rumah sakit asal")).toBeVisible();
-  await page.getByLabel("Rumah sakit asal").selectOption({ index: 1 });
-  await page.getByRole("button", { name: "Lanjut" }).click();
-
-  // Kelurahan terkunci ke wilayah bidan.
-  await expect(page.getByText("Kel. Gundih", { exact: false })).toBeVisible();
-  await expect(page.getByLabel("Kecamatan")).toHaveCount(0);
-  await page.getByLabel("Alamat lengkap").fill("Jl. Uji Kelurahan No. 2");
-  await page.getByRole("button", { name: "Lanjut" }).click();
-  await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum spontan hari ke-1");
-  await page.getByLabel("Diagnosis perawatan").fill("Observasi nifas");
-  await page.getByLabel("Anjuran perawatan di rumah").fill("ASI eksklusif");
-  await page.getByRole("button", { name: "Lanjut" }).click();
-  await page.getByLabel("Tanggal kontrol ulang").fill(new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10));
-  await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
-
-  await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
-  await expect(page.getByText("Pasien masuk daftar dampingan Anda")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Menu utama" }).getByRole("link", { name: "Pulangkan pasien" })).toHaveCount(0);
+  await page.goto("/krs");
+  await expect(page).toHaveURL(/\/dashboard/);
 });
 
 test("Bidan kelurahan mengisi laporan bertanda bahaya dari tab data", async ({ page }) => {
@@ -133,8 +117,9 @@ test("Bidan kelurahan mengisi laporan bertanda bahaya dari tab data", async ({ p
   await page.getByText("Perdarahan banyak dari jalan lahir").click();
   await page.getByText("Ada masalah", { exact: true }).click();
   await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
+  await page.getByRole("button", { name: "Ya, kirim" }).click();
   await expect(page.getByText("Tanda bahaya tercatat")).toBeVisible();
-  await expect.poll(async () => (await templateWa()).filter((t) => t === "WA-EMERGENCY").length).toBe(2);
+  await expect.poll(async () => (await templateWa()).filter((t) => t === "WA-EMERGENCY").length).toBe(3);
 });
 
 test("Kepala Puskesmas melihat Red Alert, kartu indikator, dan menindaklanjuti", async ({ page }) => {
@@ -169,6 +154,106 @@ test("Kepala Puskesmas melihat Red Alert, kartu indikator, dan menindaklanjuti",
   await page.getByLabel("Tindakan yang dilakukan").fill("Dirujuk ke IGD RSUD Dr. Soetomo (uji E2E)");
   await page.getByRole("button", { name: "Tandai sudah ditangani" }).click();
   await expect(page.getByText("sudah ditangani")).toBeVisible();
+});
+
+test("Bidan Koordinator memulangkan pasien di wilayah puskesmasnya", async ({ page }) => {
+  await masuk(page, "bikor.gundih@uji.test");
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.getByRole("navigation", { name: "Menu utama" }).getByRole("link", { name: "Pulangkan pasien" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Pulangkan pasien" })).toBeVisible();
+
+  // Langkah 1 tidak bisa dilewati tanpa memilih RS asal.
+  await page.getByLabel("NIK").fill(NIK_BIKOR);
+  await page.getByLabel("Nama lengkap ibu").fill(NAMA_BIKOR);
+  await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-3333");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await expect(page.getByText("Pilih rumah sakit asal")).toBeVisible();
+  await page.getByLabel("Rumah sakit asal").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Lanjut" }).click();
+
+  await page.getByLabel("Kelurahan").selectOption({ label: "Gundih" });
+  await page.getByLabel("Alamat lengkap").fill("Jl. Uji Bikor No. 3");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum spontan hari ke-1");
+  await page.getByLabel("Diagnosis perawatan").fill("Observasi nifas");
+  await page.getByLabel("Anjuran perawatan di rumah").fill("ASI eksklusif");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await page.getByLabel("Tanggal kontrol ulang").fill(new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
+  await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
+});
+
+test("Bidan kelurahan mencatat tanda bahaya lalu Bidan Koordinator menindaklanjuti Red Alert", async ({ page }) => {
+  await masuk(page, "bidan.gundih@uji.test");
+  await page.getByRole("link", { name: "Data ibu nifas", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Semua data ibu nifas" })).toBeVisible();
+  const baris = page.getByRole("row", { name: new RegExp(NAMA_BIKOR.replace(/[()]/g, "\\$&")) });
+  await expect(baris).toBeVisible();
+  await baris.getByRole("link", { name: "Isi laporan" }).click();
+
+  await expect(page.getByRole("heading", { name: NAMA_BIKOR })).toBeVisible();
+  await page.getByLabel("Suhu tubuh (°C)").fill("38.7");
+  await page.getByText("Perdarahan banyak dari jalan lahir").click();
+  await page.getByText("Ada masalah", { exact: true }).click();
+  await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
+  await page.getByRole("button", { name: "Ya, kirim" }).click();
+  await expect(page.getByText("Tanda bahaya tercatat")).toBeVisible();
+  await expect.poll(async () => (await templateWa(NAMA_BIKOR)).filter((t) => t === "WA-EMERGENCY").length).toBe(3);
+
+  await masuk(page, "bikor.gundih@uji.test");
+  await page.goto(`/dashboard/pasien/${await idPasien(NAMA_BIKOR)}`);
+  await page.getByLabel("Tindakan yang dilakukan").fill("Dirujuk ke IGD (UJI E2E)");
+  await page.getByRole("button", { name: "Tandai sudah ditangani" }).click();
+  await expect(page.getByText("sudah ditangani")).toBeVisible();
+});
+
+test("Bidan Koordinator mengedit data ibu lalu menghapusnya dari daftar tampil", async ({ page }) => {
+  await masuk(page, "bikor.gundih@uji.test");
+  await page.goto(`/dashboard/pasien/${await idPasien(NAMA_BIKOR)}`);
+
+  await page.getByLabel("Alamat lengkap").fill("Jl. Uji Bikor No. 5");
+  await page.getByLabel("Alasan perubahan").fill("Uji E2E koreksi alamat");
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page.getByText("Data ibu tersimpan.")).toBeVisible();
+  await expect(page.getByText(/Jl\. Uji Bikor No\. 5/)).toBeAttached();
+
+  await page.getByText("Hapus data ibu", { exact: true }).click();
+  await page.getByLabel("Alasan penghapusan").fill("Uji E2E data ganda");
+  await page.getByRole("button", { name: "Hapus dari daftar tampil" }).click();
+  await expect(page.getByText("Data ibu dihapus dari daftar tampil.")).toBeVisible();
+
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Data ibu nifas", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Semua data ibu nifas" })).toBeVisible();
+  await expect(page.getByRole("row", { name: new RegExp(NAMA_BIKOR.replace(/[()]/g, "\\$&")) })).toHaveCount(0);
+});
+
+test("Hapus permanen hanya untuk Superadmin", async ({ page }) => {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const id = await idPasien(NAMA_BIKOR);
+
+  await masuk(page, "kapus.gundih@uji.test");
+  await page.goto(`/dashboard/pasien/${id}`);
+  await expect(page.getByRole("button", { name: "Hapus permanen" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pulihkan data" })).toHaveCount(0);
+
+  await masuk(page, "dinkes@uji.test");
+  await page.goto(`/dashboard/pasien/${id}`);
+  await expect(page.getByText(/sudah dihapus dari daftar tampil/)).toBeVisible();
+  await page.getByText("Hapus data ibu", { exact: true }).click();
+  await page.getByLabel("Konfirmasi").fill("HAPUS");
+  await page.getByLabel("Alasan hapus permanen").fill("Uji E2E hapus permanen");
+  await page.getByRole("button", { name: "Hapus permanen" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await expect
+    .poll(async () => {
+      const { data } = await db.from("tr_discharge").select("id").eq("id", id);
+      return (data ?? []).length;
+    })
+    .toBe(0);
+  const { data: audit } = await db.from("log_audit_admin").select("target_id").eq("target_id", id).eq("aksi", "hapus_permanen_pasien");
+  expect((audit ?? []).length).toBeGreaterThanOrEqual(1);
 });
 
 test("Dinkes: filter dan tab bekerja tanpa muat ulang halaman", async ({ page }) => {
@@ -244,8 +329,9 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   // Tanpa login: halaman & API menolak.
   await page.goto(`/visit/${token}`);
   await expect(page.getByText("Tautan ini sudah tidak berlaku")).toBeVisible();
+  const besokWib = new Date(Date.now() + 86400e3).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const r = await request.post("/api/v1/visit/submit", {
-    data: { token_kunjungan: token, suhu_tubuh: 36.6, perdarahan_abnormal: false, nyeri_perut_hebat: false, luka_berbau_infeksi: false, pusing_muntah_lemas: false, status_hasil: "BAIK", konfirmasi_jadwal_kontrol: new Date().toISOString().slice(0, 10) },
+    data: { token_kunjungan: token, suhu_tubuh: 36.6, perdarahan_abnormal: false, nyeri_perut_hebat: false, luka_berbau_infeksi: false, pusing_muntah_lemas: false, status_hasil: "BAIK", konfirmasi_jadwal_kontrol: besokWib },
   });
   expect(r.status()).toBe(410);
 
@@ -258,6 +344,7 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   await page.getByLabel("Suhu tubuh (°C)").fill("36.6");
   await page.getByText("Baik", { exact: true }).click();
   await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
+  await page.getByRole("button", { name: "Ya, kirim" }).click();
   await expect(page.getByText("Laporan terkirim")).toBeVisible();
 
   const { data: hasil } = await admin.from("tr_discharge").select("status_kunjungan").eq("token_kunjungan", token).single();
