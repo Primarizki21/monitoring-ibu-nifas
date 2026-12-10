@@ -77,14 +77,26 @@ export async function POST(req: NextRequest) {
       .catch((e) => console.error("antrean/worker WA", e)),
   );
 
+  // Pesan harus sesuai kenyataan: siapa yang benar-benar akan menerima tugas.
+  const { count: jumlahKapus } = discharge.bidan_kelurahan_id
+    ? { count: null }
+    : await createAdminClient()
+        .from("users")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "KEPALA_PUSKESMAS")
+        .eq("puskesmas_id", discharge.puskesmas_id)
+        .eq("is_active", true);
+
   return NextResponse.json(
     {
       success: true,
       message: discharge.bidan_kelurahan_id === profil.id
         ? "Data pemulangan ibu nifas berhasil disimpan. Pasien masuk daftar dampingan Anda."
         : discharge.bidan_kelurahan_id
-        ? "Data pemulangan ibu nifas berhasil disimpan. Tugas kunjungan telah diteruskan ke Bidan Kelurahan."
-        : "Data pemulangan tersimpan, tetapi belum ada Bidan Kelurahan aktif di kelurahan ini. Kepala Puskesmas telah diberi tahu.",
+        ? "Data pemulangan ibu nifas berhasil disimpan. Tugas kunjungan sedang dikirim ke Bidan Kelurahan lewat WhatsApp."
+        : jumlahKapus
+        ? "Data pemulangan tersimpan, tetapi belum ada Bidan Kelurahan aktif di kelurahan ini. Kepala Puskesmas sedang diberi tahu lewat WhatsApp."
+        : "Data pemulangan tersimpan, tetapi kelurahan ini belum punya Bidan Kelurahan maupun Kepala Puskesmas aktif. Segera hubungi admin Dinas Kesehatan agar ibu ini ditugaskan.",
       data: {
         discharge_id: discharge.id,
         deadline_sla: discharge.deadline_sla,
@@ -110,7 +122,7 @@ async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof disch
   const admin = createAdminClient();
   // Dua query terpisah, bukan filter string `.or()` yang menggabungkan nilai dari database.
   const [{ data: puskesmas }, { data: rs }, { data: bidan }, { data: kapus }] = await Promise.all([
-    admin.from("m_puskesmas").select("nama_puskesmas").eq("id", d.puskesmas_id).single(),
+    admin.from("m_puskesmas").select("nama_puskesmas, no_telp_operasional").eq("id", d.puskesmas_id).single(),
     admin.from("m_rumah_sakit").select("nama_rs").eq("id", rsId).single(),
     d.bidan_kelurahan_id
       ? admin
@@ -156,7 +168,8 @@ async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof disch
     faskes_tujuan: faskesTujuan ?? "-",
     jadwal_kunjungan_ulang: input.jadwal_kunjungan_ulang,
     nama_bidan: bidan?.nama_lengkap ?? `di ${puskesmas?.nama_puskesmas ?? "Puskesmas"}`,
-    no_whatsapp_bidan: bidan?.no_whatsapp ?? kapus?.[0]?.no_whatsapp ?? "-",
+    // Tanpa bidan: nomor operasional Puskesmas, bukan nomor pribadi Kepala Puskesmas.
+    no_whatsapp_bidan: bidan?.no_whatsapp ?? puskesmas?.no_telp_operasional ?? "-",
   });
   const antrean = [
     ...penerimaTugas.map((p) => ({

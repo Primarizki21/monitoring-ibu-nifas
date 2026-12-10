@@ -44,7 +44,7 @@ export default async function LoginPage({
           {gagal && (
             <p role="alert" className="flex items-start gap-2 rounded-xl bg-bahaya-50 px-3 py-2.5 text-sm font-medium text-bahaya">
               <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              Email atau kata sandi tidak cocok. Periksa lagi, atau hubungi admin Dinkes untuk mengatur ulang.
+              Email atau kata sandi tidak cocok. Periksa lagi, atau pakai tautan Lupa kata sandi di bawah.
             </p>
           )}
           <input type="hidden" name="next" value={next ?? ""} />
@@ -57,6 +57,9 @@ export default async function LoginPage({
             <input name="password" type="password" required autoComplete="current-password" className="input mt-1.5" />
           </label>
           <TombolMasuk />
+          <p className="text-center text-sm">
+            <Link href="/lupa-sandi" className="tautan">Lupa kata sandi?</Link>
+          </p>
           <p className="text-center text-xs text-tinta-redup">Bidan kelurahan bisa mengisi laporan kunjungan langsung dari tautan WhatsApp, tanpa masuk.</p>
         </form>
       </section>

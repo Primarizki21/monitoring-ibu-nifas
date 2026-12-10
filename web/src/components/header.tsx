@@ -31,7 +31,7 @@ function inisial(nama: string) {
 
 const BOLEH_KRS: Profil["role"][] = ["BIDAN_RS", "BIDAN_KELURAHAN"];
 
-export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dashboard" | "admin" }) {
+export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dashboard" | "admin" | "akun" }) {
   const menu = [
     ...(BOLEH_KRS.includes(profil.role) ? [{ href: "/krs", label: "Pulangkan pasien", ikon: ClipboardPlus, kunci: "krs" }] : []),
     { href: "/dashboard", label: "Dashboard", ikon: LayoutDashboard, kunci: "dashboard" },
@@ -59,13 +59,15 @@ export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dash
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            <span className="hidden text-right leading-tight md:block">
-              <span className="block text-sm font-semibold text-tinta">{profil.nama_lengkap}</span>
-              <span className="block text-xs text-tinta-redup">{NAMA_PERAN[profil.role]}</span>
-            </span>
-            <span className="grid size-9 place-items-center rounded-full bg-selat-50 text-xs font-bold text-selat-tua" aria-hidden="true">
-              {inisial(profil.nama_lengkap)}
-            </span>
+            <Link href="/akun" aria-label="Akun saya" aria-current={aktif === "akun" ? "page" : undefined} className="flex items-center gap-3 rounded-xl px-1 py-1 hover:bg-kapas">
+              <span className="hidden text-right leading-tight md:block">
+                <span className="block text-sm font-semibold text-tinta">{profil.nama_lengkap}</span>
+                <span className="block text-xs text-tinta-redup">{NAMA_PERAN[profil.role]}</span>
+              </span>
+              <span className="grid size-9 place-items-center rounded-full bg-selat-50 text-xs font-bold text-selat-tua" aria-hidden="true">
+                {inisial(profil.nama_lengkap)}
+              </span>
+            </Link>
             <form action={keluar}>
               <button className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-tinta-redup transition-colors hover:bg-kapas hover:text-tinta" aria-label="Keluar">
                 <LogOut className="size-4.5" aria-hidden="true" />

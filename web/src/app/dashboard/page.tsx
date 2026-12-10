@@ -1,6 +1,6 @@
 import { Header } from "@/components/header";
 import { wajibLogin, type Profil } from "@/lib/auth";
-import { ambilAlertAktif, ambilAnalitik, ambilDaftarPasien, filterBawaan, type Filter } from "@/lib/data/dashboard";
+import { ambilAlertAktif, ambilAnalitik, ambilAntreanKunjungan, ambilDaftarPasien, filterBawaan, type Filter } from "@/lib/data/dashboard";
 import { ambilMasterFaskes, type MasterFaskes } from "@/lib/data/master";
 import { createClient } from "@/lib/supabase/server";
 import { TANGGAL, UUID } from "@/lib/validasi";
@@ -26,10 +26,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const profil = await wajibLogin();
   const db = await createClient();
-  const [{ metrics, chart_series }, daftar, alerts, master] = await Promise.all([
+  const token = profil.role === "BIDAN_KELURAHAN"; // token hanya untuk Bidan Kelurahan
+  const [{ metrics, chart_series }, daftar, antrean, alerts, master] = await Promise.all([
     ambilAnalitik(db, filter),
-    // 100 baris terbaru: cukup untuk data pilot. Token hanya untuk Bidan Kelurahan.
-    ambilDaftarPasien(db, filter, { halaman: 1, perHalaman: 100, sertakanToken: profil.role === "BIDAN_KELURAHAN" }),
+    // shortcut: 500 baris terbaru per periode, disaring di browser; pindah ke paginasi server bila periode > 500 pasien.
+    ambilDaftarPasien(db, filter, { halaman: 1, perHalaman: 500, sertakanToken: token }),
+    ambilAntreanKunjungan(db, filter, token),
     ambilAlertAktif(db),
     ambilMasterFaskes(),
   ]);
@@ -54,6 +56,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         metrics={metrics}
         chart_series={chart_series}
         pasien={daftar.rows}
+        totalPasien={daftar.total}
+        antrean={antrean}
         alerts={alerts}
         puskesmas={bisaPilihPuskesmas ? master.puskesmas.map((p) => ({ id: p.id, nama: p.nama_puskesmas })) : null}
         kelurahan={kelurahan?.map((k) => ({ id: k.id, nama: k.nama_kelurahan, puskesmas_id: k.puskesmas_id })) ?? null}

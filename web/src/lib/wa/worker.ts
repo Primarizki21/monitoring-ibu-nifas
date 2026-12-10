@@ -9,6 +9,10 @@ import { dekripsiBanyak } from "@/lib/kripto";
 const MAKS_PERCOBAAN = 4;
 const BACKOFF_DASAR_DETIK = 30; // 30 dtk, 1 mnt, 2 mnt
 
+// Hanya kode Meta yang berarti nomor penerima tidak bisa menerima WhatsApp (131026: Message Undeliverable).
+// Kegagalan lain (konfigurasi, template, token, nomor uji 131030) bukan kesalahan nomor ibu.
+export const KODE_NOMOR_TIDAK_VALID = new Set(["131026"]);
+
 type Db = SupabaseClient;
 
 type BarisAntrean = {
@@ -73,7 +77,7 @@ export async function prosesAntreanWa(batas = 20, db: Db = createAdminClient()):
 
     ringkasan.gagal++;
     await gagal(db, baris.id, hasil.kode);
-    if (baris.peran_penerima === "IBU_NIFAS" && baris.discharge_id) {
+    if (baris.peran_penerima === "IBU_NIFAS" && baris.discharge_id && KODE_NOMOR_TIDAK_VALID.has(hasil.kode)) {
       await kabariBidanNomorGagal(db, baris.discharge_id);
     }
   }
@@ -89,7 +93,7 @@ async function gagal(db: Db, id: string, kode: string) {
 }
 
 // PRD 7.3: WA ke pasien gagal -> beri tahu Bidan Kelurahan (atau Kepala Puskesmas bila belum ada bidan).
-async function kabariBidanNomorGagal(db: Db, dischargeId: string) {
+export async function kabariBidanNomorGagal(db: Db, dischargeId: string) {
   const { data: d } = await db
     .from("tr_discharge")
     .select("nama_ibu, puskesmas_id, bidan:users!tr_discharge_bidan_kelurahan_id_fkey(no_whatsapp)")

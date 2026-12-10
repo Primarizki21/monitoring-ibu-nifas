@@ -166,7 +166,7 @@ async function dekripsiWaPasien(db: SupabaseClient, rows: BarisPasien[]) {
 }
 
 export async function ambilDaftarPasien(db: SupabaseClient, f: Filter, opsi: OpsiDaftarPasien): Promise<HasilDaftarPasien> {
-  const perHalaman = Math.max(1, Math.min(opsi.perHalaman, 100));
+  const perHalaman = Math.max(1, Math.min(opsi.perHalaman, 500));
   const halaman = Math.max(1, opsi.halaman);
   const awal = (halaman - 1) * perHalaman;
   const { data, error, count } = await queryPasien(db, f, opsi.kategori, opsi.sertakanToken)
@@ -177,6 +177,22 @@ export async function ambilDaftarPasien(db: SupabaseClient, f: Filter, opsi: Ops
   const rows = data ?? [];
   await dekripsiWaPasien(db, rows);
   return { rows, total: count ?? 0 };
+}
+
+// Antrean kunjungan tidak dibatasi filter tanggal: pasien yang belum dikunjungi tetap tampil
+// meski pulang sebelum rentang dashboard (paling mendesak/terlambat di atas).
+export async function ambilAntreanKunjungan(db: SupabaseClient, f: Filter, sertakanToken = false): Promise<BarisPasien[]> {
+  let q = db
+    .from("tr_discharge")
+    .select(sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN)
+    .in("status_kunjungan", ["PENDING", "NOT_VISITED"]);
+  if (f.puskesmas_id) q = q.eq("puskesmas_id", f.puskesmas_id);
+  if (f.kelurahan_id) q = q.eq("kelurahan_id", f.kelurahan_id);
+  const { data, error } = await q.order("deadline_sla", { ascending: true }).limit(500).returns<BarisPasien[]>();
+  if (error) throw error;
+  const rows = data ?? [];
+  await dekripsiWaPasien(db, rows);
+  return rows;
 }
 
 // Ekspor butuh seluruh baris, bukan satu halaman. PostgREST membatasi jumlah baris
