@@ -21,7 +21,7 @@ export default function HalamanPrivasi() {
 
         <p>
           Sistem Monitoring Ibu Nifas Surabaya adalah layanan program pengabdian masyarakat yang membantu rumah sakit, Puskesmas,
-          dan bidan kelurahan di Kota Surabaya memastikan setiap ibu nifas mendapat kunjungan rumah maksimal 2x24 jam setelah
+          dan bidan kelurahan di Kota Surabaya memastikan setiap ibu nifas mendapat kunjungan rumah maksimal 48 jam setelah
           pulang dari rumah sakit. Halaman ini menjelaskan data yang kami proses dan bagaimana data tersebut dilindungi, sesuai
           Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.
         </p>
@@ -45,7 +45,7 @@ export default function HalamanPrivasi() {
 
         <h2>2. Tujuan penggunaan</h2>
         <ul>
-          <li>Menugaskan bidan kelurahan untuk kunjungan rumah dan memantau batas waktu 2x24 jam.</li>
+          <li>Menugaskan bidan kelurahan untuk kunjungan rumah dan memantau batas waktu 48 jam.</li>
           <li>Mengirim pemberitahuan tugas, pengingat, dan peringatan tanda bahaya kepada tenaga kesehatan melalui WhatsApp.</li>
           <li>Mengirim jadwal kontrol, kontak bidan pendamping, dan edukasi tanda bahaya nifas kepada ibu melalui WhatsApp.</li>
           <li>Menyusun laporan capaian kunjungan untuk Puskesmas dan Dinas Kesehatan Kota Surabaya.</li>

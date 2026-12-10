@@ -166,7 +166,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
         <div className="mx-auto w-fit">
           <SlaRing waktuKrs={hasil.data.waktu_krs ?? new Date().toISOString()} deadline={hasil.data.deadline_sla} statusKunjungan="PENDING" />
         </div>
-        <h2 className="text-2xl font-extrabold text-tinta">Pasien sudah dipulangkan</h2>
+        <h2 className="text-2xl font-extrabold text-tinta">{pilihRs ? "Pasien sudah tercatat" : "Pasien sudah dipulangkan"}</h2>
         <p className="mx-auto max-w-[48ch] text-tinta-redup">{hasil.message}</p>
         <p className="mx-auto max-w-sm rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
           Batas kunjungan rumah
@@ -176,7 +176,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
         </p>
         <div className="flex flex-col justify-center gap-2 sm:flex-row">
           <Link href={`/dashboard/pasien/${hasil.data.discharge_id}`} className="btn-primary">
-            Lihat data pasien ini
+            Lihat data ibu ini
           </Link>
           <button
             className="btn-secondary"
@@ -186,7 +186,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
               setHasil(null);
             }}
           >
-            Catat pasien berikutnya
+            Catat ibu berikutnya
           </button>
         </div>
         <Link href="/dashboard" className="tautan inline-flex min-h-11 items-center gap-1.5 text-sm">
@@ -405,7 +405,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
               </button>
             )}
             <p className="hidden flex-1 text-sm text-tinta-redup sm:block">
-              {terakhir ? "Bidan kelurahan dan Kepala Puskesmas langsung menerima tugas lewat WhatsApp." : ""}
+              {terakhir ? "Bidan kelurahan, Kepala Puskesmas, dan Bidan Koordinator langsung menerima tugas lewat WhatsApp." : ""}
             </p>
             {terakhir ? (
               <button type="submit" disabled={isSubmitting} className="btn-primary ml-auto">
