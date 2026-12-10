@@ -22,8 +22,8 @@ type Hasil = { message: string; data: { discharge_id: string; deadline_sla: stri
 // Draf hanya di sessionStorage (hilang saat tab ditutup) agar data pasien tidak tertinggal di perangkat bersama.
 const KUNCI_DRAF = "sinifa:draf-krs";
 
-// Bidan kelurahan wajib memilih RS asal; Bidan RS memakai RS-nya sendiri (diisi server).
-const skemaBidanKel = dischargeSchema.extend({ rs_asal_id: z.uuid("Pilih rumah sakit asal") });
+// Bidan Koordinator wajib memilih RS asal; Bidan RS memakai RS-nya sendiri (diisi server).
+const skemaPilihRs = dischargeSchema.extend({ rs_asal_id: z.uuid("Pilih rumah sakit asal") });
 
 const LANGKAH: { judul: string; ikon: LucideIcon; field: (keyof Input)[] }[] = [
   { judul: "Identitas ibu", ikon: UserRound, field: ["rs_asal_id", "nik", "nama_ibu", "no_whatsapp_ibu"] },
@@ -36,9 +36,9 @@ function hariIni() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 }
 
-export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rumahSakit: Rs[] | null }) {
-  const bidanKel = rumahSakit !== null;
-  const kelTetap = bidanKel ? kelurahan[0] : undefined;
+export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kelurahan: Kelurahan[]; rumahSakit: Rs[] | null; kelurahanTetap?: boolean }) {
+  const pilihRs = rumahSakit !== null;
+  const kelTetap = kelurahanTetap ? kelurahan[0] : undefined;
   const [langkah, setLangkah] = useState(0);
   const [arah, setArah] = useState(1);
   const [readmission, setReadmission] = useState<{ data: Output; waktu: string } | null>(null);
@@ -66,7 +66,7 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
     watch,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<Input, unknown, Output>({
-    resolver: zodResolver(bidanKel ? skemaBidanKel : dischargeSchema),
+    resolver: zodResolver(pilihRs ? skemaPilihRs : dischargeSchema),
     defaultValues: { faskes_kunjungan_ulang: "PUSKESMAS", is_readmission: false, kelurahan_id: kelTetap?.id ?? "" },
     shouldFocusError: true,
   });
@@ -281,7 +281,7 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
 
               {langkah === 0 && (
                 <>
-                  {bidanKel && (
+                  {pilihRs && (
                     <Field label="Rumah sakit asal" error={errors.rs_asal_id?.message}>
                       <select {...register("rs_asal_id")} className="input" aria-invalid={!!errors.rs_asal_id}>
                         <option value="">
@@ -314,7 +314,7 @@ export function FormKrs({ kelurahan, rumahSakit }: { kelurahan: Kelurahan[]; rum
                       <p className="font-semibold">
                         Kel. {kelTetap.nama_kelurahan}, Kec. {kelTetap.kecamatan}
                       </p>
-                      <p className="text-tinta-redup">Bidan kelurahan hanya dapat mencatat ibu yang tinggal di wilayahnya sendiri.</p>
+                      <p className="text-tinta-redup">Hanya ibu yang tinggal di kelurahan ini yang dapat dicatat di sini.</p>
                     </div>
                   ) : (
                     <Field label="Kelurahan" hint="Dikelompokkan per kecamatan" error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>

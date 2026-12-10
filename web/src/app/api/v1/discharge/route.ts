@@ -6,7 +6,8 @@ import { env } from "@/lib/env";
 import { asalSah, galat } from "@/lib/http";
 import { dischargeSchema } from "@/lib/validasi";
 import type { Profil } from "@/lib/auth";
-import { waAssign01, waEduPasien } from "@/lib/wa/template";
+import { waEduPasien } from "@/lib/wa/template";
+import { antrekanPenugasan } from "@/lib/wa/penugasan";
 import { prosesAntreanWa } from "@/lib/wa/worker";
 
 // Bearer token (klien API, PRD 9.1) atau cookie sesi (form web).
@@ -42,14 +43,17 @@ export async function POST(req: NextRequest) {
       : createAdminClient().rpc("cek_krs_terakhir", { p_nik: input.nik }).maybeSingle<{ discharge_id: string; waktu_krs: string }>(),
   ]);
   if (!profil?.id) return galat(401, "unauthorized", "Sesi tidak valid. Silakan masuk kembali.");
-  if (profil.role !== "BIDAN_RS" && profil.role !== "BIDAN_KELURAHAN") {
-    return galat(403, "forbidden", "Hanya Bidan RS dan Bidan Kelurahan yang dapat menginput data pemulangan.");
+  if (profil.role !== "BIDAN_RS" && profil.role !== "BIDAN_KOORDINATOR") {
+    return galat(403, "forbidden", "Hanya Bidan RS dan Bidan Koordinator yang dapat menginput data pemulangan.");
   }
-  // Bidan RS: RS-nya sendiri. Bidan kelurahan: RS pilihan, untuk ibu di kelurahannya sendiri.
+  // Bidan RS: RS-nya sendiri. Bidan Koordinator: RS pilihan, untuk ibu di kelurahan wilayah puskesmasnya.
   const rsAsal = profil.role === "BIDAN_RS" ? profil.rumah_sakit_id : input.rs_asal_id;
   if (!rsAsal) return galat(422, "validation_error", "Data tidak valid.", { errors: { rs_asal_id: ["Pilih rumah sakit asal"] } });
-  if (profil.role === "BIDAN_KELURAHAN" && input.kelurahan_id !== profil.kelurahan_id) {
-    return galat(403, "forbidden", "Bidan kelurahan hanya dapat menginput ibu di kelurahannya sendiri.");
+  if (profil.role === "BIDAN_KOORDINATOR") {
+    const { data: kel } = await createAdminClient().from("m_kelurahan").select("puskesmas_id").eq("id", input.kelurahan_id).maybeSingle();
+    if (!profil.puskesmas_id || !kel || kel.puskesmas_id !== profil.puskesmas_id) {
+      return galat(403, "forbidden", "Bidan Koordinator hanya dapat menginput ibu di wilayah puskesmasnya.");
+    }
   }
 
   if (sebelumnya) {
@@ -71,31 +75,49 @@ export async function POST(req: NextRequest) {
   }
 
   // Antre & kirim WA setelah respons dikembalikan (target < 1 menit, PRD 1.4); cron menjadi cadangan.
-  after(() =>
-    antrekanNotifikasi(discharge, input, rsAsal)
-      .then(() => prosesAntreanWa())
-      .catch((e) => console.error("antrean/worker WA", e)),
-  );
+  after(async () => {
+    try {
+      await antrekanPenugasan(createAdminClient(), {
+        id: discharge.id,
+        token_kunjungan: discharge.token_kunjungan,
+        deadline_sla: discharge.deadline_sla,
+        puskesmas_id: discharge.puskesmas_id,
+        bidan_kelurahan_id: discharge.bidan_kelurahan_id,
+        rs_asal_id: rsAsal,
+        nama_ibu: input.nama_ibu,
+        nik: input.nik,
+        alamat_lengkap: input.alamat_lengkap,
+        no_whatsapp_ibu: input.no_whatsapp_ibu,
+        diagnosis_sebelum_pulang: input.diagnosis_sebelum_pulang,
+        diagnosis_perawatan: input.diagnosis_perawatan,
+        rekomendasi_perawatan_rumah: input.rekomendasi_perawatan_rumah,
+        jadwal_kunjungan_ulang: input.jadwal_kunjungan_ulang,
+        faskes_kunjungan_ulang: input.faskes_kunjungan_ulang,
+      });
+      await antrekanEdukasi(discharge, input, rsAsal);
+      await prosesAntreanWa();
+    } catch (e) {
+      console.error("antrean/worker WA", e);
+    }
+  });
 
   // Pesan harus sesuai kenyataan: siapa yang benar-benar akan menerima tugas.
-  const { count: jumlahKapus } = discharge.bidan_kelurahan_id
+  const { count: jumlahKapusBikor } = discharge.bidan_kelurahan_id
     ? { count: null }
     : await createAdminClient()
         .from("users")
         .select("id", { count: "exact", head: true })
-        .eq("role", "KEPALA_PUSKESMAS")
+        .in("role", ["KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"])
         .eq("puskesmas_id", discharge.puskesmas_id)
         .eq("is_active", true);
 
   return NextResponse.json(
     {
       success: true,
-      message: discharge.bidan_kelurahan_id === profil.id
-        ? "Data pemulangan ibu nifas berhasil disimpan. Pasien masuk daftar dampingan Anda."
-        : discharge.bidan_kelurahan_id
+      message: discharge.bidan_kelurahan_id
         ? "Data pemulangan ibu nifas berhasil disimpan. Tugas kunjungan sedang dikirim ke Bidan Kelurahan lewat WhatsApp."
-        : jumlahKapus
-        ? "Data pemulangan tersimpan, tetapi belum ada Bidan Kelurahan aktif di kelurahan ini. Kepala Puskesmas sedang diberi tahu lewat WhatsApp."
+        : jumlahKapusBikor
+        ? "Data pemulangan tersimpan, tetapi belum ada Bidan Kelurahan aktif di kelurahan ini. Kepala Puskesmas dan Bidan Koordinator sedang diberi tahu lewat WhatsApp."
         : "Data pemulangan tersimpan, tetapi kelurahan ini belum punya Bidan Kelurahan maupun Kepala Puskesmas aktif. Segera hubungi admin Dinas Kesehatan agar ibu ini ditugaskan.",
       data: {
         discharge_id: discharge.id,
@@ -117,11 +139,10 @@ type DischargeBaru = {
   bidan_kelurahan_id: string | null;
 };
 
-// Masukkan WA-ASSIGN-01 & WA-EDU-PASIEN ke antrean log_notifikasi_wa; pengiriman oleh worker WA.
-async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof dischargeSchema>, rsId: string) {
+// Masukkan WA-EDU-PASIEN ke antrean log_notifikasi_wa; penugasan WA-ASSIGN-01 oleh antrekanPenugasan.
+async function antrekanEdukasi(d: DischargeBaru, input: z.output<typeof dischargeSchema>, rsId: string) {
   const admin = createAdminClient();
-  // Dua query terpisah, bukan filter string `.or()` yang menggabungkan nilai dari database.
-  const [{ data: puskesmas }, { data: rs }, { data: bidan }, { data: kapus }] = await Promise.all([
+  const [{ data: puskesmas }, { data: rs }, { data: bidan }] = await Promise.all([
     admin.from("m_puskesmas").select("nama_puskesmas, no_telp_operasional").eq("id", d.puskesmas_id).single(),
     admin.from("m_rumah_sakit").select("nama_rs").eq("id", rsId).single(),
     d.bidan_kelurahan_id
@@ -132,37 +153,8 @@ async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof disch
           .eq("is_active", true)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    admin
-      .from("users")
-      .select("no_whatsapp")
-      .eq("role", "KEPALA_PUSKESMAS")
-      .eq("puskesmas_id", d.puskesmas_id)
-      .eq("is_active", true),
   ]);
   const faskesTujuan = input.faskes_kunjungan_ulang === "RS" ? rs?.nama_rs : puskesmas?.nama_puskesmas;
-
-  const pesanTugas = waAssign01({
-    nama_puskesmas: puskesmas?.nama_puskesmas ?? "-",
-    nama_rs: rs?.nama_rs ?? "-",
-    nama_ibu: input.nama_ibu,
-    nik: input.nik,
-    alamat_lengkap: input.alamat_lengkap,
-    no_whatsapp: input.no_whatsapp_ibu,
-    diagnosis_sebelum_pulang: input.diagnosis_sebelum_pulang,
-    diagnosis_perawatan: input.diagnosis_perawatan,
-    rekomendasi_perawatan: input.rekomendasi_perawatan_rumah,
-    deadline_sla: d.deadline_sla,
-    jadwal_kunjungan_ulang: input.jadwal_kunjungan_ulang,
-    faskes_tujuan: faskesTujuan ?? "-",
-    url_kunjungan_token: `${env().NEXT_PUBLIC_APP_URL}/visit/${d.token_kunjungan}`,
-  });
-
-  const penerimaTugas = [
-    ...(bidan ? [{ nomor: bidan.no_whatsapp, peran: "BIDAN_KELURAHAN" }] : []),
-    ...(kapus ?? []).map((k) => ({ nomor: k.no_whatsapp, peran: "KEPALA_PUSKESMAS" })),
-  ];
-
-  const sekarang = new Date().toISOString();
   const pesanEdu = waEduPasien({
     nama_ibu: input.nama_ibu,
     faskes_tujuan: faskesTujuan ?? "-",
@@ -171,29 +163,15 @@ async function antrekanNotifikasi(d: DischargeBaru, input: z.output<typeof disch
     // Tanpa bidan: nomor operasional Puskesmas, bukan nomor pribadi Kepala Puskesmas.
     no_whatsapp_bidan: bidan?.no_whatsapp ?? puskesmas?.no_telp_operasional ?? "-",
   });
-  const antrean = [
-    ...penerimaTugas.map((p) => ({
-      discharge_id: d.id,
-      nomor_tujuan: p.nomor,
-      peran_penerima: p.peran,
-      template_id: "WA-ASSIGN-01",
-      prioritas: "HIGH",
-      pesan_terkirim: pesanTugas.teks,
-      parameter_template: JSON.stringify(pesanTugas.parameter),
-      next_retry_at: sekarang,
-    })),
-    {
-      discharge_id: d.id,
-      nomor_tujuan: input.no_whatsapp_ibu,
-      peran_penerima: "IBU_NIFAS",
-      template_id: "WA-EDU-PASIEN",
-      prioritas: "NORMAL",
-      pesan_terkirim: pesanEdu.teks,
-      parameter_template: JSON.stringify(pesanEdu.parameter),
-      next_retry_at: sekarang,
-    },
-  ];
-
-  const { error } = await admin.from("log_notifikasi_wa").insert(antrean);
+  const { error } = await admin.from("log_notifikasi_wa").insert({
+    discharge_id: d.id,
+    nomor_tujuan: input.no_whatsapp_ibu,
+    peran_penerima: "IBU_NIFAS",
+    template_id: "WA-EDU-PASIEN",
+    prioritas: "NORMAL",
+    pesan_terkirim: pesanEdu.teks,
+    parameter_template: JSON.stringify(pesanEdu.parameter),
+    next_retry_at: new Date().toISOString(),
+  });
   if (error) throw error;
 }

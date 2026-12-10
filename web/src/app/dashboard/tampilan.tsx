@@ -237,7 +237,7 @@ function HariIni(d: Tampil) {
   const mendesak = antrean.filter((p) => new Date(p.deadline_sla).getTime() - sekarang < 12 * JAM).length;
   const jumlah = d.alerts.length + mendesak;
   const bidanKel = d.role === "BIDAN_KELURAHAN";
-  const bolehKrs = d.role === "BIDAN_RS" || bidanKel;
+  const bolehKrs = d.role === "BIDAN_RS" || d.role === "BIDAN_KOORDINATOR";
 
   return (
     <>
@@ -253,7 +253,7 @@ function HariIni(d: Tampil) {
         )}
       </p>
 
-      {d.role === "BIDAN_RS" && <KartuKrs bidanKel={false} />}
+      {bolehKrs && <KartuKrs bidanKel={false} />}
 
       {!bidanKel && antrean.some((p) => !p.bidan_kelurahan_id) && (
         <p role="alert" className="rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
@@ -327,7 +327,6 @@ function HariIni(d: Tampil) {
 
         <div className="space-y-6">
           <Cakupan m={d.metrics} href={tautan(d.params, { tab: "laporan" })} />
-          {bidanKel && bolehKrs && <KartuKrs bidanKel />}
         </div>
       </div>
     </>
