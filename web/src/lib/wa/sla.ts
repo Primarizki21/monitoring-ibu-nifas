@@ -41,6 +41,7 @@ export async function prosesSla() {
     .from("tr_discharge")
     .update({ reminder_24h_sent_at: iso })
     .eq("status_kunjungan", "PENDING")
+    .is("dihapus_pada", null)
     .is("reminder_24h_sent_at", null)
     .lte("waktu_krs", new Date(sekarang.getTime() - 24 * 3600_000).toISOString())
     .gt("deadline_sla", iso)
@@ -63,11 +64,12 @@ export async function prosesSla() {
     });
   }
 
-  // Eskalasi 48 jam ke Kepala Puskesmas.
+  // Eskalasi 48 jam ke Kepala Puskesmas & Bidan Koordinator.
   const { data: terlambat, error: e2 } = await db
     .from("tr_discharge")
     .update({ alert_48h_sent_at: iso })
     .in("status_kunjungan", ["PENDING", "NOT_VISITED"])
+    .is("dihapus_pada", null)
     .is("alert_48h_sent_at", null)
     .lte("deadline_sla", iso)
     .select(KOLOM)
@@ -75,20 +77,20 @@ export async function prosesSla() {
   if (e2) throw e2;
 
   if (terlambat?.length) {
-    const { data: kapus } = await db
+    const { data: penerimaPuskesmas } = await db
       .from("users")
-      .select("no_whatsapp, puskesmas_id")
-      .eq("role", "KEPALA_PUSKESMAS")
+      .select("no_whatsapp, puskesmas_id, role")
+      .in("role", ["KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"])
       .eq("is_active", true)
       .in("puskesmas_id", [...new Set(terlambat.map((d) => d.puskesmas_id))]);
 
     for (const d of terlambat) {
       const pesan = waAlert48h({ ...dataSla(d), nama_bidan: d.bidan?.nama_lengkap ?? "(belum ditugaskan)" });
-      for (const k of (kapus ?? []).filter((k) => k.puskesmas_id === d.puskesmas_id)) {
+      for (const k of (penerimaPuskesmas ?? []).filter((k) => k.puskesmas_id === d.puskesmas_id)) {
         antrean.push({
           discharge_id: d.id,
           nomor_tujuan: k.no_whatsapp,
-          peran_penerima: "KEPALA_PUSKESMAS",
+          peran_penerima: k.role,
           template_id: "WA-ALERT-48H",
           prioritas: "HIGH",
           pesan_terkirim: pesan.teks,
