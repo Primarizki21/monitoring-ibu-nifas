@@ -20,7 +20,7 @@ export const nomorWhatsapp = z
   .string()
   .trim()
   .transform((v) => v.replace(/[\s-]/g, "").replace(/^0/, "+62").replace(/^62/, "+62"))
-  .pipe(z.string().regex(/^\+62[0-9]{8,13}$/, "Nomor WhatsApp harus berformat +62"));
+  .pipe(z.string().regex(/^\+628[0-9]{7,11}$/, "Nomor WhatsApp harus nomor seluler Indonesia (08...)"));
 
 export const dischargeSchema = z.object({
   nik: z.string().regex(/^[0-9]{16}$/, "NIK harus 16 digit angka"),
