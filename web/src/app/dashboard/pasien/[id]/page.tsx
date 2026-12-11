@@ -194,7 +194,7 @@ export default async function DetailPasien({
     )
     .eq("id", id)
     .maybeSingle(),
-    db.from("m_kelurahan").select("id, nama_kelurahan, kecamatan, puskesmas_id").order("nama_kelurahan"),
+    db.from("m_kelurahan").select("id, nama_kelurahan, kecamatan, puskesmas_id").eq("aktif", true).order("nama_kelurahan"),
   ]);
   if (!d) notFound();
   after(() => catatAkses(d.id, profil.id, "LIHAT"));
