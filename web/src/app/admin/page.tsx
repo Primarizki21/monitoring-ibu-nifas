@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { Building2, History, Hospital, MapPin, ShieldCheck, UserPlus, UsersRound } from "lucide-react";
 import { Header } from "@/components/header";
 import { Bagian, Field } from "@/components/form";
+import { PilihCari } from "@/components/pilih-cari";
 import { catatAudit } from "@/lib/audit";
 import { wajibLogin, type Role } from "@/lib/auth";
 import { ambilMasterFaskes } from "@/lib/data/master";
@@ -12,7 +13,7 @@ import { bacaStatusCron } from "@/lib/cron-status";
 import { cekNomorPengirim } from "@/lib/wa/meta";
 import { adminAkunEditSchema, adminAkunSchema, adminKelurahanSchema, adminPuskesmasSchema, adminRsSchema, UUID } from "@/lib/validasi";
 
-export const metadata = { title: "Master faskes & akun — SIM-NIFAS" };
+export const metadata = { title: "Master faskes & akun — SI-NIFA" };
 
 const LABEL_ROLE: Record<Role, string> = {
   SUPERADMIN_DINKES: "Dinkes",
@@ -431,10 +432,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Bagian judul="Tambah Kelurahan" ikon={MapPin}>
             <form action={tambahKelurahan} className="space-y-3">
               <Field label="Puskesmas pembina">
-                <select name="puskesmas_id" required className="input" defaultValue="">
-                  <option value="" disabled>Pilih Puskesmas</option>
-                  {master.puskesmas.map((p) => <option key={p.id} value={p.id}>{p.nama_puskesmas}</option>)}
-                </select>
+                <PilihCari
+                  name="puskesmas_id"
+                  options={master.puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
+                  placeholder="Cari Puskesmas…"
+                />
               </Field>
               <Field label="Nama kelurahan">
                 <input name="nama_kelurahan" required className="input" />
@@ -471,22 +473,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Puskesmas" hint="Untuk Kepala Puskesmas / Bidan Koordinator">
-                  <select name="puskesmas_id" className="input" defaultValue="">
-                    <option value="">-</option>
-                    {master.puskesmas.map((p) => <option key={p.id} value={p.id}>{p.nama_puskesmas}</option>)}
-                  </select>
+                  <PilihCari
+                    name="puskesmas_id"
+                    options={master.puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
+                    allowEmpty
+                    kosongLabel="-"
+                    placeholder="-"
+                  />
                 </Field>
                 <Field label="RS" hint="Untuk Bidan RS">
-                  <select name="rumah_sakit_id" className="input" defaultValue="">
-                    <option value="">-</option>
-                    {master.rs.map((r) => <option key={r.id} value={r.id}>{r.nama_rs}</option>)}
-                  </select>
+                  <PilihCari
+                    name="rumah_sakit_id"
+                    options={master.rs.map((r) => ({ value: r.id, label: r.nama_rs }))}
+                    allowEmpty
+                    kosongLabel="-"
+                    placeholder="-"
+                  />
                 </Field>
                 <Field label="Kelurahan" hint="Untuk Bidan Kelurahan">
-                  <select name="kelurahan_id" className="input" defaultValue="">
-                    <option value="">-</option>
-                    {master.kelurahan.map((k) => <option key={k.id} value={k.id}>{k.nama_kelurahan}</option>)}
-                  </select>
+                  <PilihCari
+                    name="kelurahan_id"
+                    options={master.kelurahan.map((k) => ({ value: k.id, label: k.nama_kelurahan, hint: `Kec. ${k.kecamatan}` }))}
+                    allowEmpty
+                    kosongLabel="-"
+                    placeholder="-"
+                  />
                 </Field>
               </div>
               <button className="btn-primary w-full">Buat akun</button>
@@ -557,22 +568,37 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                             </select>
                           </label>
                           <label className="text-xs font-semibold">Puskesmas
-                            <select name="puskesmas_id" defaultValue={u.puskesmas_id ?? ""} className="input mt-1 px-2 py-1 text-xs">
-                              <option value="">-</option>
-                              {master.puskesmas.map((p) => <option key={p.id} value={p.id}>{p.nama_puskesmas}</option>)}
-                            </select>
+                            <PilihCari
+                              name="puskesmas_id"
+                              defaultValue={u.puskesmas_id ?? ""}
+                              options={master.puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
+                              allowEmpty
+                              kosongLabel="-"
+                              panelStatis
+                              className="input mt-1 w-full px-2 py-1 text-xs"
+                            />
                           </label>
                           <label className="text-xs font-semibold">RS
-                            <select name="rumah_sakit_id" defaultValue={u.rumah_sakit_id ?? ""} className="input mt-1 px-2 py-1 text-xs">
-                              <option value="">-</option>
-                              {master.rs.map((r) => <option key={r.id} value={r.id}>{r.nama_rs}</option>)}
-                            </select>
+                            <PilihCari
+                              name="rumah_sakit_id"
+                              defaultValue={u.rumah_sakit_id ?? ""}
+                              options={master.rs.map((r) => ({ value: r.id, label: r.nama_rs }))}
+                              allowEmpty
+                              kosongLabel="-"
+                              panelStatis
+                              className="input mt-1 w-full px-2 py-1 text-xs"
+                            />
                           </label>
                           <label className="text-xs font-semibold">Kelurahan
-                            <select name="kelurahan_id" defaultValue={u.kelurahan_id ?? ""} className="input mt-1 px-2 py-1 text-xs">
-                              <option value="">-</option>
-                              {master.kelurahan.map((k) => <option key={k.id} value={k.id}>{k.nama_kelurahan}</option>)}
-                            </select>
+                            <PilihCari
+                              name="kelurahan_id"
+                              defaultValue={u.kelurahan_id ?? ""}
+                              options={master.kelurahan.map((k) => ({ value: k.id, label: k.nama_kelurahan, hint: `Kec. ${k.kecamatan}` }))}
+                              allowEmpty
+                              kosongLabel="-"
+                              panelStatis
+                              className="input mt-1 w-full px-2 py-1 text-xs"
+                            />
                           </label>
                           <button className="btn-primary min-h-11 text-xs">Simpan akun</button>
                         </form>

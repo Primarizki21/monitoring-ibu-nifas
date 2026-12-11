@@ -46,9 +46,20 @@ export async function POST(req: NextRequest) {
   if (profil.role !== "BIDAN_RS" && profil.role !== "BIDAN_KOORDINATOR") {
     return galat(403, "forbidden", "Hanya Bidan RS dan Bidan Koordinator yang dapat menginput data pemulangan.");
   }
-  // Bidan RS: RS-nya sendiri. Bidan Koordinator: RS pilihan, untuk ibu di kelurahan wilayah puskesmasnya.
-  const rsAsal = profil.role === "BIDAN_RS" ? profil.rumah_sakit_id : input.rs_asal_id;
-  if (!rsAsal) return galat(422, "validation_error", "Data tidak valid.", { errors: { rs_asal_id: ["Pilih rumah sakit asal"] } });
+  // Bidan RS: RS-nya sendiri (tanpa isian lokasi). Bidan Koordinator: default Puskesmas-nya
+  // sendiri, atau RS mana saja di Surabaya untuk ibu di kelurahan wilayah puskesmasnya.
+  let rsAsal: string | null = null;
+  let puskesmasAsal: string | null = null;
+  if (profil.role === "BIDAN_RS") {
+    rsAsal = profil.rumah_sakit_id;
+    if (!rsAsal) return galat(422, "validation_error", "Data tidak valid.", { errors: { rs_asal_id: ["RS asal tidak terisi pada akun Anda"] } });
+  } else if (input.asal_faskes === "RS" || (input.rs_asal_id && input.asal_faskes !== "PUSKESMAS")) {
+    rsAsal = input.rs_asal_id ?? null;
+    if (!rsAsal) return galat(422, "validation_error", "Data tidak valid.", { errors: { rs_asal_id: ["Pilih rumah sakit asal"] } });
+  } else {
+    puskesmasAsal = profil.puskesmas_id ?? null;
+    if (!puskesmasAsal) return galat(422, "validation_error", "Data tidak valid.", { errors: { asal_faskes: ["Puskesmas asal tidak terisi pada akun Anda"] } });
+  }
   // Kelurahan wajib dikenal (menolak ID basi dari cache master); Bikor hanya untuk wilayah puskesmasnya.
   const { data: kel } = await createAdminClient().from("m_kelurahan").select("puskesmas_id").eq("id", input.kelurahan_id).maybeSingle();
   if (!kel) {
@@ -65,10 +76,16 @@ export async function POST(req: NextRequest) {
       data: { waktu_krs_sebelumnya: sebelumnya.waktu_krs },
     });
   }
+  const rsKontrol = input.faskes_kunjungan_ulang === "RS" ? (input.rs_kunjungan_ulang_id ?? rsAsal) : null;
+  if (input.faskes_kunjungan_ulang === "RS" && !rsKontrol) {
+    return galat(422, "validation_error", "Data tidak valid.", { errors: { rs_kunjungan_ulang_id: ["Pilih rumah sakit tujuan kontrol"] } });
+  }
+  const dataInput = { ...input };
+  delete dataInput.asal_faskes;
 
   const { data: discharge, error } = await supabase
     .from("tr_discharge")
-    .insert({ ...input, rs_asal_id: rsAsal, bidan_rs_id: profil.id })
+    .insert({ ...dataInput, rs_asal_id: rsAsal, puskesmas_asal_id: puskesmasAsal, rs_kunjungan_ulang_id: rsKontrol, bidan_rs_id: profil.id })
     .select("id, token_kunjungan, deadline_sla, waktu_krs, puskesmas_id, bidan_kelurahan_id")
     .single();
   if (error || !discharge) {
@@ -89,6 +106,8 @@ export async function POST(req: NextRequest) {
         puskesmas_id: discharge.puskesmas_id,
         bidan_kelurahan_id: discharge.bidan_kelurahan_id,
         rs_asal_id: rsAsal,
+        puskesmas_asal_id: puskesmasAsal,
+        rs_kunjungan_ulang_id: rsKontrol,
         nama_ibu: input.nama_ibu,
         nik: input.nik,
         alamat_lengkap: input.alamat_lengkap,
@@ -99,7 +118,7 @@ export async function POST(req: NextRequest) {
         jadwal_kunjungan_ulang: input.jadwal_kunjungan_ulang,
         faskes_kunjungan_ulang: input.faskes_kunjungan_ulang,
       });
-      await antrekanEdukasi(discharge, input, rsAsal);
+      await antrekanEdukasi(discharge, input, rsKontrol);
       await prosesAntreanWa();
     } catch (e) {
       console.error("antrean/worker WA", e);
@@ -145,11 +164,13 @@ type DischargeBaru = {
 };
 
 // Masukkan WA-EDU-PASIEN ke antrean log_notifikasi_wa; penugasan WA-ASSIGN-01 oleh antrekanPenugasan.
-async function antrekanEdukasi(d: DischargeBaru, input: z.output<typeof dischargeSchema>, rsId: string) {
+async function antrekanEdukasi(d: DischargeBaru, input: z.output<typeof dischargeSchema>, rsKontrolId: string | null) {
   const admin = createAdminClient();
   const [{ data: puskesmas }, { data: rs }, { data: bidan }] = await Promise.all([
     admin.from("m_puskesmas").select("nama_puskesmas, no_telp_operasional").eq("id", d.puskesmas_id).single(),
-    admin.from("m_rumah_sakit").select("nama_rs").eq("id", rsId).single(),
+    rsKontrolId
+      ? admin.from("m_rumah_sakit").select("nama_rs").eq("id", rsKontrolId).maybeSingle()
+      : Promise.resolve({ data: null }),
     d.bidan_kelurahan_id
       ? admin
           .from("users")

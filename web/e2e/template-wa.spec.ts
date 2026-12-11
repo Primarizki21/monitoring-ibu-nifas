@@ -9,14 +9,14 @@ test("template WhatsApp memenuhi aturan Meta", () => {
   const sla = {
     nama_ibu: "Siti Aminah",
     alamat_lengkap: panjang,
-    nama_rs: "RSUD Dr. Soetomo",
+    nama_faskes_asal: "RSUD Dr. Soetomo",
     deadline_sla: "2026-12-09T03:00:00Z",
     url_kunjungan_token: "https://nifas.example.id/visit/abc",
   };
   const pesan = [
     waAssign01({
       nama_puskesmas: "Puskesmas Gundih",
-      nama_rs: "RSUD Dr. Soetomo",
+      nama_faskes_asal: "RSUD Dr. Soetomo",
       nama_ibu: "Siti Aminah",
       nik: "3578012345670001",
       alamat_lengkap: panjang,

@@ -6,7 +6,8 @@ import { waAlert48h, waRemind24h } from "./template";
 // lalu status menjadi NOT_VISITED. Aman dipanggil berulang: tiap discharge ditandai sekali saja.
 
 const KOLOM = `id, nama_ibu, alamat_lengkap, deadline_sla, token_kunjungan, puskesmas_id,
-  rs:m_rumah_sakit(nama_rs),
+  rs:m_rumah_sakit!tr_discharge_rs_asal_id_fkey(nama_rs),
+  pusk_asal:m_puskesmas!tr_discharge_puskesmas_asal_id_fkey(nama_puskesmas),
   bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap, no_whatsapp)`;
 
 type Baris = {
@@ -17,6 +18,7 @@ type Baris = {
   token_kunjungan: string;
   puskesmas_id: string;
   rs: { nama_rs: string } | null;
+  pusk_asal: { nama_puskesmas: string } | null;
   bidan: { nama_lengkap: string; no_whatsapp: string } | null;
 };
 
@@ -24,7 +26,7 @@ function dataSla(d: Baris) {
   return {
     nama_ibu: d.nama_ibu,
     alamat_lengkap: d.alamat_lengkap,
-    nama_rs: d.rs?.nama_rs ?? "-",
+    nama_faskes_asal: d.rs?.nama_rs ?? d.pusk_asal?.nama_puskesmas ?? "-",
     deadline_sla: d.deadline_sla,
     url_kunjungan_token: `${env().NEXT_PUBLIC_APP_URL}/visit/${d.token_kunjungan}`,
   };

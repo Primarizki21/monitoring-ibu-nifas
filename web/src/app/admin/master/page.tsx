@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { ArrowLeft, Settings2, ShieldCheck } from "lucide-react";
 import { Header } from "@/components/header";
+import { PilihCari } from "@/components/pilih-cari";
 import { catatAudit } from "@/lib/audit";
 import { wajibLogin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { adminKelurahanSchema, adminPuskesmasSchema, adminRsSchema, UUID } from "@/lib/validasi";
 
-export const metadata = { title: "Kelola master faskes — SIM-NIFAS" };
+export const metadata = { title: "Kelola master faskes — SI-NIFA" };
 
 type Puskesmas = { id: string; nama_puskesmas: string; kecamatan: string; no_telp_operasional: string | null };
 type Rs = { id: string; nama_rs: string; tipe_rs: string | null; kecamatan: string | null; alamat_rs: string | null };
@@ -246,9 +247,13 @@ export default async function MasterPage({ searchParams }: { searchParams: Promi
                           <label className="text-xs font-semibold">Nama<input name="nama_kelurahan" defaultValue={k.nama_kelurahan} required className="input mt-1 px-2 py-1 text-xs" /></label>
                           <label className="text-xs font-semibold">Kecamatan<input name="kecamatan" defaultValue={k.kecamatan} required className="input mt-1 px-2 py-1 text-xs" /></label>
                           <label className="text-xs font-semibold">Puskesmas
-                            <select name="puskesmas_id" defaultValue={k.puskesmas_id} required className="input mt-1 px-2 py-1 text-xs">
-                              {puskesmas.map((p) => <option key={p.id} value={p.id}>{p.nama_puskesmas}</option>)}
-                            </select>
+                            <PilihCari
+                              name="puskesmas_id"
+                              defaultValue={k.puskesmas_id}
+                              options={puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
+                              panelStatis
+                              className="input mt-1 w-full px-2 py-1 text-xs"
+                            />
                           </label>
                           <button className="btn-primary min-h-11 text-xs">Simpan</button>
                         </form>

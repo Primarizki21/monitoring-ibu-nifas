@@ -33,7 +33,7 @@ Jadwal Kunjungan Ulang: {{11}} di {{12}}
 Segera lakukan kunjungan rumah dan laporkan hasilnya melalui tautan resmi berikut:
 {{13}}
 
-Pesan otomatis SIM-NIFAS Kota Surabaya.
+Pesan otomatis SI-NIFA Kota Surabaya.
 ```
 
 Contoh: Puskesmas Jemursari · RS Dr. Soetomo · Siti Aminah · 3578000000000001 ·
@@ -81,7 +81,7 @@ Batas waktu kunjungan: {{4}}
 Laporkan hasil kunjungan melalui tautan berikut:
 {{5}}
 
-Pesan otomatis SIM-NIFAS Kota Surabaya.
+Pesan otomatis SI-NIFA Kota Surabaya.
 ```
 
 Contoh: Siti Aminah · Jl. Raya Jemursari No. 1 · RS Dr. Soetomo · 4 Desember 2026 14.00 WIB ·
@@ -103,7 +103,7 @@ Mohon Kepala Puskesmas segera memastikan kunjungan rumah dilakukan.
 Tautan laporan kunjungan:
 {{6}}
 
-Pesan otomatis SIM-NIFAS Kota Surabaya.
+Pesan otomatis SI-NIFA Kota Surabaya.
 ```
 
 Contoh: Siti Aminah · Jl. Raya Jemursari No. 1 · RS Dr. Soetomo · Dewi Lestari ·
