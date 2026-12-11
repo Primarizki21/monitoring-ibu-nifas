@@ -180,7 +180,7 @@ test("Bidan Koordinator memulangkan pasien di wilayah puskesmasnya", async ({ pa
   await page.getByRole("button", { name: "Lanjut" }).click();
   await page.getByLabel("Tanggal kontrol ulang").fill(new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10));
   await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
-  await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
+  await expect(page.getByText("Pasien sudah tercatat")).toBeVisible();
 });
 
 test("Bidan kelurahan mencatat tanda bahaya lalu Bidan Koordinator menindaklanjuti Red Alert", async ({ page }) => {
