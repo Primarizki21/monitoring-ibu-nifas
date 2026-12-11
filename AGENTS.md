@@ -17,7 +17,7 @@ Sistem informasi monitoring *discharge planning* ibu nifas untuk kegiatan Pengab
 ## 2. Onboarding Pasien & Kontak
 
 ### A. Pendaftaran saat Discharge Planning
-- Pendaftaran dilakukan oleh **Bidan RS** melalui `/krs` saat pasien akan pulang, atau oleh **Bidan Koordinator** sebagai pencatatan susulan (memilih RS asal; kelurahan dalam puskesmasnya).
+- Pendaftaran dilakukan oleh **Bidan RS** melalui `/krs` saat pasien akan pulang (asal = RS-nya sendiri, tanpa isian lokasi), atau oleh **Bidan Koordinator** yang mencatat pemulangan dari Puskesmas-nya sendiri (default) atau dari RS mana saja di Surabaya (kelurahan dalam puskesmasnya).
 - Data yang dicatat: NIK 16 digit, nama ibu, nomor WhatsApp ibu, alamat dan kelurahan, diagnosis sebelum pulang, diagnosis perawatan, anjuran perawatan rumah, jadwal kontrol ulang, dan faskes kontrol.
 - Sistem mengunci Puskesmas pembina dan Bidan Kelurahan berdasarkan `kelurahan_id`.
 
@@ -51,7 +51,7 @@ PRD tidak memuat field kontak darurat suami/pendamping. Jangan menambahkannya ta
 | `BIDAN_RS` | RS asal | Input KRS; baca dashboard unit RS; baca Red Alert unit RS |
 | `BIDAN_KELURAHAN` | Kelurahan | Isi laporan kunjungan via token; dashboard kelurahan; tindak lanjut Red Alert |
 | `KEPALA_PUSKESMAS` | Puskesmas | Dashboard puskesmas; baca laporan; tindak lanjut Red Alert; eskalasi |
-| `BIDAN_KOORDINATOR` | Satu Puskesmas (dibuat Superadmin via `/admin`) | Input KRS pencatatan susulan (pilih RS asal; kelurahan dalam puskesmasnya); dashboard puskesmas; tindak lanjut Red Alert; edit administratif & soft delete pasien dalam wilayahnya. Tidak mengisi laporan kunjungan |
+|`BIDAN_KOORDINATOR`|Satu Puskesmas (dibuat Superadmin via `/admin`)|Input KRS: pulang dari Puskesmas sendiri (default) atau RS mana saja di Surabaya; kelurahan dalam puskesmasnya; dashboard puskesmas; tindak lanjut Red Alert; edit administratif & soft delete pasien dalam wilayahnya. Tidak mengisi laporan kunjungan|
 | `SUPERADMIN_DINKES` | Kota Surabaya | Dashboard global; tindak lanjut Red Alert; manajemen master faskes dan user |
 | Ibu nifas | Nomor WhatsApp | Penerima pesan edukasi dan pengingat; bukan pengguna web |
 

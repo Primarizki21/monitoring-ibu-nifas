@@ -110,9 +110,9 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 ```
 
 ### Tahap 1: Input Data Pemulangan Pasien (Bidan RS atau Bidan Koordinator)
-1. Bidan RS (untuk pasien dari unit RS-nya) atau Bidan Koordinator (pencatatan susulan: memilih RS asal dan kelurahan dalam puskesmasnya) mengakses antarmuka formulir pemulangan pasien (KRS).
+1. Bidan RS (untuk pasien dari unit RS-nya) atau Bidan Koordinator (default: ibu yang melahirkan dan pulang dari Puskesmas-nya sendiri; dapat diganti RS asal mana saja di Surabaya untuk ibu yang berdomisili di kelurahan wilayah puskesmasnya) mengakses antarmuka formulir pemulangan pasien (KRS).
 2. Memasukkan data identitas: NIK (16 digit), nama lengkap ibu, nomor WhatsApp aktif, alamat lengkap domisili.
-3. Memilih kelurahan lewat satu dropdown berkelompok per kecamatan (bukan dua dropdown berjenjang). Sistem otomatis mengaitkan data dengan Puskesmas pembina dan akun Bidan Kelurahan yang bertugas.
+3. Memilih kelurahan lewat satu kolom pencarian (ketik untuk menyaring). Sistem otomatis mengaitkan data dengan Puskesmas pembina dan akun Bidan Kelurahan yang bertugas.
 4. Memasukkan data klinis: Diagnosis sebelum dipulangkan, diagnosis perawatan, anjuran/rekomendasi perawatan di rumah (perawatan luka, obat, nutrisi), tanggal jadwal kontrol ulang, dan fasilitas kesehatan rujukan kontrol (RS / Puskesmas).
 5. Bidan menekan tombol **"Simpan & Pulangkan Pasien"**.
 6. Sistem menetapkan waktu resmi keluar rumah sakit ($T_0 = \text{Waktu KRS}$), menghitung batas waktu SLA ($T_{\text{deadline}} = T_0 + 48\text{ jam}$), dan menerbitkan token kunjungan 64 hex yang berlaku 7 hari.
@@ -165,7 +165,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 ## 4. KEBUTUHAN FUNGSIONAL & USER STORIES
 
 ### FR-01: Modul Pemulangan Pasien (Bidan RS atau Bidan Koordinator)
-* **User Story:** *Sebagai Bidan RS (unit RS-nya sendiri) atau Bidan Koordinator (kelurahan dalam puskesmasnya), saya ingin mencatat data pemulangan ibu nifas secara terstruktur beserta alamat presisi kelurahan, sehingga Bidan Kelurahan yang tepat dapat menerima notifikasi tanpa salah sasaran.*
+* **User Story:** *Sebagai Bidan RS (unit RS-nya sendiri) atau Bidan Koordinator (default dari Puskesmas-nya sendiri, atau RS mana saja di Surabaya; kelurahan dalam puskesmasnya), saya ingin mencatat data pemulangan ibu nifas secara terstruktur beserta alamat presisi kelurahan, sehingga Bidan Kelurahan yang tepat dapat menerima notifikasi tanpa salah sasaran.*
 * **Acceptance Criteria (Gherkin):**
   * `Given` Bidan RS atau Bidan Koordinator telah masuk ke sistem dan membuka formulir KRS.
   * `When` Pengguna menginput NIK, nama pasien, nomor WhatsApp, memilih kelurahan, mengisi data klinis, serta memilih jadwal kontrol.
