@@ -381,7 +381,7 @@ export default async function DetailPasien({
               {d.alamat_lengkap}, Kel. {d.kelurahan?.nama_kelurahan}, Kec. {d.kelurahan?.kecamatan}
             </Item>
             <Item label="Puskesmas pembina">{d.puskesmas?.nama_puskesmas}</Item>
-            <Item label="Bidan kelurahan">{d.bidan ? `${d.bidan.nama_lengkap}, ${d.bidan.no_whatsapp}` : "Belum ada bidan untuk kelurahan ini"}</Item>
+            <Item label="Bidan penanggung jawab">{d.bidan ? `${d.bidan.nama_lengkap}, ${d.bidan.no_whatsapp}` : "Belum ada bidan kelurahan aktif di puskesmas ini"}</Item>
           </Panel>
 
           <Panel

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dekripsiBanyak } from "@/lib/kripto";
 
 // Data dashboard (PRD 8 & 9.4). Selalu memakai klien pengguna, sehingga RLS membatasi
-// cakupan otomatis: Dinkes = kota, Kepala Puskesmas = puskesmas, Bidan Koordinator = puskesmas, Bidan = kelurahan, Bidan RS = RS-nya.
+// cakupan otomatis: Dinkes = kota, Kepala Puskesmas = puskesmas, Bidan Koordinator = puskesmas, Bidan Kelurahan = puskesmasnya, Bidan RS = RS-nya.
 
 export type Filter = { mulai: string; selesai: string; puskesmas_id?: string; kelurahan_id?: string };
 
@@ -32,6 +32,7 @@ export type BarisPasien = {
   status_kunjungan: string;
   status_kesehatan: string;
   bidan_kelurahan_id: string | null;
+  bidan: { nama_lengkap: string } | null;
   token_kunjungan?: string;
   kelurahan: { nama_kelurahan: string } | null;
 };
@@ -150,7 +151,7 @@ export const KATEGORI = {
 } as const;
 export type Kategori = keyof typeof KATEGORI;
 
-const KOLOM_PASIEN = "id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id, kelurahan:m_kelurahan(nama_kelurahan)";
+const KOLOM_PASIEN = "id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id, bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap), kelurahan:m_kelurahan(nama_kelurahan)";
 
 function queryPasien(db: SupabaseClient, f: Filter, kategori?: Kategori, sertakanToken = false) {
   const kolom = sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN;
