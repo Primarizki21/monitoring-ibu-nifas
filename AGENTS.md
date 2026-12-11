@@ -71,6 +71,8 @@ Sistem memakai **gateway notifikasi outbound**, bukan bot percakapan dua arah.
 
 Template yang dipakai: `WA-ASSIGN-01`, `WA-REMIND-24H`, `WA-ALERT-48H`, `WA-EDU-PASIEN`, `WA-EMERGENCY`, dan `WA-PASIEN-GAGAL` untuk kegagalan WA pasien (PRD §7.3, lihat `docs/adr/0001-template-wa-pasien-gagal.md`). Teks lengkap ada di PRD §6.2 dan `web/src/lib/wa/template.ts`.
 
+**Mengubah teks template di Meta (Graph API).** Template `simnifas_*` yang aktif tinggal di WABA Cloud API `2201152160753381` — **bukan** WABA `2037515857165109` (akun WhatsApp Business app/SMB yang menolak semua Graph API dengan error `2388339`); percobaan pada akun SMB atau akun tak terakses lama hanya menghasilkan `SMB_ACCOUNT_NOT_ON_COEX`/`NOT_AUTHORIZED`. Cara edit: `GET /{waba_id}/message_templates` untuk membaca `components`, lalu `POST /{template_id}` dengan components yang sama persis (termasuk `example`) dan hanya teks yang diubah; token system user harus punya scope `whatsapp_business_management`. Setelah edit status template menjadi `PENDING` (re-review otomatis Meta) — jangan andalkan pengiriman dari template itu sampai kembali `APPROVED`. Terakhir diubah 2026-12-11: penutup `WA-ASSIGN-01`/`WA-REMIND-24H`/`WA-ALERT-48H` SIM-NIFAS → SI-NIFA lewat jalur ini. `WA_PHONE_NUMBER_ID` di `.env.local` masih menunjuk nomor test (akun test `1443291811348414`, yang tidak memiliki template `simnifas_*` — uji kirim via nomor test akan gagal `132001`); environment hosting wajib memakai `phone_number_id` produksi `1505392649320535` (+62 853-3783-7195).
+
 ---
 
 ## 6. SLA, Triase, dan Eskalasi (PRD §7)
