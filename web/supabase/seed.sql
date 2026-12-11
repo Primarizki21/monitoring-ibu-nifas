@@ -1,5 +1,5 @@
 -- Data master wilayah percontohan (PRD 2.2).
--- Wilayah kerja puskesmas sesuai daftar resmi (Desember 2026); sama dengan migrasi 20261211090000.
+-- Wilayah kerja puskesmas sesuai daftar resmi (Desember 2026); sama dengan migrasi 20261211170000.
 
 insert into m_puskesmas (nama_puskesmas, kecamatan) values
     ('Puskesmas Gundih', 'Bubutan'),
