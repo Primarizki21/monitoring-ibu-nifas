@@ -11,6 +11,7 @@ import { ArrowLeft, CalendarCheck, Check, House, LayoutDashboard, ShieldAlert, S
 import { dischargeSchema } from "@/lib/validasi";
 import { formatTanggal } from "@/lib/wa/template";
 import { Field } from "@/components/form";
+import { PilihCari } from "@/components/pilih-cari";
 import { SlaRing } from "@/components/sla-ring";
 
 export type Kelurahan = { id: string; nama_kelurahan: string; kecamatan: string };
@@ -22,22 +23,30 @@ type Hasil = { message: string; data: { discharge_id: string; deadline_sla: stri
 // Draf hanya di sessionStorage (hilang saat tab ditutup) agar data pasien tidak tertinggal di perangkat bersama.
 const KUNCI_DRAF = "sinifa:draf-krs";
 
-// Bidan Koordinator wajib memilih RS asal; Bidan RS memakai RS-nya sendiri (diisi server).
-const skemaPilihRs = dischargeSchema.extend({ rs_asal_id: z.uuid("Pilih rumah sakit asal") });
+// Bikor memilih asal: default Puskesmas-nya sendiri, atau RS (wajib dipilih bila RS).
+// Bidan RS tanpa isian asal — server memakai RS-nya sendiri.
+const skemaPilihAsal = dischargeSchema
+  .extend({ asal_faskes: z.enum(["RS", "PUSKESMAS"]).default("PUSKESMAS") })
+  .superRefine((v, ctx) => {
+    if (v.asal_faskes === "RS" && !v.rs_asal_id)
+      ctx.addIssue({ code: "custom", path: ["rs_asal_id"], message: "Pilih rumah sakit asal" });
+    if (v.asal_faskes === "PUSKESMAS" && v.faskes_kunjungan_ulang === "RS" && !v.rs_kunjungan_ulang_id)
+      ctx.addIssue({ code: "custom", path: ["rs_kunjungan_ulang_id"], message: "Pilih rumah sakit tujuan kontrol" });
+  });
 
 const LANGKAH: { judul: string; ikon: LucideIcon; field: (keyof Input)[] }[] = [
-  { judul: "Identitas ibu", ikon: UserRound, field: ["rs_asal_id", "nik", "nama_ibu", "no_whatsapp_ibu"] },
+  { judul: "Identitas ibu", ikon: UserRound, field: ["asal_faskes", "rs_asal_id", "nik", "nama_ibu", "no_whatsapp_ibu"] },
   { judul: "Alamat tinggal", ikon: House, field: ["kelurahan_id", "alamat_lengkap"] },
   { judul: "Data klinis", ikon: Stethoscope, field: ["diagnosis_sebelum_pulang", "diagnosis_perawatan", "rekomendasi_perawatan_rumah"] },
-  { judul: "Kontrol ulang", ikon: CalendarCheck, field: ["jadwal_kunjungan_ulang", "faskes_kunjungan_ulang"] },
+  { judul: "Kontrol ulang", ikon: CalendarCheck, field: ["jadwal_kunjungan_ulang", "faskes_kunjungan_ulang", "rs_kunjungan_ulang_id"] },
 ];
 
 function hariIni() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 }
 
-export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kelurahan: Kelurahan[]; rumahSakit: Rs[] | null; kelurahanTetap?: boolean }) {
-  const pilihRs = rumahSakit !== null;
+export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPuskesmasSendiri }: { kelurahan: Kelurahan[]; rumahSakit: Rs[] | null; kelurahanTetap?: boolean; namaPuskesmasSendiri?: string }) {
+  const pilihAsal = rumahSakit !== null;
   const kelTetap = kelurahanTetap ? kelurahan[0] : undefined;
   const [langkah, setLangkah] = useState(0);
   const [arah, setArah] = useState(1);
@@ -49,34 +58,41 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
   const judulRef = useRef<HTMLHeadingElement>(null);
   const isiRef = useRef<HTMLDivElement>(null);
 
-  // Satu pilihan kelurahan, dikelompokkan per kecamatan (dulu dua pilihan bertingkat).
-  const perKecamatan = useMemo(() => {
-    const g = new Map<string, Kelurahan[]>();
-    for (const k of kelurahan) g.set(k.kecamatan, [...(g.get(k.kecamatan) ?? []), k]);
-    return [...g.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [kelurahan]);
+  const opsiKelurahan = useMemo(
+    () => kelurahan.map((k) => ({ value: k.id, label: k.nama_kelurahan, hint: `Kec. ${k.kecamatan}` })),
+    [kelurahan],
+  );
+  const opsiRs = useMemo(() => (rumahSakit ?? []).map((r) => ({ value: r.id, label: r.nama_rs })), [rumahSakit]);
 
   const {
     register,
     handleSubmit,
     reset,
     setValue,
+    setError,
     trigger,
     getValues,
     watch,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<Input, unknown, Output>({
-    resolver: zodResolver(pilihRs ? skemaPilihRs : dischargeSchema),
-    defaultValues: { faskes_kunjungan_ulang: "PUSKESMAS", is_readmission: false, kelurahan_id: kelTetap?.id ?? "" },
+    resolver: zodResolver(pilihAsal ? skemaPilihAsal : dischargeSchema),
+    defaultValues: { faskes_kunjungan_ulang: "PUSKESMAS", is_readmission: false, asal_faskes: "PUSKESMAS", kelurahan_id: kelTetap?.id ?? "" },
     shouldFocusError: true,
   });
+  const asalFaskes = watch("asal_faskes") ?? "PUSKESMAS";
+  const jenisKontrol = watch("faskes_kunjungan_ulang");
+  const rsAsalId = watch("rs_asal_id") ?? "";
+  const rsKontrolId = watch("rs_kunjungan_ulang_id") ?? "";
+  const kelurahanId = watch("kelurahan_id") ?? "";
 
   // Pulihkan draf sekali saat dibuka, lalu simpan setiap perubahan.
   useEffect(() => {
     const draf = sessionStorage.getItem(KUNCI_DRAF);
     if (draf) {
       try {
-        reset({ ...JSON.parse(draf), ...(kelTetap ? { kelurahan_id: kelTetap.id } : {}) }, { keepDefaultValues: true });
+        const dataDraf = JSON.parse(draf);
+        if (pilihAsal && !dataDraf.asal_faskes && dataDraf.rs_asal_id) dataDraf.asal_faskes = "RS";
+        reset({ ...dataDraf, ...(kelTetap ? { kelurahan_id: kelTetap.id } : {}) }, { keepDefaultValues: true });
         setDrafDipulihkan(true);
       } catch {
         sessionStorage.removeItem(KUNCI_DRAF);
@@ -84,7 +100,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
     }
     const langganan = watch((nilai) => sessionStorage.setItem(KUNCI_DRAF, JSON.stringify(nilai)));
     return () => langganan.unsubscribe();
-  }, [reset, watch, kelTetap]);
+  }, [reset, watch, kelTetap, pilihAsal]);
 
   // Peringatan saat tab ditutup/dimuat ulang di tengah pengisian.
   useEffect(() => {
@@ -129,7 +145,23 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
   }
 
   async function lanjut() {
-    if (await trigger(LANGKAH[langkah].field)) pindah(langkah + 1);
+    if (!(await trigger(LANGKAH[langkah].field))) return;
+    // Field PilihCari tidak terdaftar di RHF; error superRefine untuk field seperti ini
+    // tidak selalu menghentikan langkah, jadi tiga aturan ini dijaga eksplisit.
+    // Submit penuh tetap divalidasi skema (superRefine) lewat handleSubmit.
+    if (langkah === 0 && pilihAsal && asalFaskes === "RS" && !rsAsalId) {
+      setError("rs_asal_id", { message: "Pilih rumah sakit asal" });
+      return;
+    }
+    if (langkah === 1 && !kelTetap && !kelurahanId) {
+      setError("kelurahan_id", { message: "Pilih kelurahan tempat ibu tinggal" });
+      return;
+    }
+    if (langkah === 3 && pilihAsal && asalFaskes === "PUSKESMAS" && jenisKontrol === "RS" && !rsKontrolId) {
+      setError("rs_kunjungan_ulang_id", { message: "Pilih rumah sakit tujuan kontrol" });
+      return;
+    }
+    pindah(langkah + 1);
   }
 
   async function kirim(data: Output) {
@@ -166,7 +198,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
         <div className="mx-auto w-fit">
           <SlaRing waktuKrs={hasil.data.waktu_krs ?? new Date().toISOString()} deadline={hasil.data.deadline_sla} statusKunjungan="PENDING" />
         </div>
-        <h2 className="text-2xl font-extrabold text-tinta">{pilihRs ? "Pasien sudah tercatat" : "Pasien sudah dipulangkan"}</h2>
+        <h2 className="text-2xl font-extrabold text-tinta">{pilihAsal ? "Pasien sudah tercatat" : "Pasien sudah dipulangkan"}</h2>
         <p className="mx-auto max-w-[48ch] text-tinta-redup">{hasil.message}</p>
         <p className="mx-auto max-w-sm rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
           Batas kunjungan rumah
@@ -281,19 +313,37 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
 
               {langkah === 0 && (
                 <>
-                  {pilihRs && (
-                    <Field label="Rumah sakit asal" error={errors.rs_asal_id?.message}>
-                      <select {...register("rs_asal_id")} className="input" aria-invalid={!!errors.rs_asal_id}>
-                        <option value="">
-                          Pilih rumah sakit tempat ibu dirawat
-                        </option>
-                        {rumahSakit.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.nama_rs}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
+                  {pilihAsal && (
+                    <div className="space-y-3">
+                      <fieldset>
+                        <legend className="text-sm font-semibold text-tinta">Asal pemulangan</legend>
+                        <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Asal pemulangan">
+                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-garis bg-white px-3 text-sm font-medium has-checked:border-teal-700 has-checked:bg-selat-50">
+                            <input type="radio" value="PUSKESMAS" {...register("asal_faskes")} className="size-4 shrink-0 accent-teal-700" />
+                            Puskesmas {namaPuskesmasSendiri ?? "saya"}
+                          </label>
+                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-garis bg-white px-3 text-sm font-medium has-checked:border-teal-700 has-checked:bg-selat-50">
+                            <input type="radio" value="RS" {...register("asal_faskes")} className="size-4 shrink-0 accent-teal-700" />
+                            Rumah sakit
+                          </label>
+                        </div>
+                        {errors.asal_faskes?.message && <p className="mt-1.5 text-sm font-medium text-bahaya">{errors.asal_faskes.message}</p>}
+                      </fieldset>
+                      {asalFaskes === "RS" ? (
+                        <Field label="Rumah sakit asal" error={errors.rs_asal_id?.message}>
+                          <PilihCari
+                            options={opsiRs}
+                            value={rsAsalId}
+                            onChange={(v) => setValue("rs_asal_id", v, { shouldValidate: true, shouldDirty: true })}
+                            placeholder="Cari rumah sakit…"
+                          />
+                        </Field>
+                      ) : (
+                        <p className="rounded-2xl bg-selat-50 px-4 py-3 text-sm text-tinta">
+                          Ibu melahirkan dan pulang dari <strong>Puskesmas {namaPuskesmasSendiri}</strong>. Pilih Rumah sakit bila ibu pulang dari RS.
+                        </p>
+                      )}
+                    </div>
                   )}
                   <Field label="NIK" hint="16 digit sesuai KTP" error={errors.nik?.message}>
                     <input {...register("nik")} inputMode="numeric" autoComplete="off" maxLength={16} className="input tabular-nums tracking-wider" aria-invalid={!!errors.nik} />
@@ -317,19 +367,13 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
                       <p className="text-tinta-redup">Hanya ibu yang tinggal di kelurahan ini yang dapat dicatat di sini.</p>
                     </div>
                   ) : (
-                    <Field label="Kelurahan" hint="Dikelompokkan per kecamatan" error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>
-                      <select {...register("kelurahan_id")} className="input" aria-invalid={!!errors.kelurahan_id}>
-                        <option value="">Pilih kelurahan tempat ibu tinggal</option>
-                        {perKecamatan.map(([kec, daftar]) => (
-                          <optgroup key={kec} label={`Kecamatan ${kec}`}>
-                            {daftar.map((k) => (
-                              <option key={k.id} value={k.id}>
-                                {k.nama_kelurahan}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
+                    <Field label="Kelurahan" hint="Ketik untuk mencari" error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>
+                      <PilihCari
+                        options={opsiKelurahan}
+                        value={kelurahanId}
+                        onChange={(v) => setValue("kelurahan_id", v, { shouldValidate: true, shouldDirty: true })}
+                        placeholder="Cari kelurahan…"
+                      />
                     </Field>
                   )}
                   <Field label="Alamat lengkap" hint="Nama jalan, nomor rumah, RT/RW" error={errors.alamat_lengkap?.message}>
@@ -374,11 +418,27 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false }: { kel
                         <option value="RS">Rumah sakit</option>
                       </select>
                     </Field>
+                    {pilihAsal && asalFaskes === "PUSKESMAS" && jenisKontrol === "RS" && (
+                      <Field label="Rumah sakit tujuan kontrol" error={errors.rs_kunjungan_ulang_id?.message}>
+                        <PilihCari
+                          options={opsiRs}
+                          value={rsKontrolId}
+                          onChange={(v) => setValue("rs_kunjungan_ulang_id", v, { shouldValidate: true, shouldDirty: true })}
+                          placeholder="Cari rumah sakit…"
+                          panelStatis
+                        />
+                      </Field>
+                    )}
                   </div>
                   <dl className="grid gap-x-6 gap-y-2 rounded-2xl bg-kapas p-4 text-sm sm:grid-cols-2">
                     <Ringkas label="Ibu">{v.nama_ibu}</Ringkas>
                     <Ringkas label="WhatsApp">{v.no_whatsapp_ibu}</Ringkas>
                     <Ringkas label="Kelurahan">{kelurahan.find((k) => k.id === v.kelurahan_id)?.nama_kelurahan}</Ringkas>
+                    {pilihAsal && (
+                      <Ringkas label="Asal">
+                        {asalFaskes === "RS" ? rumahSakit?.find((r) => r.id === rsAsalId)?.nama_rs : `Puskesmas ${namaPuskesmasSendiri ?? ""}`}
+                      </Ringkas>
+                    )}
                     <Ringkas label="Diagnosis">{v.diagnosis_sebelum_pulang}</Ringkas>
                   </dl>
                 </>

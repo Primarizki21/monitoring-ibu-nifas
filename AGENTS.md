@@ -17,7 +17,7 @@ Sistem informasi monitoring *discharge planning* ibu nifas untuk kegiatan Pengab
 ## 2. Onboarding Pasien & Kontak
 
 ### A. Pendaftaran saat Discharge Planning
-- Pendaftaran dilakukan oleh **Bidan RS** melalui `/krs` saat pasien akan pulang, atau oleh **Bidan Koordinator** sebagai pencatatan susulan (memilih RS asal; kelurahan dalam puskesmasnya).
+- Pendaftaran dilakukan oleh **Bidan RS** melalui `/krs` saat pasien akan pulang (asal = RS-nya sendiri, tanpa isian lokasi), atau oleh **Bidan Koordinator** yang mencatat pemulangan dari Puskesmas-nya sendiri (default) atau dari RS mana saja di Surabaya (kelurahan dalam puskesmasnya).
 - Data yang dicatat: NIK 16 digit, nama ibu, nomor WhatsApp ibu, alamat dan kelurahan, diagnosis sebelum pulang, diagnosis perawatan, anjuran perawatan rumah, jadwal kontrol ulang, dan faskes kontrol.
 - Sistem mengunci Puskesmas pembina dan Bidan Kelurahan berdasarkan `kelurahan_id`.
 
@@ -51,7 +51,7 @@ PRD tidak memuat field kontak darurat suami/pendamping. Jangan menambahkannya ta
 | `BIDAN_RS` | RS asal | Input KRS; baca dashboard unit RS; baca Red Alert unit RS |
 | `BIDAN_KELURAHAN` | Kelurahan | Isi laporan kunjungan via token; dashboard kelurahan; tindak lanjut Red Alert |
 | `KEPALA_PUSKESMAS` | Puskesmas | Dashboard puskesmas; baca laporan; tindak lanjut Red Alert; eskalasi |
-| `BIDAN_KOORDINATOR` | Satu Puskesmas (dibuat Superadmin via `/admin`) | Input KRS pencatatan susulan (pilih RS asal; kelurahan dalam puskesmasnya); dashboard puskesmas; tindak lanjut Red Alert; edit administratif & soft delete pasien dalam wilayahnya. Tidak mengisi laporan kunjungan |
+|`BIDAN_KOORDINATOR`|Satu Puskesmas (dibuat Superadmin via `/admin`)|Input KRS: pulang dari Puskesmas sendiri (default) atau RS mana saja di Surabaya; kelurahan dalam puskesmasnya; dashboard puskesmas; tindak lanjut Red Alert; edit administratif & soft delete pasien dalam wilayahnya. Tidak mengisi laporan kunjungan|
 | `SUPERADMIN_DINKES` | Kota Surabaya | Dashboard global; tindak lanjut Red Alert; manajemen master faskes dan user |
 | Ibu nifas | Nomor WhatsApp | Penerima pesan edukasi dan pengingat; bukan pengguna web |
 
@@ -70,6 +70,8 @@ Sistem memakai **gateway notifikasi outbound**, bukan bot percakapan dua arah.
 - Jangan menambah adaptor atau gateway baru tanpa pembaruan RAB dan PRD.
 
 Template yang dipakai: `WA-ASSIGN-01`, `WA-REMIND-24H`, `WA-ALERT-48H`, `WA-EDU-PASIEN`, `WA-EMERGENCY`, dan `WA-PASIEN-GAGAL` untuk kegagalan WA pasien (PRD §7.3, lihat `docs/adr/0001-template-wa-pasien-gagal.md`). Teks lengkap ada di PRD §6.2 dan `web/src/lib/wa/template.ts`.
+
+**Mengubah teks template di Meta (Graph API).** Template `simnifas_*` yang aktif tinggal di WABA Cloud API `2201152160753381` — **bukan** WABA `2037515857165109` (akun WhatsApp Business app/SMB yang menolak semua Graph API dengan error `2388339`); percobaan pada akun SMB atau akun tak terakses lama hanya menghasilkan `SMB_ACCOUNT_NOT_ON_COEX`/`NOT_AUTHORIZED`. Cara edit: `GET /{waba_id}/message_templates` untuk membaca `components`, lalu `POST /{template_id}` dengan components yang sama persis (termasuk `example`) dan hanya teks yang diubah; token system user harus punya scope `whatsapp_business_management`. Setelah edit status template menjadi `PENDING` (re-review otomatis Meta) — jangan andalkan pengiriman dari template itu sampai kembali `APPROVED`. Terakhir diubah 2026-12-11: penutup `WA-ASSIGN-01`/`WA-REMIND-24H`/`WA-ALERT-48H` SIM-NIFAS → SI-NIFA lewat jalur ini. `WA_PHONE_NUMBER_ID` di `.env.local` masih menunjuk nomor test (akun test `1443291811348414`, yang tidak memiliki template `simnifas_*` — uji kirim via nomor test akan gagal `132001`); environment hosting wajib memakai `phone_number_id` produksi `1505392649320535` (+62 853-3783-7195).
 
 ---
 
@@ -401,6 +403,12 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - Query baca (`SELECT`/inspeksi) ke hosted tetap wajib dideklarasikan sebelum dijalankan: tujuan, tabel, dan kolom yang dibaca. Dilarang membaca data pasien, NIK, nomor WA, diagnosis, atau hash/kredensial auth bila tidak diminta eksplisit oleh user.
    - Bila penerapan migrasi production diperlukan, agen hanya membuat dan mengaudit file migrasi; eksekusi `db push`/apply ke hosted tetap manual oleh user (poin 3), terpisah dari persetujuan isi SQL.
    - Pengecualian hanya untuk database lokal Docker dalam development harian. Agen tetap wajib menyebut target "lokal" secara eksplisit setiap menjalankan reset/migrasi agar tidak tertukar dengan hosted.
+6. **Gerbang Kesiapan Merge PR (Pre-Merge)** — sebelum user merge PR apa pun, agen wajib menjalankan pemeriksaan berikut dan melaporkan hasilnya dalam tabel periksa (item | bukti berupa perintah/hasil ringkas | status), bukan klaim sepihak. Agen hanya menyatakan branch siap merge bila semua lolos; bila ada blocker, sebutkan daftarnya dan jangan nyatakan siap. Merge tetap oleh user.
+   - **CI & status PR**: `gh pr checks <nomor>` menunjukkan required checks hijau (`quality`, `container`; `deploy` boleh `skipping` selama `DEPLOY_ENABLED` belum aktif) dan PR berstatus `MERGEABLE`. CI hanya menjalankan `tsc`, `lint`, `build`, dan image container — tidak menjalankan e2e atau menyentuh database (poin 4).
+   - **Kesegaran branch**: `git fetch` lalu bandingkan dengan `origin/main` (`git rev-list --left-right --count origin/main...HEAD`); branch tidak boleh behind. Bila behind, perbarui branch (rebase/update) dan ulangi pemeriksaan yang terdampak sebelum menyatakan siap.
+   - **Fungsional lokal**: `npx tsc --noEmit`, `npm run lint`, `npm run build` di `web/` lolos **setelah edit terakhir**, dan test yang menyentuh jalur berubah dijalankan (unit/E2E relevan, misalnya `template-wa`/`alur` untuk jalur WA/KRS).
+   - **Urutan dependensi eksternal**: bila PR mengubah skema, migrasi hosted wajib sudah diterapkan user (`db push`, poin 3) **sebelum** kode hasil merge ter-deploy — kode yang mengacu kolom baru akan langsung gagal bila didahului. Bila PR mengubah teks/template WA, status template di Meta harus `APPROVED` pada WABA yang benar (§5) sebelum merge diandalkan untuk pengiriman; template yang masih `PENDING`/`REJECTED` adalah blocker bila PR itu sendiri mengubahnya.
+   - **Kebersihan branch**: `git status` bersih; tidak ada kredensial, `.env*`, atau file terlarang ter-track; diff terhadap `main` sesuai tujuan PR (tidak ada perubahan tak terkait atau commit setengah jadi); tidak ada `console.log` data pasien yang baru.
 
 ---
 

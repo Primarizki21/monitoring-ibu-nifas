@@ -52,7 +52,7 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
               {data.no_whatsapp_ibu}
             </a>
           </Baris>
-          <Baris ikon={<Stethoscope className="size-4" />} label={`Dari ${data.nama_rs}`}>
+          <Baris ikon={<Stethoscope className="size-4" />} label={`Dari ${data.nama_faskes_asal}`}>
             <span className="block">{data.diagnosis_rs}</span>
             <span className="block text-tinta-redup">{data.diagnosis_perawatan}</span>
           </Baris>

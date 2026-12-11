@@ -10,7 +10,9 @@ export type DataAntreanPenugasan = {
   deadline_sla: string;
   puskesmas_id: string;
   bidan_kelurahan_id: string | null;
-  rs_asal_id: string;
+  rs_asal_id: string | null;
+  puskesmas_asal_id: string | null;
+  rs_kunjungan_ulang_id: string | null;
   nama_ibu: string;
   nik: string;
   alamat_lengkap: string;
@@ -24,9 +26,17 @@ export type DataAntreanPenugasan = {
 
 // Antrekan WA-ASSIGN-01 ke Bidan Kelurahan, Kepala Puskesmas, dan Bidan Koordinator puskesmas terkait.
 export async function antrekanPenugasan(db: Db, d: DataAntreanPenugasan) {
-  const [{ data: puskesmas }, { data: rs }, { data: bidan }, { data: kapus }, { data: bikor }] = await Promise.all([
+  const [{ data: puskesmas }, { data: rs }, { data: puskAsal }, { data: rsTujuan }, { data: bidan }, { data: kapus }, { data: bikor }] = await Promise.all([
     db.from("m_puskesmas").select("nama_puskesmas, no_telp_operasional").eq("id", d.puskesmas_id).single(),
-    db.from("m_rumah_sakit").select("nama_rs").eq("id", d.rs_asal_id).single(),
+    d.rs_asal_id
+      ? db.from("m_rumah_sakit").select("nama_rs").eq("id", d.rs_asal_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    d.puskesmas_asal_id
+      ? db.from("m_puskesmas").select("nama_puskesmas").eq("id", d.puskesmas_asal_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    d.rs_kunjungan_ulang_id
+      ? db.from("m_rumah_sakit").select("nama_rs").eq("id", d.rs_kunjungan_ulang_id).maybeSingle()
+      : Promise.resolve({ data: null }),
     d.bidan_kelurahan_id
       ? db
           .from("users")
@@ -48,11 +58,12 @@ export async function antrekanPenugasan(db: Db, d: DataAntreanPenugasan) {
       .eq("puskesmas_id", d.puskesmas_id)
       .eq("is_active", true),
   ]);
-  const faskesTujuan = d.faskes_kunjungan_ulang === "RS" ? rs?.nama_rs : puskesmas?.nama_puskesmas;
+  const namaFaskesAsal = rs?.nama_rs ?? puskAsal?.nama_puskesmas ?? "-";
+  const faskesTujuan = d.faskes_kunjungan_ulang === "RS" ? (rsTujuan?.nama_rs ?? rs?.nama_rs) : puskesmas?.nama_puskesmas;
 
   const pesanTugas = waAssign01({
     nama_puskesmas: puskesmas?.nama_puskesmas ?? "-",
-    nama_rs: rs?.nama_rs ?? "-",
+    nama_faskes_asal: namaFaskesAsal,
     nama_ibu: d.nama_ibu,
     nik: d.nik,
     alamat_lengkap: d.alamat_lengkap,
@@ -91,7 +102,7 @@ export async function antrekanPenugasan(db: Db, d: DataAntreanPenugasan) {
 
   return {
     nama_puskesmas: puskesmas?.nama_puskesmas ?? "-",
-    nama_rs: rs?.nama_rs ?? "-",
+    nama_faskes_asal: namaFaskesAsal,
     no_telp_operasional: puskesmas?.no_telp_operasional ?? null,
     bidan,
   };

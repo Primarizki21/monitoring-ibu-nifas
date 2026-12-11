@@ -23,7 +23,7 @@ export type DataKunjungan = {
   nama_ibu: string;
   alamat: string;
   no_whatsapp_ibu: string;
-  nama_rs: string;
+  nama_faskes_asal: string;
   diagnosis_rs: string;
   diagnosis_perawatan: string;
   rekomendasi_rs: string;
@@ -66,7 +66,7 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
       `id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, diagnosis_sebelum_pulang, diagnosis_perawatan,
        rekomendasi_perawatan_rumah, waktu_krs, deadline_sla, token_expires_at, jadwal_kunjungan_ulang,
        status_kunjungan, status_kesehatan,
-       kelurahan:m_kelurahan(nama_kelurahan), rs:m_rumah_sakit(nama_rs),
+       kelurahan:m_kelurahan(nama_kelurahan), rs:m_rumah_sakit!tr_discharge_rs_asal_id_fkey(nama_rs), pusk_asal:m_puskesmas!tr_discharge_puskesmas_asal_id_fkey(nama_puskesmas),
        laporan:tr_home_visit(waktu_kunjungan, durasi_jam_sejak_krs, suhu_tubuh, perdarahan_abnormal,
          nyeri_perut_hebat, luka_berbau_infeksi, pusing_muntah_lemas, status_hasil, catatan_kebidanan,
          konfirmasi_jadwal_kontrol)`,
@@ -84,6 +84,7 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
   ]);
   const kelurahan = d.kelurahan as unknown as { nama_kelurahan: string } | null;
   const rs = d.rs as unknown as { nama_rs: string } | null;
+  const puskAsal = d.pusk_asal as unknown as { nama_puskesmas: string } | null;
   // Relasi 1-1 (discharge_id unik) dikembalikan sebagai objek, bukan array.
   const laporan = d.laporan as unknown as LaporanKunjungan | null;
   if (laporan?.catatan_kebidanan) {
@@ -95,7 +96,7 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
     nama_ibu: d.nama_ibu,
     alamat: kelurahan ? `${d.alamat_lengkap}, Kel. ${kelurahan.nama_kelurahan}` : d.alamat_lengkap,
     no_whatsapp_ibu: noWhatsapp,
-    nama_rs: rs?.nama_rs ?? "-",
+    nama_faskes_asal: rs?.nama_rs ?? puskAsal?.nama_puskesmas ?? "-",
     diagnosis_rs: diagnosisRs,
     diagnosis_perawatan: diagnosisPerawatan,
     rekomendasi_rs: rekomendasiRs,

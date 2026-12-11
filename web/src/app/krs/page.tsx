@@ -21,14 +21,14 @@ export default async function KrsPage() {
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-tinta">Pulangkan pasien</h1>
           <p className="mt-1 max-w-[56ch] text-tinta-redup">
             {bikor
-              ? "Halaman ini untuk mencatat ibu yang sudah pulang dari rumah sakit tetapi belum tercatat oleh bidan RS. Sistem menugaskan bidan kelurahan dan mulai menghitung batas kunjungan 48 jam sejak pencatatan ini."
+              ? "Halaman ini mencatat ibu nifas yang sudah pulang — default dari Puskesmas ini, atau dari rumah sakit di Surabaya bila ibu pulang dari RS. Sistem menugaskan bidan kelurahan dan mulai menghitung batas kunjungan 48 jam sejak pencatatan ini."
               : "Isi data saat ibu keluar rumah sakit. Sistem menugaskan bidan kelurahan dan mulai menghitung batas kunjungan 48 jam."}
           </p>
         </header>
         <FormKrs
           kelurahan={(bikor ? master.kelurahan.filter((k) => k.puskesmas_id === profil.puskesmas_id) : master.kelurahan) as Kelurahan[]}
           rumahSakit={bikor ? master.rs : null}
-          kelurahanTetap={false}
+          namaPuskesmasSendiri={puskesmas?.nama_puskesmas}
         />
       </main>
     </>
