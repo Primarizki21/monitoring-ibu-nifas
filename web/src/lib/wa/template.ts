@@ -5,7 +5,7 @@ const zonaWIB = { timeZone: "Asia/Jakarta" } as const;
 
 // Template Meta tidak boleh berakhir dengan variabel, jadi tiga pesan yang berakhir
 // dengan tautan diberi kalimat penutup tetap.
-const PENUTUP = "\n\nPesan otomatis SIM-NIFAS Kota Surabaya.";
+const PENUTUP = "\n\nPesan otomatis SI-NIFA Kota Surabaya.";
 
 export type PesanWa = { teks: string; parameter: string[] };
 

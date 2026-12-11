@@ -12,7 +12,7 @@ import { bacaStatusCron } from "@/lib/cron-status";
 import { cekNomorPengirim } from "@/lib/wa/meta";
 import { adminAkunEditSchema, adminAkunSchema, adminKelurahanSchema, adminPuskesmasSchema, adminRsSchema, UUID } from "@/lib/validasi";
 
-export const metadata = { title: "Master faskes & akun — SIM-NIFAS" };
+export const metadata = { title: "Master faskes & akun — SI-NIFA" };
 
 const LABEL_ROLE: Record<Role, string> = {
   SUPERADMIN_DINKES: "Dinkes",

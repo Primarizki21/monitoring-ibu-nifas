@@ -8,7 +8,7 @@ import { wajibLogin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { adminKelurahanSchema, adminPuskesmasSchema, adminRsSchema, UUID } from "@/lib/validasi";
 
-export const metadata = { title: "Kelola master faskes — SIM-NIFAS" };
+export const metadata = { title: "Kelola master faskes — SI-NIFA" };
 
 type Puskesmas = { id: string; nama_puskesmas: string; kecamatan: string; no_telp_operasional: string | null };
 type Rs = { id: string; nama_rs: string; tipe_rs: string | null; kecamatan: string | null; alamat_rs: string | null };
