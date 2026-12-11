@@ -8,6 +8,29 @@ kalau diubah di sini, ubah juga di kode.
 
 Kategori semua template: **UTILITY**, bahasa **id**.
 
+## Template cadangan (`sinifa_*`)
+
+Template lama yang diedit di tempat masuk re-review `PENDING` dan tidak bisa
+dipakai selama itu. Karena itu cadangan dibuat sebagai template **baru**;
+template lama (`simnifas_*`) tidak disentuh dan tidak dihapus. Body dan urutan
+parameter cadangan identik dengan pasangannya di dokumen ini, hanya namanya
+yang baru:
+
+| Cadangan | Pasangan aktif | Parameter |
+|---|---|---|
+| `sinifa_assign_02` | `simnifas_assign_01` (bagian 1) | 13, urutan sama |
+| `sinifa_remind_24h` | `simnifas_remind_24h` (bagian 3) | 5, urutan sama |
+| `sinifa_alert_48h` | `simnifas_alert_48h` (bagian 4) | 6, urutan sama |
+
+Ketiganya diajukan 12 Desember 2026 dan berstatus `PENDING` saat dokumen ini
+ditulis. Aturan pakainya:
+
+- Nama di `web/src/lib/wa/meta.ts` hanya diganti ke nama cadangan **setelah
+  cadangan itu berstatus `APPROVED`**. Bila template lama yang disetujui lebih
+  dulu, tidak ada perubahan kode.
+- Jangan pernah mengedit template yang sedang dipakai di tempat; buat nama
+  baru sebagai cadangan berikutnya.
+
 ---
 
 ## 1. `simnifas_assign_01`
