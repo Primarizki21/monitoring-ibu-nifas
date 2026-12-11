@@ -16,7 +16,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <CircleAlert className="mx-auto size-10 text-red-700" aria-hidden="true" />
         <h1 className="mt-4 font-display text-2xl font-semibold text-tinta">Halaman gagal dimuat</h1>
         <p className="mt-2 text-sm text-tinta-redup">
-          Data tidak berubah. Coba muat ulang; jika tetap gagal, hubungi admin Dinas Kesehatan.
+          Data tidak berubah. Coba muat ulang; jika tetap gagal, hubungi Superadmin Dinkes.
         </p>
         <button
           type="button"

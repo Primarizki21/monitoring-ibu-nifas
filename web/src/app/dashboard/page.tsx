@@ -9,7 +9,7 @@ import { TampilanDashboard } from "./tampilan";
 // Nama wilayah yang dicakup data pengguna, diambil dari tabel master yang sudah dimuat.
 function namaCakupan(p: Profil, m: MasterFaskes) {
   if (p.role === "SUPERADMIN_DINKES") return "Dinas Kesehatan Kota Surabaya";
-  if (p.role === "KEPALA_PUSKESMAS") return m.puskesmas.find((x) => x.id === p.puskesmas_id)?.nama_puskesmas ?? "Puskesmas";
+  if (p.role === "KEPALA_PUSKESMAS" || p.role === "BIDAN_KOORDINATOR") return m.puskesmas.find((x) => x.id === p.puskesmas_id)?.nama_puskesmas ?? "Puskesmas";
   if (p.role === "BIDAN_KELURAHAN") return `Kelurahan ${m.kelurahan.find((x) => x.id === p.kelurahan_id)?.nama_kelurahan ?? ""}`;
   return m.rs.find((x) => x.id === p.rumah_sakit_id)?.nama_rs ?? "Rumah sakit";
 }
@@ -38,7 +38,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const bisaPilihPuskesmas = profil.role === "SUPERADMIN_DINKES" || profil.role === "BIDAN_RS";
   const kelurahan =
-    profil.role === "BIDAN_KELURAHAN" ? null : master.kelurahan.filter((k) => profil.role !== "KEPALA_PUSKESMAS" || k.puskesmas_id === profil.puskesmas_id);
+    profil.role === "BIDAN_KELURAHAN" ? null : master.kelurahan.filter((k) => !["KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"].includes(profil.role) || k.puskesmas_id === profil.puskesmas_id);
   const cakupan = namaCakupan(profil, master);
   const jam = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta", hour: "numeric", hourCycle: "h23" }));
   const salam = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";

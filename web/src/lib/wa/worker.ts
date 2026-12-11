@@ -92,7 +92,7 @@ async function gagal(db: Db, id: string, kode: string) {
     .eq("id", id);
 }
 
-// PRD 7.3: WA ke pasien gagal -> beri tahu Bidan Kelurahan (atau Kepala Puskesmas bila belum ada bidan).
+// PRD 7.3: WA ke pasien gagal -> beri tahu Bidan Kelurahan (atau Kepala Puskesmas/Bidan Koordinator bila belum ada bidan).
 export async function kabariBidanNomorGagal(db: Db, dischargeId: string) {
   const { data: d } = await db
     .from("tr_discharge")
@@ -103,13 +103,13 @@ export async function kabariBidanNomorGagal(db: Db, dischargeId: string) {
 
   let penerima = d.bidan ? [{ nomor: d.bidan.no_whatsapp, peran: "BIDAN_KELURAHAN" }] : [];
   if (!penerima.length) {
-    const { data: kapus } = await db
+    const { data: penerimaPuskesmas } = await db
       .from("users")
-      .select("no_whatsapp")
-      .eq("role", "KEPALA_PUSKESMAS")
+      .select("no_whatsapp, role")
+      .in("role", ["KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"])
       .eq("puskesmas_id", d.puskesmas_id)
       .eq("is_active", true);
-    penerima = (kapus ?? []).map((k) => ({ nomor: k.no_whatsapp, peran: "KEPALA_PUSKESMAS" }));
+    penerima = (penerimaPuskesmas ?? []).map((k) => ({ nomor: k.no_whatsapp, peran: k.role }));
   }
 
   const pesan = waNomorPasienGagal(d.nama_ibu);

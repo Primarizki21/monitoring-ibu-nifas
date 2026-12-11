@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type Role = "SUPERADMIN_DINKES" | "KEPALA_PUSKESMAS" | "BIDAN_KELURAHAN" | "BIDAN_RS";
+export type Role = "SUPERADMIN_DINKES" | "KEPALA_PUSKESMAS" | "BIDAN_KELURAHAN" | "BIDAN_RS" | "BIDAN_KOORDINATOR";
 
 export type Profil = {
   id: string;

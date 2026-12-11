@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dekripsiBanyak } from "@/lib/kripto";
 
 // Data dashboard (PRD 8 & 9.4). Selalu memakai klien pengguna, sehingga RLS membatasi
-// cakupan otomatis: Dinkes = kota, Kepala Puskesmas = puskesmas, Bidan = kelurahan, Bidan RS = RS-nya.
+// cakupan otomatis: Dinkes = kota, Kepala Puskesmas = puskesmas, Bidan Koordinator = puskesmas, Bidan = kelurahan, Bidan RS = RS-nya.
 
 export type Filter = { mulai: string; selesai: string; puskesmas_id?: string; kelurahan_id?: string };
 
@@ -49,7 +49,7 @@ export type AlertAktif = {
   id: string;
   jenis_masalah: string;
   waktu_laporan: string;
-  discharge: { id: string; nama_ibu: string; alamat_lengkap: string; no_whatsapp_ibu: string } | null;
+  discharge: { id: string; nama_ibu: string; alamat_lengkap: string; no_whatsapp_ibu: string; dihapus_pada: string | null } | null;
 };
 
 const WIB = "+07:00";
@@ -69,8 +69,8 @@ function batasAkhir(selesai: string) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function terapkanFilter<Q extends { gte: any; lt: any; eq: any }>(q: Q, f: Filter): Q {
-  q = q.gte("waktu_krs", `${f.mulai}T00:00:00${WIB}`).lt("waktu_krs", batasAkhir(f.selesai));
+function terapkanFilter<Q extends { gte: any; lt: any; eq: any; is: any }>(q: Q, f: Filter): Q {
+  q = q.is("dihapus_pada", null).gte("waktu_krs", `${f.mulai}T00:00:00${WIB}`).lt("waktu_krs", batasAkhir(f.selesai));
   if (f.puskesmas_id) q = q.eq("puskesmas_id", f.puskesmas_id);
   if (f.kelurahan_id) q = q.eq("kelurahan_id", f.kelurahan_id);
   return q;
@@ -186,6 +186,7 @@ export async function ambilAntreanKunjungan(db: SupabaseClient, f: Filter, serta
   let q = db
     .from("tr_discharge")
     .select(sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN)
+    .is("dihapus_pada", null)
     .in("status_kunjungan", ["PENDING", "NOT_VISITED"]);
   if (f.puskesmas_id) q = q.eq("puskesmas_id", f.puskesmas_id);
   if (f.kelurahan_id) q = q.eq("kelurahan_id", f.kelurahan_id);
@@ -218,7 +219,7 @@ export async function ambilSemuaPasien(db: SupabaseClient, f: Filter, kategori?:
 export async function ambilAlertAktif(db: SupabaseClient) {
   const { data, error } = await db
     .from("tr_emergency_alert")
-    .select("id, jenis_masalah, waktu_laporan, discharge:tr_discharge(id, nama_ibu, alamat_lengkap, no_whatsapp_ibu)")
+    .select("id, jenis_masalah, waktu_laporan, discharge:tr_discharge(id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, dihapus_pada)")
     .eq("is_resolved", false)
     .order("waktu_laporan", { ascending: false })
     .returns<AlertAktif[]>();
@@ -228,5 +229,5 @@ export async function ambilAlertAktif(db: SupabaseClient) {
   hasil.forEach((a, i) => {
     if (a.discharge && wa[i]) a.discharge.no_whatsapp_ibu = wa[i];
   });
-  return hasil;
+  return hasil.filter((a) => !a.discharge?.dihapus_pada);
 }

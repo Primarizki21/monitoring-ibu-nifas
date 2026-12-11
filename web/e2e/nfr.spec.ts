@@ -168,9 +168,7 @@ test("bidan kelurahan tidak mendapat akses ke /admin", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard/);
 
   const jawaban = await page.goto("/admin");
-  const dialihkan = /\/dashboard(?:[/?]|$)/.test(page.url());
-  const ditolak = jawaban?.status() === 403;
-  expect(dialihkan || ditolak, "Bidan harus dialihkan dari /admin atau menerima 403").toBe(true);
+  await expect.poll(() => /\/dashboard(?:[/?]|$)/.test(page.url()) || jawaban?.status() === 403, { message: "Bidan harus dialihkan dari /admin atau menerima 403", timeout: 15_000 }).toBe(true);
   await expect(page.getByRole("heading", { name: "Master faskes & akun" })).toHaveCount(0);
   await expect(page.getByText("Kelola master faskes")).toHaveCount(0);
 });

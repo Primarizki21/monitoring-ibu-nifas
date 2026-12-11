@@ -73,7 +73,7 @@ async function antrekanDarurat(db: Db, d: DischargeDarurat) {
     .from("users")
     .select("no_whatsapp, role")
     .eq("is_active", true)
-    .or(`id.eq.${d.bidan_kelurahan_id ?? "00000000-0000-0000-0000-000000000000"},and(role.eq.KEPALA_PUSKESMAS,puskesmas_id.eq.${d.puskesmas_id})`);
+    .or(`id.eq.${d.bidan_kelurahan_id ?? "00000000-0000-0000-0000-000000000000"},and(role.eq.KEPALA_PUSKESMAS,puskesmas_id.eq.${d.puskesmas_id}),and(role.eq.BIDAN_KOORDINATOR,puskesmas_id.eq.${d.puskesmas_id})`);
 
   const pesan = waEmergency({
     nama_ibu: d.nama_ibu,

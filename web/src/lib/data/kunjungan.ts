@@ -51,7 +51,7 @@ export async function peranBerakses(token: string): Promise<Profil["role"] | nul
   if (!auth.user) return null;
   const [{ data: profil }, { data: pasien }] = await Promise.all([
     db.rpc("profil_saya").maybeSingle<Profil>(),
-    db.from("tr_discharge").select("id").eq("token_kunjungan", token).maybeSingle(),
+    db.from("tr_discharge").select("id").eq("token_kunjungan", token).is("dihapus_pada", null).maybeSingle(),
   ]);
   return profil?.id && pasien ? profil.role : null;
 }
@@ -72,6 +72,7 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
          konfirmasi_jadwal_kontrol)`,
     )
     .eq("token_kunjungan", token)
+    .is("dihapus_pada", null)
     .maybeSingle();
   if (!d) return null;
 

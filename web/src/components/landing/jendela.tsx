@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { BarChart3, ClipboardPlus, ListChecks, MessageCircle, Pause, Play, Users } from "lucide-react";
+import { BarChart3, ListChecks, MessageCircle, Pause, Play, Users } from "lucide-react";
 import { LogoMark } from "@/components/aset/logo";
 import { PEGAS } from "@/components/gerak";
 
@@ -62,7 +62,6 @@ export function JendelaAplikasi() {
             [ListChecks, "Hari ini"],
             [Users, "Data ibu nifas"],
             [BarChart3, "Laporan"],
-            [ClipboardPlus, "Pulangkan pasien"],
           ].map(([Ikon, label], i) => {
             const I = Ikon as typeof ListChecks;
             return (

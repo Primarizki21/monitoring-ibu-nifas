@@ -43,7 +43,10 @@ Penetapan status kesehatan hasil kunjungan dengan aturan tetap dari Buku KIA Kem
 Tenaga kesehatan di rumah sakit yang menginput KRS saat pasien akan pulang.
 
 ## Bidan Kelurahan
-Tenaga kesehatan di wilayah kelurahan yang melakukan kunjungan rumah dan mengisi laporan hasil pemeriksaan.
+Tenaga kesehatan di wilayah kelurahan yang melakukan kunjungan rumah dan mengisi laporan hasil pemeriksaan via token. Bidan Kelurahan tidak lagi menginput KRS/pemulangan pasien; hak itu ada pada Bidan RS dan Bidan Koordinator.
+
+## Bidan Koordinator
+Peran `BIDAN_KOORDINATOR` yang terikat pada satu puskesmas dan dibuat oleh Superadmin melalui `/admin`. Bidan Koordinator dapat memulangkan pasien melalui input KRS pencatatan susulan (memilih RS asal dan kelurahan dalam puskesmasnya, dengan SLA, token, dan WA yang sama seperti KRS Bidan RS), memantau dashboard puskesmas, menindaklanjuti Red Alert, serta menerima tembusan WA penugasan, eskalasi 48 jam, darurat, dan pasien-gagal; ia tidak mengisi laporan kunjungan rumah. Dalam wilayah puskesmasnya, Bidan Koordinator juga berhak melakukan edit administratif dan soft delete pasien, sedangkan hard delete hanya oleh Superadmin pada pasien yang sudah ter-soft-delete.
 
 ## Kepala Puskesmas
 Pimpinan puskesmas yang menerima tembusan penugasan, eskalasi keterlambatan SLA, dan peringatan darurat untuk wilayahnya.

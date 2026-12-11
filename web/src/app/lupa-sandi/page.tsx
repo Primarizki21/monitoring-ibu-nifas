@@ -42,7 +42,7 @@ export default async function LupaSandi({ searchParams }: { searchParams: Promis
         <p className="text-center text-sm">
           <Link href="/login" className="tautan">Kembali ke halaman masuk</Link>
         </p>
-        <p className="text-center text-xs text-tinta-redup">Tidak menerima email? Admin Dinas Kesehatan bisa mengatur ulang kata sandi Anda.</p>
+        <p className="text-center text-xs text-tinta-redup">Tidak menerima email? Superadmin Dinkes bisa mengatur ulang kata sandi Anda.</p>
       </form>
     </main>
   );

@@ -1,4 +1,4 @@
-// Membuat 4 akun uji (satu per peran) di project Supabase. Bila akun sudah ada,
+// Membuat 5 akun uji (satu per peran) di project Supabase. Bila akun sudah ada,
 // kata sandinya disamakan dengan AKUN_UJI_PASSWORD (aman dijalankan ulang).
 // Jalankan: node --env-file=.env.local scripts/buat-akun-uji.mjs
 import { createClient } from "@supabase/supabase-js";
@@ -22,6 +22,8 @@ const akun = [
   { email: "bidan.gundih@uji.test", nama_lengkap: "Bidan Kelurahan Gundih", role: "BIDAN_KELURAHAN", no_whatsapp: "+6281100000002",
     kelurahan_id: await ambilId("m_kelurahan", "nama_kelurahan", "Gundih") },
   { email: "kapus.gundih@uji.test", nama_lengkap: "Kepala Puskesmas Gundih", role: "KEPALA_PUSKESMAS", no_whatsapp: "+6281100000003",
+    puskesmas_id: await ambilId("m_puskesmas", "nama_puskesmas", "Puskesmas Gundih") },
+  { email: "bikor.gundih@uji.test", nama_lengkap: "Bidan Koordinator Gundih", role: "BIDAN_KOORDINATOR", no_whatsapp: "+6281100000005",
     puskesmas_id: await ambilId("m_puskesmas", "nama_puskesmas", "Puskesmas Gundih") },
   { email: "dinkes@uji.test", nama_lengkap: "Admin Dinkes", role: "SUPERADMIN_DINKES", no_whatsapp: "+6281100000004" },
 ];

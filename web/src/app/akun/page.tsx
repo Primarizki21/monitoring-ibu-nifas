@@ -42,7 +42,7 @@ export default async function Akun({ searchParams }: { searchParams: Promise<{ p
             <div><dt className="text-tinta-redup">Email</dt><dd className="font-semibold break-all">{auth.user?.email}</dd></div>
             <div><dt className="text-tinta-redup">WhatsApp</dt><dd className="font-semibold">{profil.no_whatsapp ?? "Belum diisi"}</dd></div>
           </dl>
-          <p className="text-xs text-tinta-redup">Data salah, misalnya nomor WhatsApp untuk penugasan? Minta admin Dinas Kesehatan memperbaikinya.</p>
+          <p className="text-xs text-tinta-redup">Data salah, misalnya nomor WhatsApp untuk penugasan? Minta Superadmin Dinkes memperbaikinya.</p>
         </section>
         <form action={gantiSandi} className="panel space-y-4 rounded-[var(--radius-kaca)] p-5 sm:p-6">
           <h2 className="text-lg font-bold text-tinta">{atur ? "Buat kata sandi baru" : "Ganti kata sandi"}</h2>

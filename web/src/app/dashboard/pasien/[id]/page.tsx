@@ -2,22 +2,25 @@ import Link from "next/link";
 import { tautanWaIbu } from "@/lib/wa/tautan";
 import { after } from "next/server";
 import { notFound, redirect } from "next/navigation";
-import { catatAkses } from "@/lib/akses";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { ubahDataIbuSchema } from "@/lib/validasi";
+import { antrekanPenugasan } from "@/lib/wa/penugasan";
+import { prosesAntreanWa } from "@/lib/wa/worker";
 import { revalidatePath } from "next/cache";
-import { ArrowLeft, CalendarCheck, ChevronDown, ClipboardList, House, MessageCircle, Siren, Stethoscope, UserRoundCheck } from "lucide-react";
+import { ArrowLeft, CalendarCheck, ChevronDown, ClipboardList, House, MessageCircle, Pencil, Siren, Stethoscope, Trash2, UserRoundCheck } from "lucide-react";
 import { IlustrasiRumah } from "@/components/aset/ilustrasi";
 import { Badge, labelStatus } from "@/components/badge";
 import { Header } from "@/components/header";
 import { SlaRing } from "@/components/sla-ring";
 import { wajibLogin } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { catatAkses } from "@/lib/akses";
 import { dekripsiBanyak } from "@/lib/kripto";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
 import { artiKodeMeta } from "@/lib/wa/meta";
 
 // Status lanjutan yang dicatat nakes setelah kunjungan (PRD 3, Tahap 6).
 const STATUS_LANJUTAN = ["SEHAT", "KOMPLIKASI", "TANDA_BAHAYA", "DIRAWAT_KEMBALI", "MENINGGAL"] as const;
-const PERAN_NAKES = ["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KELURAHAN"];
+const PERAN_NAKES = ["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KELURAHAN", "BIDAN_KOORDINATOR"];
 
 async function ubahStatus(formData: FormData) {
   "use server";
@@ -58,12 +61,90 @@ async function selesaikanAlert(formData: FormData) {
   redirect(`/dashboard/pasien/${id}?pesan=${error || !data?.length ? "alert-gagal" : "alert-ok"}`);
 }
 
+async function ubahDataIbu(formData: FormData) {
+  "use server";
+  const id = String(formData.get("id"));
+  const klinis: Record<string, string> = {};
+  for (const k of ["diagnosis_sebelum_pulang", "diagnosis_perawatan", "rekomendasi_perawatan_rumah"]) {
+    const v = String(formData.get(k) || "").trim();
+    if (v) klinis[k] = v;
+  }
+  const parsed = ubahDataIbuSchema.safeParse({
+    nama_ibu: String(formData.get("nama_ibu") || ""),
+    nik: String(formData.get("nik") || ""),
+    no_whatsapp_ibu: String(formData.get("no_whatsapp_ibu") || ""),
+    alamat_lengkap: String(formData.get("alamat_lengkap") || ""),
+    kelurahan_id: String(formData.get("kelurahan_id") || ""),
+    jadwal_kunjungan_ulang: String(formData.get("jadwal_kunjungan_ulang") || ""),
+    faskes_kunjungan_ulang: String(formData.get("faskes_kunjungan_ulang") || ""),
+    alasan: String(formData.get("alasan") || ""),
+    ...klinis,
+  });
+  if (!parsed.success) redirect(`/dashboard/pasien/${id}?pesan=edit-gagal`);
+  const v = parsed.data;
+  const { alasan, ...p_data } = v;
+  const db = await createClient();
+  const { data: hasil, error } = await db.rpc("ubah_data_ibu", { p_id: id, p_alasan: alasan, p_data });
+  if (error || !hasil) redirect(`/dashboard/pasien/${id}?pesan=edit-gagal`);
+  const r = hasil as { kelurahan_berubah: boolean; token_kunjungan: string; bidan_kelurahan_id: string | null; puskesmas_id: string };
+  if (r.kelurahan_berubah) {
+    const admin = createAdminClient();
+    const { data: baris } = await admin.from("tr_discharge").select("rs_asal_id, deadline_sla, diagnosis_sebelum_pulang, diagnosis_perawatan, rekomendasi_perawatan_rumah").eq("id", id).single();
+    const [d1, d2, d3] = await dekripsiBanyak(admin, [baris?.diagnosis_sebelum_pulang ?? null, baris?.diagnosis_perawatan ?? null, baris?.rekomendasi_perawatan_rumah ?? null]);
+    after(() =>
+      antrekanPenugasan(admin, {
+        id, token_kunjungan: r.token_kunjungan, deadline_sla: baris?.deadline_sla ?? "", puskesmas_id: r.puskesmas_id, bidan_kelurahan_id: r.bidan_kelurahan_id, rs_asal_id: baris?.rs_asal_id ?? "",
+        nama_ibu: v.nama_ibu, nik: v.nik, alamat_lengkap: v.alamat_lengkap, no_whatsapp_ibu: v.no_whatsapp_ibu,
+        diagnosis_sebelum_pulang: d1, diagnosis_perawatan: d2, rekomendasi_perawatan_rumah: d3,
+        jadwal_kunjungan_ulang: v.jadwal_kunjungan_ulang, faskes_kunjungan_ulang: v.faskes_kunjungan_ulang,
+      }).then(() => prosesAntreanWa()).catch((e) => console.error("antrean penugasan WA", e)),
+    );
+  }
+  revalidatePath(`/dashboard/pasien/${id}`);
+  redirect(`/dashboard/pasien/${id}?pesan=edit-ok`);
+}
+
+async function hapusPasien(formData: FormData) {
+  "use server";
+  const id = String(formData.get("id"));
+  const alasan = String(formData.get("alasan") || "").trim();
+  if (alasan.length < 5) redirect(`/dashboard/pasien/${id}?pesan=hapus-gagal`);
+  const { error } = await (await createClient()).rpc("hapus_pasien", { p_id: id, p_alasan: alasan });
+  revalidatePath(`/dashboard/pasien/${id}`);
+  redirect(`/dashboard/pasien/${id}?pesan=${error ? "hapus-gagal" : "hapus-ok"}`);
+}
+
+async function pulihkanPasien(formData: FormData) {
+  "use server";
+  const id = String(formData.get("id"));
+  const { error } = await (await createClient()).rpc("pulihkan_pasien", { p_id: id });
+  revalidatePath(`/dashboard/pasien/${id}`);
+  redirect(`/dashboard/pasien/${id}?pesan=${error ? "pulih-gagal" : "pulih-ok"}`);
+}
+
+async function hapusPermanen(formData: FormData) {
+  "use server";
+  const id = String(formData.get("id"));
+  const alasan = String(formData.get("alasan") || "").trim();
+  if (String(formData.get("konfirmasi") || "") !== "HAPUS" || alasan.length < 5) redirect(`/dashboard/pasien/${id}?pesan=hard-gagal`);
+  const { error } = await (await createClient()).rpc("hapus_permanen_pasien", { p_id: id, p_alasan: alasan });
+  if (error) redirect(`/dashboard/pasien/${id}?pesan=hard-gagal`);
+  revalidatePath("/dashboard");
+  redirect("/dashboard");
+}
+
 const PESAN: Record<string, { teks: string; ok: boolean }> = {
   "status-ok": { teks: "Kondisi ibu tersimpan.", ok: true },
   "status-gagal": { teks: "Kondisi ibu gagal disimpan. Pastikan Anda berwenang atas pasien ini, lalu coba lagi.", ok: false },
   "alert-ok": { teks: "Peringatan ditandai sudah ditangani.", ok: true },
   "alert-gagal": { teks: "Peringatan gagal ditutup. Mungkin sudah ditutup petugas lain; muat ulang halaman.", ok: false },
-  "alert-catatan": { teks: "Tulis tindakan yang dilakukan (minimal 5 huruf) sebelum menutup peringatan.", ok: false },
+  "edit-ok": { teks: "Data ibu tersimpan.", ok: true },
+  "edit-gagal": { teks: "Perubahan ditolak. Pastikan Anda berwenang atas pasien ini dan alasan terisi, lalu coba lagi.", ok: false },
+  "hapus-ok": { teks: "Data ibu dihapus dari daftar tampil.", ok: true },
+  "hapus-gagal": { teks: "Data ibu gagal dihapus. Pastikan Anda berwenang, lalu coba lagi.", ok: false },
+  "pulih-ok": { teks: "Data ibu dipulihkan.", ok: true },
+  "pulih-gagal": { teks: "Data ibu gagal dipulihkan.", ok: false },
+  "hard-gagal": { teks: "Hapus permanen gagal. Hanya Superadmin dan hanya untuk data yang sudah dihapus nonaktif.", ok: false },
 };
 
 type StatusWa = { template_id: string; peran_penerima: string; status_pengiriman: string; kode_error: string | null; jumlah_percobaan: number; created_at: string };
@@ -76,7 +157,7 @@ const NAMA_TEMPLATE: Record<string, string> = {
   "WA-EMERGENCY": "Peringatan darurat",
   "WA-PASIEN-GAGAL": "Nomor ibu bermasalah",
 };
-const NAMA_PENERIMA: Record<string, string> = { IBU_NIFAS: "Ibu", BIDAN_KELURAHAN: "Bidan kelurahan", KEPALA_PUSKESMAS: "Kepala Puskesmas" };
+const NAMA_PENERIMA: Record<string, string> = { IBU_NIFAS: "Ibu", BIDAN_KELURAHAN: "Bidan kelurahan", BIDAN_KOORDINATOR: "Bidan koordinator", KEPALA_PUSKESMAS: "Kepala Puskesmas" };
 const STATUS_WA: Record<string, { label: string; kelas: string }> = {
   QUEUED: { label: "Dalam antrean", kelas: "text-tinta-redup" },
   SENT: { label: "Terkirim", kelas: "text-info" },
@@ -98,18 +179,20 @@ export default async function DetailPasien({
   const info = pesan ? PESAN[pesan] : undefined;
   const db = await createClient();
 
-  const [profil, { data: d }] = await Promise.all([
+  const [profil, { data: d }, { data: daftarKelurahan }] = await Promise.all([
     wajibLogin(),
     db
     .from("tr_discharge")
     .select(
       `*, kelurahan:m_kelurahan(nama_kelurahan, kecamatan), puskesmas:m_puskesmas(nama_puskesmas), rs:m_rumah_sakit(nama_rs),
        bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap, no_whatsapp),
+       penginput:users!tr_discharge_bidan_rs_id_fkey(nama_lengkap, role),
        laporan:tr_home_visit(*),
        alerts:tr_emergency_alert(id, jenis_masalah, waktu_laporan, is_resolved, catatan_tindakan, resolved_at, penangan:users!tr_emergency_alert_resolved_by_fkey(nama_lengkap))`,
     )
     .eq("id", id)
     .maybeSingle(),
+    db.from("m_kelurahan").select("id, nama_kelurahan, kecamatan, puskesmas_id").order("nama_kelurahan"),
   ]);
   if (!d) notFound();
   after(() => catatAkses(d.id, profil.id, "LIHAT"));
@@ -117,6 +200,10 @@ export default async function DetailPasien({
   const laporan = d.laporan as Record<string, string | number | boolean | null> | null;
   const alerts = ((d.alerts ?? []) as Alert[]).sort((a, b) => Number(a.is_resolved) - Number(b.is_resolved));
   const nakes = PERAN_NAKES.includes(profil.role);
+  const dihapus = !!d.dihapus_pada;
+  const bolehKelola = ["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"].includes(profil.role);
+  const bolehKlinis = profil.role === "SUPERADMIN_DINKES" || (!laporan && (profil.id === d.bidan_rs_id || (profil.role === "KEPALA_PUSKESMAS" && d.penginput?.role === "BIDAN_KOORDINATOR")));
+  const kelurahanTerkunci = !!laporan;
   const [{ data: dataWa }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan]] = await Promise.all([
     db.rpc("status_wa_pasien", { p_discharge: d.id }),
     dekripsiBanyak(db, [
@@ -144,6 +231,12 @@ export default async function DetailPasien({
           <p role={info.ok ? "status" : "alert"} className={`rounded-2xl px-4 py-3 text-sm font-semibold ${info.ok ? "bg-aman-50 text-aman" : "bg-bahaya-50 text-bahaya"}`}>
             {info.teks}
           </p>
+        )}
+
+        {dihapus && (
+          <section role="alert" className="rounded-2xl bg-bahaya-50 px-4 py-3 text-sm font-semibold text-bahaya">
+            Data ibu ini sudah dihapus dari daftar tampil{d.alasan_dihapus ? `: ${d.alasan_dihapus}` : ""} pada {formatWaktu(d.dihapus_pada)}.
+          </section>
         )}
 
         {alerts.length > 0 && (
@@ -215,7 +308,9 @@ export default async function DetailPasien({
             {alerts.some((a) => !a.is_resolved)
               ? "Langkah berikutnya: tangani tanda bahaya di atas, lalu catat tindakannya."
               : belumDikunjungi
-                ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
+                ? profil.role === "BIDAN_KELURAHAN"
+                  ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
+                  : "Langkah berikutnya: pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis."
                 : `Kunjungan rumah selesai. Pantau sampai kontrol ulang ${formatTanggal(d.jadwal_kunjungan_ulang)}.`}
           </p>
           <Linimasa
@@ -315,7 +410,7 @@ export default async function DetailPasien({
               <p className="text-sm text-tinta-redup">Belum ada pesan WhatsApp untuk pasien ini.</p>
             )}
             {riwayatWa?.some((w) => w.status_pengiriman === "FAILED" && w.peran_penerima !== "IBU_NIFAS") && (
-              <p className="mt-2 text-sm text-bahaya">Pesan ke petugas gagal. Hubungi bidan atau Kepala Puskesmas secara langsung agar tugas ini tidak terlewat.</p>
+              <p className="mt-2 text-sm text-bahaya">Pesan ke petugas gagal. Hubungi Bidan Kelurahan, Kepala Puskesmas, atau Bidan Koordinator secara langsung agar tugas ini tidak terlewat.</p>
             )}
           </Panel>
 
@@ -325,6 +420,105 @@ export default async function DetailPasien({
             <Item label="Diagnosis perawatan">{diagnosisPerawatan}</Item>
             <Item label="Anjuran perawatan di rumah">{rekomendasi}</Item>
           </Panel>
+
+          {bolehKelola && !dihapus && (
+            <Panel ikon={<Pencil className="size-4.5" />} judul="Ubah data ibu" buka>
+              <form action={ubahDataIbu} className="space-y-3">
+                <input type="hidden" name="id" value={d.id} />
+                <div>
+                  <label htmlFor="edit-nama" className="block text-xs text-tinta-redup">Nama ibu</label>
+                  <input id="edit-nama" name="nama_ibu" required defaultValue={d.nama_ibu} className="input" />
+                </div>
+                <div>
+                  <label htmlFor="edit-nik" className="block text-xs text-tinta-redup">NIK</label>
+                  <input id="edit-nik" name="nik" required defaultValue={nik} className="input" />
+                </div>
+                <div>
+                  <label htmlFor="edit-wa" className="block text-xs text-tinta-redup">Nomor WhatsApp ibu</label>
+                  <input id="edit-wa" name="no_whatsapp_ibu" required defaultValue={waIbu} className="input" />
+                </div>
+                <div>
+                  <label htmlFor="edit-alamat" className="block text-xs text-tinta-redup">Alamat lengkap</label>
+                  <input id="edit-alamat" name="alamat_lengkap" required defaultValue={d.alamat_lengkap} className="input" />
+                </div>
+                <div>
+                  <label htmlFor="edit-kelurahan" className="block text-xs text-tinta-redup">Kelurahan</label>
+                  <select id="edit-kelurahan" name="kelurahan_id" defaultValue={d.kelurahan_id} disabled={kelurahanTerkunci} className="input">
+                    {(daftarKelurahan ?? []).map((k) => (
+                      <option key={k.id} value={k.id}>{k.nama_kelurahan}, Kec. {k.kecamatan}</option>
+                    ))}
+                  </select>
+                  {kelurahanTerkunci && <input type="hidden" name="kelurahan_id" value={d.kelurahan_id} />}
+                  {kelurahanTerkunci && <p className="mt-1 text-xs text-tinta-redup">Kelurahan terkunci setelah laporan kunjungan masuk.</p>}
+                </div>
+                <div>
+                  <label htmlFor="edit-jadwal" className="block text-xs text-tinta-redup">Jadwal kontrol ulang</label>
+                  <input id="edit-jadwal" type="date" name="jadwal_kunjungan_ulang" required defaultValue={String(d.jadwal_kunjungan_ulang).slice(0, 10)} className="input" />
+                </div>
+                <div>
+                  <label htmlFor="edit-faskes" className="block text-xs text-tinta-redup">Faskes kontrol ulang</label>
+                  <select id="edit-faskes" name="faskes_kunjungan_ulang" defaultValue={d.faskes_kunjungan_ulang} className="input">
+                    <option value="RS">Rumah sakit</option>
+                    <option value="PUSKESMAS">Puskesmas</option>
+                  </select>
+                </div>
+                {bolehKlinis ? (
+                  <>
+                    <div>
+                      <label htmlFor="edit-diag-sebelum" className="block text-xs text-tinta-redup">Diagnosis sebelum pulang</label>
+                      <textarea id="edit-diag-sebelum" name="diagnosis_sebelum_pulang" defaultValue={diagnosisSebelum} rows={2} className="input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-diag-rawat" className="block text-xs text-tinta-redup">Diagnosis perawatan</label>
+                      <textarea id="edit-diag-rawat" name="diagnosis_perawatan" defaultValue={diagnosisPerawatan} rows={2} className="input" />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-rekomendasi" className="block text-xs text-tinta-redup">Rekomendasi perawatan di rumah</label>
+                      <textarea id="edit-rekomendasi" name="rekomendasi_perawatan_rumah" defaultValue={rekomendasi} rows={2} className="input" />
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-tinta-redup">Field klinis hanya dapat dikoreksi penginput sebelum laporan kunjungan masuk.</p>
+                )}
+                <div>
+                  <label htmlFor="edit-alasan" className="block text-xs text-tinta-redup">Alasan perubahan</label>
+                  <input id="edit-alasan" name="alasan" required minLength={5} placeholder="Mis. salah tulis nama dari berkas RS" className="input" />
+                </div>
+                <button className="btn-primary">Simpan perubahan</button>
+              </form>
+            </Panel>
+          )}
+
+          {((bolehKelola && !dihapus) || (profil.role === "SUPERADMIN_DINKES" && dihapus)) && (
+            <Panel ikon={<Trash2 className="size-4.5" />} judul="Hapus data ibu">
+              {bolehKelola && !dihapus && (
+                <form action={hapusPasien} className="space-y-2">
+                  <input type="hidden" name="id" value={d.id} />
+                  <p className="text-sm text-tinta-redup">Data hilang dari daftar tampil dan laporan, tetapi masih dapat dipulihkan Superadmin.</p>
+                  <label htmlFor="hapus-alasan" className="block text-xs text-tinta-redup">Alasan penghapusan</label>
+                  <input id="hapus-alasan" name="alasan" required minLength={5} placeholder="Mis. pasien dobel dengan data lain" className="input" />
+                  <button className="btn-primary bg-bahaya">Hapus dari daftar tampil</button>
+                </form>
+              )}
+              {profil.role === "SUPERADMIN_DINKES" && dihapus && (
+                <div className="space-y-4">
+                  <form action={pulihkanPasien} className="space-y-2">
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className="btn-primary">Pulihkan data</button>
+                  </form>
+                  <form action={hapusPermanen} className="space-y-2 border-t border-garis pt-3">
+                    <input type="hidden" name="id" value={d.id} />
+                    <p className="text-sm text-bahaya">Hapus permanen tidak dapat dibatalkan.</p>
+                    <label htmlFor="hard-alasan" className="block text-xs text-tinta-redup">Alasan hapus permanen</label>
+                    <input id="hard-alasan" name="alasan" required minLength={5} className="input" />
+                    <label htmlFor="hard-konfirmasi" className="block text-xs text-tinta-redup">Konfirmasi</label>
+                    <input id="hard-konfirmasi" name="konfirmasi" required placeholder="Ketik HAPUS" className="input" />
+                    <button className="btn-primary bg-bahaya">Hapus permanen</button>
+                  </form>
+                </div>
+              )}
+            </Panel>
+          )}
         </div>
       </main>
     </>

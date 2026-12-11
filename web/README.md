@@ -80,13 +80,15 @@ Database lokal (wajib untuk development, dijalankan dari folder `web/`):
 ```bash
 npx supabase start
 npx supabase status -o env   # isi .env.local dari output
-npx supabase db reset        # migrasi + seed
-node --env-file=.env.local scripts/buat-akun-uji.mjs   # 4 akun uji; dijalankan ulang = ganti kata sandi
+npx supabase db reset        # migrasi + seed master; lokal saja, jangan pakai --linked
+rm -rf .next                 # UUID master berubah setelah reset; buang cache lama
+npm run seed                 # akun uji + 7 pasien dummy lokal, aman diulang
+npm run dev
 ```
 
 Untuk project hosted, `npx supabase link` dan `npx supabase db push --include-seed` hanya dijalankan manual oleh pemilik project, bukan alur development harian.
 
-Akun uji: `bidan.rs@uji.test`, `bidan.gundih@uji.test`, `kapus.gundih@uji.test`, `dinkes@uji.test` (kata sandi = `AKUN_UJI_PASSWORD`).
+Akun uji: `bidan.rs@uji.test`, `bidan.gundih@uji.test`, `bikor.gundih@uji.test`, `kapus.gundih@uji.test`, `dinkes@uji.test` (kata sandi = `AKUN_UJI_PASSWORD`).
 
 ## WhatsApp (Cloud API Meta)
 

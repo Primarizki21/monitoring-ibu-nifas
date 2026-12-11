@@ -10,6 +10,7 @@ export const NAMA_PERAN: Record<Profil["role"], string> = {
   KEPALA_PUSKESMAS: "Kepala Puskesmas",
   BIDAN_KELURAHAN: "Bidan Kelurahan",
   BIDAN_RS: "Bidan RS",
+  BIDAN_KOORDINATOR: "Bidan Koordinator",
 };
 
 async function keluar() {
@@ -29,7 +30,7 @@ function inisial(nama: string) {
     .toUpperCase();
 }
 
-const BOLEH_KRS: Profil["role"][] = ["BIDAN_RS", "BIDAN_KELURAHAN"];
+const BOLEH_KRS: Profil["role"][] = ["BIDAN_RS", "BIDAN_KOORDINATOR"];
 
 export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dashboard" | "admin" | "akun" }) {
   const menu = [

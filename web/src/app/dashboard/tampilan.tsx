@@ -76,9 +76,9 @@ const WARNA = {
 function daftarIndikator(m: Metrics) {
   return [
     { judul: "Dipulangkan RS", nilai: m.total_dipulangkan, ikon: Hospital, warna: "info" },
-    { judul: "Kunjungan ≤ 2x24 jam", nilai: m.kunjungan_tepat_waktu, ikon: House, warna: "aman", kategori: "tepat_waktu" },
+    { judul: "Kunjungan ≤ 48 jam", nilai: m.kunjungan_tepat_waktu, ikon: House, warna: "aman", kategori: "tepat_waktu" },
     { judul: "Tidak dikunjungi", nilai: m.tidak_dikunjungi, ikon: Ban, warna: "bahaya", kategori: "tidak_dikunjungi" },
-    { judul: "Kunjungan > 2x24 jam", nilai: m.kunjungan_terlambat, ikon: Clock4, warna: "waspada", kategori: "terlambat" },
+    { judul: "Kunjungan > 48 jam", nilai: m.kunjungan_terlambat, ikon: Clock4, warna: "waspada", kategori: "terlambat" },
     { judul: "Komplikasi", nilai: m.komplikasi, ikon: Activity, warna: "waspada", kategori: "komplikasi" },
     { judul: "Tanda bahaya nifas", nilai: m.tanda_bahaya, ikon: TriangleAlert, warna: "bahaya", kategori: "tanda_bahaya" },
     { judul: "Meninggal", nilai: m.meninggal, ikon: HeartCrack, warna: "abu", kategori: "meninggal" },
@@ -237,7 +237,7 @@ function HariIni(d: Tampil) {
   const mendesak = antrean.filter((p) => new Date(p.deadline_sla).getTime() - sekarang < 12 * JAM).length;
   const jumlah = d.alerts.length + mendesak;
   const bidanKel = d.role === "BIDAN_KELURAHAN";
-  const bolehKrs = d.role === "BIDAN_RS" || bidanKel;
+  const bolehKrs = d.role === "BIDAN_RS" || d.role === "BIDAN_KOORDINATOR";
 
   return (
     <>
@@ -253,15 +253,15 @@ function HariIni(d: Tampil) {
         )}
       </p>
 
-      {d.role === "BIDAN_RS" && <KartuKrs bidanKel={false} />}
+      {bolehKrs && <KartuKrs susulan={d.role === "BIDAN_KOORDINATOR"} />}
 
       {!bidanKel && antrean.some((p) => !p.bidan_kelurahan_id) && (
         <p role="alert" className="rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
-          <span className="font-bold">{antrean.filter((p) => !p.bidan_kelurahan_id).length} ibu belum punya bidan kelurahan</span>, jadi tidak ada yang menerima tugas kunjungannya.
+          <span className="font-bold">{antrean.filter((p) => !p.bidan_kelurahan_id).length} ibu belum punya bidan kelurahan</span>, jadi tugas kunjungannya belum ada yang menjalankan.
           {d.role === "SUPERADMIN_DINKES" ? (
             <> Buat atau aktifkan akun bidan untuk kelurahannya di <Link href="/admin" className="tautan font-semibold">Master & akun</Link>; ibu ini akan langsung ditugaskan.</>
           ) : (
-            " Minta admin Dinas Kesehatan menambahkan bidan untuk kelurahannya, dan atur kunjungan secara langsung sementara itu."
+            " Minta Superadmin Dinkes menambahkan bidan untuk kelurahannya, dan atur kunjungan secara langsung sementara itu."
           )}
         </p>
       )}
@@ -327,14 +327,13 @@ function HariIni(d: Tampil) {
 
         <div className="space-y-6">
           <Cakupan m={d.metrics} href={tautan(d.params, { tab: "laporan" })} />
-          {bidanKel && bolehKrs && <KartuKrs bidanKel />}
         </div>
       </div>
     </>
   );
 }
 
-function KartuKrs({ bidanKel }: { bidanKel: boolean }) {
+function KartuKrs({ susulan }: { susulan: boolean }) {
   return (
     <Link
       href="/krs"
@@ -346,7 +345,7 @@ function KartuKrs({ bidanKel }: { bidanKel: boolean }) {
       <span className="min-w-0 flex-1">
         <span className="block text-xl font-extrabold">Pulangkan pasien</span>
         <span className="block text-sm text-white/80">
-          {bidanKel ? "Catat ibu yang baru pulang dari RS di kelurahan Anda." : "Isi data saat ibu keluar rumah sakit. Bidan kelurahan langsung mendapat tugas."}
+          {susulan ? "Catat ibu yang belum tercatat oleh bidan RS. Bidan kelurahan langsung mendapat tugas." : "Isi data saat ibu keluar rumah sakit. Bidan kelurahan langsung mendapat tugas."}
         </span>
       </span>
     </Link>
@@ -447,8 +446,8 @@ function Laporan(d: Tampil) {
 const CHIP: { kategori?: Kategori; label: string; kunci: keyof Metrics }[] = [
   { label: "Semua", kunci: "total_dipulangkan" },
   { kategori: "menunggu", label: "Menunggu kunjungan", kunci: "menunggu_kunjungan" },
-  { kategori: "tepat_waktu", label: "≤ 2x24 jam", kunci: "kunjungan_tepat_waktu" },
-  { kategori: "terlambat", label: "> 2x24 jam", kunci: "kunjungan_terlambat" },
+  { kategori: "tepat_waktu", label: "≤ 48 jam", kunci: "kunjungan_tepat_waktu" },
+  { kategori: "terlambat", label: "> 48 jam", kunci: "kunjungan_terlambat" },
   { kategori: "tidak_dikunjungi", label: "Tidak dikunjungi", kunci: "tidak_dikunjungi" },
   { kategori: "tanda_bahaya", label: "Tanda bahaya", kunci: "tanda_bahaya" },
   { kategori: "komplikasi", label: "Komplikasi", kunci: "komplikasi" },

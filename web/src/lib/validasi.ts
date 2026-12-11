@@ -20,7 +20,7 @@ export const nomorWhatsapp = z
   .string()
   .trim()
   .transform((v) => v.replace(/[\s-]/g, "").replace(/^0/, "+62").replace(/^62/, "+62"))
-  .pipe(z.string().regex(/^\+62[0-9]{8,13}$/, "Nomor WhatsApp harus berformat +62"));
+  .pipe(z.string().regex(/^\+628[0-9]{7,11}$/, "Nomor WhatsApp harus nomor seluler Indonesia (08...)"));
 
 export const dischargeSchema = z.object({
   nik: z.string().regex(/^[0-9]{16}$/, "NIK harus 16 digit angka"),
@@ -34,8 +34,23 @@ export const dischargeSchema = z.object({
   jadwal_kunjungan_ulang: z.iso.date(),
   faskes_kunjungan_ulang: z.enum(["RS", "PUSKESMAS"]),
   is_readmission: z.boolean().default(false),
-  // Hanya dipakai bila penginput bidan kelurahan; Bidan RS selalu memakai RS-nya sendiri.
+  // Hanya dipakai bila penginput Bidan Koordinator; Bidan RS selalu memakai RS-nya sendiri.
   rs_asal_id: z.uuid("Pilih rumah sakit asal").optional(),
+});
+
+// Koreksi data ibu/KRS oleh admin wilayah; alasan wajib dicatat di audit.
+export const ubahDataIbuSchema = z.object({
+  nama_ibu: z.string().trim().min(2, "Wajib diisi"),
+  nik: z.string().regex(/^[0-9]{16}$/, "NIK harus 16 digit angka"),
+  no_whatsapp_ibu: nomorWhatsapp,
+  alamat_lengkap: z.string().trim().min(5, "Isi alamat lengkap"),
+  kelurahan_id: z.uuid(),
+  jadwal_kunjungan_ulang: z.iso.date(),
+  faskes_kunjungan_ulang: z.enum(["RS", "PUSKESMAS"]),
+  diagnosis_sebelum_pulang: z.string().trim().min(2, "Wajib diisi").optional(),
+  diagnosis_perawatan: z.string().trim().min(2, "Wajib diisi").optional(),
+  rekomendasi_perawatan_rumah: z.string().trim().min(2, "Wajib diisi").optional(),
+  alasan: z.string().trim().min(5, "Alasan wajib diisi (minimal 5 huruf)"),
 });
 
 export const kunjunganSchema = z.object({
@@ -54,7 +69,7 @@ export const kunjunganSchema = z.object({
 
 // Form admin Dinkes. Semua field faskes opsional di level skema; aturan role
 // ditegakkan di superRefine agar payload tidak bergantung pada UI.
-export const rolePenggunaSchema = z.enum(["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KELURAHAN", "BIDAN_RS"]);
+export const rolePenggunaSchema = z.enum(["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KELURAHAN", "BIDAN_RS", "BIDAN_KOORDINATOR"]);
 
 export const adminPuskesmasSchema = z.object({
   nama_puskesmas: z.string().trim().min(2, "Nama Puskesmas wajib diisi"),
@@ -87,6 +102,9 @@ const adminAkunDasar = z.object({
 function aturanFaskes(v: z.infer<typeof adminAkunDasar>, ctx: z.RefinementCtx) {
   if (v.role === "KEPALA_PUSKESMAS" && !v.puskesmas_id) {
     ctx.addIssue({ code: "custom", path: ["puskesmas_id"], message: "Pilih Puskesmas untuk Kepala Puskesmas" });
+  }
+  if (v.role === "BIDAN_KOORDINATOR" && !v.puskesmas_id) {
+    ctx.addIssue({ code: "custom", path: ["puskesmas_id"], message: "Pilih Puskesmas untuk Bidan Koordinator" });
   }
   if (v.role === "BIDAN_RS" && !v.rumah_sakit_id) {
     ctx.addIssue({ code: "custom", path: ["rumah_sakit_id"], message: "Pilih RS untuk Bidan RS" });
