@@ -47,6 +47,7 @@ export type DataTampilan = {
   nama: string;
   salam: string;
   role: Role;
+  idSaya: string;
   cakupan: string;
   diperbarui: string;
   filter: { mulai: string; selesai: string };
@@ -233,10 +234,12 @@ function FilterLipat(d: Tampil) {
 // "Hari ini": hanya yang perlu dikerjakan sekarang, paling mendesak di atas.
 function HariIni(d: Tampil) {
   const sekarang = Date.now();
-  const antrean = d.antrean;
+  const bidanKel = d.role === "BIDAN_KELURAHAN";
+  // Bidan kelurahan: hanya ibu yang menjadi gilirannya; ibu lain di puskesmas ditangani rekannya.
+  const antrean = bidanKel ? d.antrean.filter((p) => p.bidan_kelurahan_id === d.idSaya) : d.antrean;
+  const milikRekan = d.antrean.length - antrean.length;
   const mendesak = antrean.filter((p) => new Date(p.deadline_sla).getTime() - sekarang < 12 * JAM).length;
   const jumlah = d.alerts.length + mendesak;
-  const bidanKel = d.role === "BIDAN_KELURAHAN";
   const bolehKrs = d.role === "BIDAN_RS" || d.role === "BIDAN_KOORDINATOR";
 
   return (
@@ -257,11 +260,11 @@ function HariIni(d: Tampil) {
 
       {!bidanKel && antrean.some((p) => !p.bidan_kelurahan_id) && (
         <p role="alert" className="rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
-          <span className="font-bold">{antrean.filter((p) => !p.bidan_kelurahan_id).length} ibu belum punya bidan kelurahan</span>, jadi tugas kunjungannya belum ada yang menjalankan.
+          <span className="font-bold">{antrean.filter((p) => !p.bidan_kelurahan_id).length} ibu belum punya bidan penanggung jawab</span> karena puskesmasnya belum punya bidan kelurahan aktif, jadi tugas kunjungannya belum ada yang menjalankan.
           {d.role === "SUPERADMIN_DINKES" ? (
-            <> Buat atau aktifkan akun bidan untuk kelurahannya di <Link href="/admin" className="tautan font-semibold">Master & akun</Link>; ibu ini akan langsung ditugaskan.</>
+            <> Buat atau aktifkan akun bidan kelurahan di puskesmasnya lewat <Link href="/admin" className="tautan font-semibold">Master & akun</Link>; ibu ini akan langsung ditugaskan.</>
           ) : (
-            " Minta Superadmin Dinkes menambahkan bidan untuk kelurahannya, dan atur kunjungan secara langsung sementara itu."
+            " Minta Superadmin Dinkes menambahkan bidan kelurahan untuk puskesmasnya, dan atur kunjungan secara langsung sementara itu."
           )}
         </p>
       )}
@@ -275,6 +278,14 @@ function HariIni(d: Tampil) {
           </h2>
           {antrean.length > 0 && (
             <p className="text-sm text-tinta-redup">{antrean.length} ibu, diurutkan dari batas waktu terdekat.</p>
+          )}
+          {bidanKel && milikRekan > 0 && (
+            <p className="text-sm text-tinta-redup">
+              {milikRekan} ibu lain di puskesmas Anda sedang ditangani rekan bidan.{" "}
+              <Pindah href={tautan(d.params, { tab: "data", kategori: "menunggu" })} className="tautan">
+                Lihat semua
+              </Pindah>
+            </p>
           )}
 
           {antrean.length ? (
@@ -292,6 +303,7 @@ function HariIni(d: Tampil) {
                       {p.kelurahan ? `Kel. ${p.kelurahan.nama_kelurahan}, ` : ""}
                       {p.alamat_lengkap}
                     </p>
+                    {!bidanKel && <p className="truncate text-sm text-tinta-redup">Bidan: {p.bidan?.nama_lengkap ?? "belum ada"}</p>}
                   </div>
                   <div className="flex flex-1 justify-end gap-2 sm:flex-none">
                     <a
@@ -478,6 +490,7 @@ function TabData(d: Tampil) {
       <DaftarPasien
         pasien={d.pasien}
         role={d.role}
+        idSaya={d.idSaya}
         judul={aktif.kategori ? `Ibu nifas: ${aktif.label.toLowerCase()}` : "Semua data ibu nifas"}
         sub={d.totalPasien > d.pasien.length && !d.kategori ? `${d.pasien.length} dari ${d.totalPasien} ibu terbaru; persempit rentang tanggal atau unduh CSV untuk semuanya` : `${d.pasien.length} ibu, kepulangan terbaru di atas`}
         aksi={
@@ -490,20 +503,24 @@ function TabData(d: Tampil) {
   );
 }
 
-function DaftarPasien(props: { pasien: BarisPasien[]; role: Role; judul: string; sub: string; aksi?: React.ReactNode }) {
+type PropsDaftar = { pasien: BarisPasien[]; role: Role; idSaya: string; judul: string; sub: string; aksi?: React.ReactNode };
+
+function DaftarPasien(props: PropsDaftar) {
   // key = judul: batas tampilan kembali ke awal saat kategori berganti
   return <DaftarBertahap key={props.judul} {...props} />;
 }
 
 const PER_HALAMAN = 50;
 
+const namaBidan = (p: BarisPasien, idSaya: string) => (p.bidan_kelurahan_id === idSaya ? "Anda" : (p.bidan?.nama_lengkap ?? "Belum ada"));
+
 // Menggambar 50 baris dulu: 500 baris sekaligus membuat pindah tab terasa lambat.
-function DaftarBertahap({ pasien: daftar, role, judul, sub, aksi }: { pasien: BarisPasien[]; role: Role; judul: string; sub: string; aksi?: React.ReactNode }) {
+function DaftarBertahap({ pasien: daftar, role, idSaya, judul, sub, aksi }: PropsDaftar) {
   const [batas, setBatas] = useState(PER_HALAMAN);
   const [cari, setCari] = useState("");
   const kata = cari.trim().toLowerCase();
   const semua = kata
-    ? daftar.filter((p) => `${p.nama_ibu} ${p.alamat_lengkap} ${p.kelurahan?.nama_kelurahan ?? ""}`.toLowerCase().includes(kata))
+    ? daftar.filter((p) => `${p.nama_ibu} ${p.alamat_lengkap} ${p.kelurahan?.nama_kelurahan ?? ""} ${p.bidan?.nama_lengkap ?? ""}`.toLowerCase().includes(kata))
     : daftar;
   const pasien = semua.slice(0, batas);
   const sisa = semua.length - pasien.length;
@@ -517,7 +534,7 @@ function DaftarBertahap({ pasien: daftar, role, judul, sub, aksi }: { pasien: Ba
         {aksi}
         {daftar.length > 5 && (
           <label className="w-full sm:w-64">
-            <span className="sr-only">Cari nama, alamat, atau kelurahan</span>
+            <span className="sr-only">Cari nama, alamat, kelurahan, atau bidan</span>
             <input type="search" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama atau alamat ibu" className="input text-sm" />
           </label>
         )}
@@ -542,6 +559,7 @@ function DaftarBertahap({ pasien: daftar, role, judul, sub, aksi }: { pasien: Ba
                       <p className="text-sm text-tinta-redup">
                         {p.kelurahan ? `Kel. ${p.kelurahan.nama_kelurahan}` : p.alamat_lengkap}. Pulang {formatWaktu(p.waktu_krs)}
                       </p>
+                      <p className="text-sm text-tinta-redup">Bidan: {namaBidan(p, idSaya)}</p>
                     </div>
                     {belum && <SlaRing waktuKrs={p.waktu_krs} deadline={p.deadline_sla} statusKunjungan={p.status_kunjungan} ukuran="kecil" />}
                   </div>
@@ -550,7 +568,7 @@ function DaftarBertahap({ pasien: daftar, role, judul, sub, aksi }: { pasien: Ba
                     <Badge status={p.status_kesehatan} />
                   </div>
                   <div className="flex gap-2">
-                    {role === "BIDAN_KELURAHAN" && belum && (
+                    {role === "BIDAN_KELURAHAN" && belum && p.bidan_kelurahan_id === idSaya && (
                       <Link href={`/visit/${p.token_kunjungan}`} className="btn-primary min-h-11 flex-1 text-sm">
                         Isi laporan
                       </Link>
@@ -570,6 +588,7 @@ function DaftarBertahap({ pasien: daftar, role, judul, sub, aksi }: { pasien: Ba
                 <tr>
                   <th className="px-5 py-3 font-semibold">Nama ibu</th>
                   <th className="px-4 py-3 font-semibold">Alamat</th>
+                  <th className="px-4 py-3 font-semibold">Bidan penanggung jawab</th>
                   <th className="hidden px-4 py-3 font-semibold xl:table-cell">WhatsApp</th>
                   <th className="px-4 py-3 font-semibold">Pulang dari RS</th>
                   <th className="px-4 py-3 font-semibold">Kunjungan</th>
@@ -589,6 +608,7 @@ function DaftarBertahap({ pasien: daftar, role, judul, sub, aksi }: { pasien: Ba
                           {p.kelurahan && <span className="text-tinta-redup">, {p.kelurahan.nama_kelurahan}</span>}
                         </span>
                       </td>
+                      <td className="px-4 py-3">{namaBidan(p, idSaya)}</td>
                       <td className="hidden px-4 py-3 tabular-nums xl:table-cell">{p.no_whatsapp_ibu}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-tinta-redup">{formatWaktu(p.waktu_krs)}</td>
                       <td className="px-4 py-3">
@@ -603,7 +623,7 @@ function DaftarBertahap({ pasien: daftar, role, judul, sub, aksi }: { pasien: Ba
                       </td>
                       <td className="whitespace-nowrap px-5 py-3 text-right">
                         <div className="flex justify-end gap-2">
-                          {role === "BIDAN_KELURAHAN" && belum && (
+                          {role === "BIDAN_KELURAHAN" && belum && p.bidan_kelurahan_id === idSaya && (
                             <Link href={`/visit/${p.token_kunjungan}`} className="rounded-lg bg-selat px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-selat-tua">
                               Isi laporan
                             </Link>

@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     if (!puskesmasAsal) return galat(422, "validation_error", "Data tidak valid.", { errors: { asal_faskes: ["Puskesmas asal tidak terisi pada akun Anda"] } });
   }
   // Kelurahan wajib dikenal (menolak ID basi dari cache master); Bikor hanya untuk wilayah puskesmasnya.
-  const { data: kel } = await createAdminClient().from("m_kelurahan").select("puskesmas_id").eq("id", input.kelurahan_id).maybeSingle();
+  const { data: kel } = await createAdminClient().from("m_kelurahan").select("puskesmas_id").eq("id", input.kelurahan_id).eq("aktif", true).maybeSingle();
   if (!kel) {
     return galat(422, "validation_error", "Kelurahan tidak dikenal. Muat ulang halaman lalu coba lagi.", { errors: { kelurahan_id: ["Muat ulang halaman lalu coba lagi"] } });
   }

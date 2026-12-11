@@ -6,11 +6,14 @@ import { createClient } from "@/lib/supabase/server";
 import { TANGGAL, UUID } from "@/lib/validasi";
 import { TampilanDashboard } from "./tampilan";
 
+// Bidan kelurahan terikat ke satu kelurahan; cakupan kerjanya seluruh puskesmas kelurahan itu.
+const puskesmasBidan = (p: Profil, m: MasterFaskes) => m.kelurahan.find((x) => x.id === p.kelurahan_id)?.puskesmas_id;
+
 // Nama wilayah yang dicakup data pengguna, diambil dari tabel master yang sudah dimuat.
 function namaCakupan(p: Profil, m: MasterFaskes) {
   if (p.role === "SUPERADMIN_DINKES") return "Dinas Kesehatan Kota Surabaya";
   if (p.role === "KEPALA_PUSKESMAS" || p.role === "BIDAN_KOORDINATOR") return m.puskesmas.find((x) => x.id === p.puskesmas_id)?.nama_puskesmas ?? "Puskesmas";
-  if (p.role === "BIDAN_KELURAHAN") return `Kelurahan ${m.kelurahan.find((x) => x.id === p.kelurahan_id)?.nama_kelurahan ?? ""}`;
+  if (p.role === "BIDAN_KELURAHAN") return m.puskesmas.find((x) => x.id === puskesmasBidan(p, m))?.nama_puskesmas ?? "Puskesmas";
   return m.rs.find((x) => x.id === p.rumah_sakit_id)?.nama_rs ?? "Rumah sakit";
 }
 
@@ -37,8 +40,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ]);
 
   const bisaPilihPuskesmas = profil.role === "SUPERADMIN_DINKES" || profil.role === "BIDAN_RS";
-  const kelurahan =
-    profil.role === "BIDAN_KELURAHAN" ? null : master.kelurahan.filter((k) => !["KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"].includes(profil.role) || k.puskesmas_id === profil.puskesmas_id);
+  const puskesmasSaya = profil.role === "BIDAN_KELURAHAN" ? puskesmasBidan(profil, master) : profil.puskesmas_id;
+  const kelurahan = master.kelurahan.filter((k) => !["KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR", "BIDAN_KELURAHAN"].includes(profil.role) || k.puskesmas_id === puskesmasSaya);
   const cakupan = namaCakupan(profil, master);
   const jam = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta", hour: "numeric", hourCycle: "h23" }));
   const salam = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
@@ -50,6 +53,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         nama={profil.nama_lengkap}
         salam={salam}
         role={profil.role}
+        idSaya={profil.id}
         cakupan={cakupan}
         diperbarui={new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
         filter={{ mulai: filter.mulai, selesai: filter.selesai }}
@@ -60,7 +64,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         antrean={antrean}
         alerts={alerts}
         puskesmas={bisaPilihPuskesmas ? master.puskesmas.map((p) => ({ id: p.id, nama: p.nama_puskesmas })) : null}
-        kelurahan={kelurahan?.map((k) => ({ id: k.id, nama: k.nama_kelurahan, puskesmas_id: k.puskesmas_id })) ?? null}
+        kelurahan={kelurahan.map((k) => ({ id: k.id, nama: k.nama_kelurahan, puskesmas_id: k.puskesmas_id }))}
       />
     </>
   );

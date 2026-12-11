@@ -142,14 +142,17 @@ async function tambahKelurahan(formData: FormData) {
   berhasil("Kelurahan ditambahkan.");
 }
 
-// Audit B4: pasien yang dipulangkan saat kelurahannya belum punya bidan aktif ikut ditugaskan
-// ke bidan yang baru dibuat/diaktifkan. Hanya pasien yang belum dikunjungi.
+// Audit B4: pasien yang dipulangkan saat puskesmasnya belum punya bidan kelurahan aktif ikut
+// ditugaskan ke bidan yang baru dibuat/diaktifkan. Hanya pasien yang belum dikunjungi.
 async function tugaskanPasienTanpaBidan(bidanId: string, kelurahanId: string | null | undefined) {
   if (!kelurahanId) return 0;
-  const { data, error } = await createAdminClient()
+  const admin = createAdminClient();
+  const { data: kel } = await admin.from("m_kelurahan").select("puskesmas_id").eq("id", kelurahanId).maybeSingle();
+  if (!kel) return 0;
+  const { data, error } = await admin
     .from("tr_discharge")
     .update({ bidan_kelurahan_id: bidanId })
-    .eq("kelurahan_id", kelurahanId)
+    .eq("puskesmas_id", kel.puskesmas_id)
     .is("bidan_kelurahan_id", null)
     .in("status_kunjungan", ["PENDING", "NOT_VISITED"])
     .select("id");

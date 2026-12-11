@@ -14,7 +14,8 @@ export const ambilMasterFaskes = unstable_cache(
     const db = createAdminClient();
     const [pkm, kel, rs] = await Promise.all([
       db.from("m_puskesmas").select("id, nama_puskesmas").order("nama_puskesmas"),
-      db.from("m_kelurahan").select("id, nama_kelurahan, puskesmas_id, kecamatan").order("nama_kelurahan"),
+      // Kelurahan nonaktif (di luar wilayah) tidak bisa dipilih lagi; riwayat pasiennya tetap terbaca lewat join.
+      db.from("m_kelurahan").select("id, nama_kelurahan, puskesmas_id, kecamatan").eq("aktif", true).order("nama_kelurahan"),
       db.from("m_rumah_sakit").select("id, nama_rs"),
     ]);
 
@@ -24,6 +25,6 @@ export const ambilMasterFaskes = unstable_cache(
       rs: rs.data ?? [],
     };
   },
-  ["master-faskes-surabaya"],
+  ["master-faskes-surabaya-v2"],
   { revalidate: 86400, tags: ["master_data"] },
 );

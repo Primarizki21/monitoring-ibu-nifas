@@ -68,7 +68,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 | **Input Data Pemulangan (KRS)** | RW (unit RS) | - | - | RW (kelurahan dalam puskesmasnya) | R | - |
 | **Terima Notifikasi Penugasan WA** | - | R | R | R | - | - |
 | **Form Laporan Kunjungan Rumah** | - | RW | R | - | R | - |
-| **Akses Dashboard Wilayah Terkait** | R (Unit RS) | R (Kelurahan) | R (Puskesmas) | R (Puskesmas) | RW (Kota) | - |
+| **Akses Dashboard Wilayah Terkait** | R (Unit RS) | R (Puskesmas) | R (Puskesmas) | R (Puskesmas) | RW (Kota) | - |
 | **Peringatan Darurat (Red Alert)** | R | RW | RW | RW | RW | - |
 | **Terima WA Edukasi & Pengingat** | - | - | - | - | - | R |
 | **Manajemen Master Faskes & User** | - | - | - | - | RW (`/admin`, `/admin/master`) | - |
@@ -82,6 +82,26 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 * **Kecamatan Mulyorejo:** Puskesmas Mulyorejo; RS Universitas Airlangga (RSUA).
 * **Kecamatan Simokerto:** Puskesmas Simolawang, Puskesmas Tambak Rejo, Puskesmas Sidotopo Wetan; RS Adi Husada Kapasari, RSUP Kemenkes Surabaya.
 * **Kecamatan Tambaksari:** Puskesmas Pacar Keling, Puskesmas Rangkah, Puskesmas Gading; RSIA Adi Guna, RS Adi Husada Undaan.
+
+**Wilayah kerja puskesmas (daftar resmi, Desember 2026).** Bidan Kelurahan terdaftar di satu kelurahan, tetapi melihat dan menerima giliran pasien dari seluruh kelurahan puskesmasnya. Dashboard "Hari ini" hanya menampilkan ibu yang menjadi gilirannya; tab data menampilkan semua ibu di puskesmas beserta bidan penanggung jawabnya.
+
+| Puskesmas | Kecamatan | Kelurahan |
+|---|---|---|
+| Dupak | Krembangan | Dupak |
+| Gundih | Bubutan | Gundih, Bubutan |
+| Tembok Dukuh | Bubutan | Tembok Dukuh, Jepara, Alun-Alun Contong |
+| Mojo | Gubeng | Mojo, Airlangga, Gubeng |
+| Pucang Sewu | Gubeng | Pucang Sewu, Kertajaya, Barata Jaya |
+| Bulak Banteng | Kenjeran | Bulak Banteng |
+| Tambak Wedi | Kenjeran | Tambak Wedi |
+| Tanah Kali Kedinding | Kenjeran | Tanah Kali Kedinding |
+| Mulyorejo | Mulyorejo | Mulyorejo, Kejawan Putih Tambak, Manyar Sabrangan |
+| Sidotopo Wetan | Kenjeran | Sidotopo Wetan |
+| Simolawang | Simokerto | Simolawang, Sidodadi |
+| Tambak Rejo | Simokerto | Tambakrejo, Simokerto, Kapasan |
+| Gading | Tambaksari | Gading, Kapas Madya Baru, Dukuh Setro |
+| Pacar Keling | Tambaksari | Pacar Keling, Pacar Kembang |
+| Rangkah | Tambaksari | Rangkah, Ploso, Tambaksari |
 
 ---
 
@@ -112,7 +132,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 ### Tahap 1: Input Data Pemulangan Pasien (Bidan RS atau Bidan Koordinator)
 1. Bidan RS (untuk pasien dari unit RS-nya) atau Bidan Koordinator (default: ibu yang melahirkan dan pulang dari Puskesmas-nya sendiri; dapat diganti RS asal mana saja di Surabaya untuk ibu yang berdomisili di kelurahan wilayah puskesmasnya) mengakses antarmuka formulir pemulangan pasien (KRS).
 2. Memasukkan data identitas: NIK (16 digit), nama lengkap ibu, nomor WhatsApp aktif, alamat lengkap domisili.
-3. Memilih kelurahan lewat satu kolom pencarian (ketik untuk menyaring). Sistem otomatis mengaitkan data dengan Puskesmas pembina dan akun Bidan Kelurahan yang bertugas.
+3. Memilih kelurahan lewat satu kolom pencarian (ketik untuk menyaring). Sistem otomatis mengaitkan data dengan Puskesmas pembina, lalu menugaskan satu Bidan Kelurahan di puskesmas itu secara bergiliran: bidan yang paling lama tidak mendapat pasien menerima berikutnya (yang belum pernah didahulukan, lalu akun terlama). Bidan nonaktif dilewati. Bila puskesmas belum punya Bidan Kelurahan aktif, tugas hanya dikirim ke Kepala Puskesmas dan Bidan Koordinator.
 4. Memasukkan data klinis: Diagnosis sebelum dipulangkan, diagnosis perawatan, anjuran/rekomendasi perawatan di rumah (perawatan luka, obat, nutrisi), tanggal jadwal kontrol ulang, dan fasilitas kesehatan rujukan kontrol (RS / Puskesmas).
 5. Bidan menekan tombol **"Simpan & Pulangkan Pasien"**.
 6. Sistem menetapkan waktu resmi keluar rumah sakit ($T_0 = \text{Waktu KRS}$), menghitung batas waktu SLA ($T_{\text{deadline}} = T_0 + 48\text{ jam}$), dan menerbitkan token kunjungan 64 hex yang berlaku 7 hari.
