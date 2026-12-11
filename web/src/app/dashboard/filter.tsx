@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
+import { PilihCari } from "@/components/pilih-cari";
 
 type Opsi = { id: string; nama: string };
 
@@ -51,27 +52,31 @@ export function FilterDashboard({
       {puskesmas && (
         <label className="text-xs font-semibold text-tinta-redup">
           Puskesmas
-          <select value={pkmAktif} onChange={(e) => ubah({ puskesmas_id: e.target.value, kelurahan_id: "" })} className="input mt-1 min-h-11 py-2 text-sm">
-            <option value="">Semua</option>
-            {puskesmas.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nama}
-              </option>
-            ))}
-          </select>
+          <PilihCari
+            options={puskesmas.map((p) => ({ value: p.id, label: p.nama }))}
+            value={pkmAktif}
+            onChange={(v) => ubah({ puskesmas_id: v, kelurahan_id: "" })}
+            allowEmpty
+            kosongLabel="Semua"
+            placeholder="Semua"
+            ariaLabel="Puskesmas"
+            className="input mt-1 min-h-11 w-full py-2 text-sm"
+          />
         </label>
       )}
       {kelurahan && (
         <label className="text-xs font-semibold text-tinta-redup">
           Kelurahan
-          <select value={kelAktif} onChange={(e) => ubah({ kelurahan_id: e.target.value })} className="input mt-1 min-h-11 py-2 text-sm">
-            <option value="">Semua</option>
-            {kelurahanTampil.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.nama}
-              </option>
-            ))}
-          </select>
+          <PilihCari
+            options={kelurahanTampil.map((k) => ({ value: k.id, label: k.nama }))}
+            value={kelAktif}
+            onChange={(v) => ubah({ kelurahan_id: v })}
+            allowEmpty
+            kosongLabel="Semua"
+            placeholder="Semua"
+            ariaLabel="Kelurahan"
+            className="input mt-1 min-h-11 w-full py-2 text-sm"
+          />
         </label>
       )}
       {memuat && <LoaderCircle className="mb-2.5 size-5 animate-spin text-selat" aria-label="Memuat data" />}
