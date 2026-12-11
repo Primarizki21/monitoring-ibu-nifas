@@ -19,6 +19,14 @@ async function masuk(page: Page, email: string) {
   return Date.now() - mulai;
 }
 
+// Isian searchable (PilihCari): fokus, ketik untuk menyaring, klik opsi yang cocok.
+async function pilihCari(page: Page, label: string, teks: string) {
+  const isian = page.getByLabel(label);
+  await isian.click();
+  await isian.fill(teks);
+  await page.locator('[role="option"]', { hasText: teks }).first().click();
+}
+
 // Template WA yang sudah masuk antrean untuk pasien uji (diisi di latar belakang lewat after()).
 async function templateWa(nama = NAMA) {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
@@ -69,7 +77,7 @@ test("Bidan RS memulangkan pasien", async ({ page }) => {
   await page.getByLabel("Nama lengkap ibu").fill(NAMA);
   await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-1111");
   await page.getByRole("button", { name: "Lanjut" }).click();
-  await page.getByLabel("Kelurahan").selectOption({ label: "Gundih" });
+  await pilihCari(page, "Kelurahan", "Gundih");
   await page.getByLabel("Alamat lengkap").fill("Jl. Uji Coba No. 1");
   await page.getByRole("button", { name: "Lanjut" }).click();
   await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum normal hari ke-2");
@@ -162,17 +170,42 @@ test("Bidan Koordinator memulangkan pasien di wilayah puskesmasnya", async ({ pa
   await page.getByRole("navigation", { name: "Menu utama" }).getByRole("link", { name: "Pulangkan pasien" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Pulangkan pasien" })).toBeVisible();
 
-  // Langkah 1 tidak bisa dilewati tanpa memilih RS asal.
+  // Default asal = Puskesmas Bikor sendiri, langkah 1 lanjut tanpa memilih RS.
   await page.getByLabel("NIK").fill(NIK_BIKOR);
   await page.getByLabel("Nama lengkap ibu").fill(NAMA_BIKOR);
   await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-3333");
   await page.getByRole("button", { name: "Lanjut" }).click();
-  await expect(page.getByText("Pilih rumah sakit asal")).toBeVisible();
-  await page.getByLabel("Rumah sakit asal").selectOption({ index: 1 });
-  await page.getByRole("button", { name: "Lanjut" }).click();
-
-  await page.getByLabel("Kelurahan").selectOption({ label: "Gundih" });
+  await pilihCari(page, "Kelurahan", "Gundih");
   await page.getByLabel("Alamat lengkap").fill("Jl. Uji Bikor No. 3");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum spontan hari ke-1");
+  await page.getByLabel("Diagnosis perawatan").fill("Observasi nifas");
+  await page.getByLabel("Anjuran perawatan di rumah").fill("ASI eksklusif");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await page.getByLabel("Tanggal kontrol ulang").fill(new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
+  await expect(page.getByText("Pasien sudah tercatat")).toBeVisible();
+});
+
+test("Bidan Koordinator mengganti asal ke rumah sakit", async ({ page }) => {
+  const namaRs = NAMA_BIKOR.replace("Uji Bikor", "Uji Bikor RS");
+  const nikRs = NIK_BIKOR.replace(/^3577/, "3576");
+  await masuk(page, "bikor.gundih@uji.test");
+  await page.getByRole("navigation", { name: "Menu utama" }).getByRole("link", { name: "Pulangkan pasien" }).click();
+  const radioRs = page.getByRole("radio", { name: /Rumah sakit/ });
+  await radioRs.click();
+  await expect(radioRs).toBeChecked();
+  await page.getByLabel("NIK").fill(nikRs);
+  await page.getByLabel("Nama lengkap ibu").fill(namaRs);
+  await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-4444");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  // Langkah 1 tidak bisa dilewati tanpa memilih RS asal.
+  await expect(page.getByText("Pilih rumah sakit asal")).toBeVisible();
+  await page.getByLabel("Rumah sakit asal").click();
+  await page.locator('[role="option"]').first().click();
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await pilihCari(page, "Kelurahan", "Gundih");
+  await page.getByLabel("Alamat lengkap").fill("Jl. Uji Bikor RS No. 4");
   await page.getByRole("button", { name: "Lanjut" }).click();
   await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum spontan hari ke-1");
   await page.getByLabel("Diagnosis perawatan").fill("Observasi nifas");
@@ -263,7 +296,7 @@ test("Dinkes: filter dan tab bekerja tanpa muat ulang halaman", async ({ page })
 
   await page.getByRole("link", { name: "Laporan", exact: true }).click();
   await page.getByRole("button", { name: /Ubah filter/ }).click();
-  await page.getByLabel("Puskesmas").selectOption({ label: "Puskesmas Gundih" });
+  await pilihCari(page, "Puskesmas", "Puskesmas Gundih");
   await expect(page).toHaveURL(/puskesmas_id=/);
   await page.getByRole("link", { name: "Data ibu nifas", exact: true }).click();
   await expect(page).toHaveURL(/tab=data.*|.*puskesmas_id=.*tab=data/);

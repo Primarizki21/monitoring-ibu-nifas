@@ -34,8 +34,11 @@ export const dischargeSchema = z.object({
   jadwal_kunjungan_ulang: z.iso.date(),
   faskes_kunjungan_ulang: z.enum(["RS", "PUSKESMAS"]),
   is_readmission: z.boolean().default(false),
-  // Hanya dipakai bila penginput Bidan Koordinator; Bidan RS selalu memakai RS-nya sendiri.
+  // Hanya dipakai bila penginput Bidan Koordinator; Bidan RS selalu dari RS-nya sendiri.
+  // asal_faskes PUSKESMAS = Puskesmas Bikor sendiri (default); RS = rs_asal_id wajib.
+  asal_faskes: z.enum(["RS", "PUSKESMAS"]).optional(),
   rs_asal_id: z.uuid("Pilih rumah sakit asal").optional(),
+  rs_kunjungan_ulang_id: z.uuid("Pilih rumah sakit tujuan kontrol").optional(),
 });
 
 // Koreksi data ibu/KRS oleh admin wilayah; alasan wajib dicatat di audit.

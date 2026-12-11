@@ -12,6 +12,7 @@ import { IlustrasiRumah } from "@/components/aset/ilustrasi";
 import { Badge, labelStatus } from "@/components/badge";
 import { Header } from "@/components/header";
 import { SlaRing } from "@/components/sla-ring";
+import { PilihCari } from "@/components/pilih-cari";
 import { wajibLogin } from "@/lib/auth";
 import { catatAkses } from "@/lib/akses";
 import { dekripsiBanyak } from "@/lib/kripto";
@@ -89,11 +90,11 @@ async function ubahDataIbu(formData: FormData) {
   const r = hasil as { kelurahan_berubah: boolean; token_kunjungan: string; bidan_kelurahan_id: string | null; puskesmas_id: string };
   if (r.kelurahan_berubah) {
     const admin = createAdminClient();
-    const { data: baris } = await admin.from("tr_discharge").select("rs_asal_id, deadline_sla, diagnosis_sebelum_pulang, diagnosis_perawatan, rekomendasi_perawatan_rumah").eq("id", id).single();
+    const { data: baris } = await admin.from("tr_discharge").select("rs_asal_id, puskesmas_asal_id, rs_kunjungan_ulang_id, deadline_sla, diagnosis_sebelum_pulang, diagnosis_perawatan, rekomendasi_perawatan_rumah").eq("id", id).single();
     const [d1, d2, d3] = await dekripsiBanyak(admin, [baris?.diagnosis_sebelum_pulang ?? null, baris?.diagnosis_perawatan ?? null, baris?.rekomendasi_perawatan_rumah ?? null]);
     after(() =>
       antrekanPenugasan(admin, {
-        id, token_kunjungan: r.token_kunjungan, deadline_sla: baris?.deadline_sla ?? "", puskesmas_id: r.puskesmas_id, bidan_kelurahan_id: r.bidan_kelurahan_id, rs_asal_id: baris?.rs_asal_id ?? "",
+        id, token_kunjungan: r.token_kunjungan, deadline_sla: baris?.deadline_sla ?? "", puskesmas_id: r.puskesmas_id, bidan_kelurahan_id: r.bidan_kelurahan_id, rs_asal_id: baris?.rs_asal_id ?? null, puskesmas_asal_id: baris?.puskesmas_asal_id ?? null, rs_kunjungan_ulang_id: baris?.rs_kunjungan_ulang_id ?? null,
         nama_ibu: v.nama_ibu, nik: v.nik, alamat_lengkap: v.alamat_lengkap, no_whatsapp_ibu: v.no_whatsapp_ibu,
         diagnosis_sebelum_pulang: d1, diagnosis_perawatan: d2, rekomendasi_perawatan_rumah: d3,
         jadwal_kunjungan_ulang: v.jadwal_kunjungan_ulang, faskes_kunjungan_ulang: v.faskes_kunjungan_ulang,
@@ -184,8 +185,9 @@ export default async function DetailPasien({
     db
     .from("tr_discharge")
     .select(
-      `*, kelurahan:m_kelurahan(nama_kelurahan, kecamatan), puskesmas:m_puskesmas(nama_puskesmas), rs:m_rumah_sakit(nama_rs),
-       bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap, no_whatsapp),
+      `*, kelurahan:m_kelurahan(nama_kelurahan, kecamatan), puskesmas:m_puskesmas!tr_discharge_puskesmas_id_fkey(nama_puskesmas),
+       rs:m_rumah_sakit!tr_discharge_rs_asal_id_fkey(nama_rs), pusk_asal:m_puskesmas!tr_discharge_puskesmas_asal_id_fkey(nama_puskesmas),
+       rs_tujuan:m_rumah_sakit!tr_discharge_rs_kunjungan_ulang_id_fkey(nama_rs),
        penginput:users!tr_discharge_bidan_rs_id_fkey(nama_lengkap, role),
        laporan:tr_home_visit(*),
        alerts:tr_emergency_alert(id, jenis_masalah, waktu_laporan, is_resolved, catatan_tindakan, resolved_at, penangan:users!tr_emergency_alert_resolved_by_fkey(nama_lengkap))`,
@@ -352,7 +354,7 @@ export default async function DetailPasien({
 
           <Panel ikon={<CalendarCheck className="size-4.5" />} judul="Kontrol ulang & status" buka>
             <Item label="Jadwal kontrol">
-              {formatTanggal(d.jadwal_kunjungan_ulang)} di {d.faskes_kunjungan_ulang === "RS" ? d.rs?.nama_rs ?? "rumah sakit" : d.puskesmas?.nama_puskesmas ?? "Puskesmas"}
+              {formatTanggal(d.jadwal_kunjungan_ulang)} di {d.faskes_kunjungan_ulang === "RS" ? d.rs_tujuan?.nama_rs ?? d.rs?.nama_rs ?? "rumah sakit" : d.puskesmas?.nama_puskesmas ?? "Puskesmas"}
             </Item>
             {nakes ? (
               <form action={ubahStatus} className="space-y-2 pt-1">
@@ -414,7 +416,7 @@ export default async function DetailPasien({
             )}
           </Panel>
 
-          <Panel ikon={<Stethoscope className="size-4.5" />} judul={`Dari ${d.rs?.nama_rs ?? "rumah sakit"}`}>
+          <Panel ikon={<Stethoscope className="size-4.5" />} judul={`Dari ${d.rs?.nama_rs ?? d.pusk_asal?.nama_puskesmas ?? "faskes asal"}`}>
             <Item label="Pulang">{formatWaktu(d.waktu_krs)}</Item>
             <Item label="Diagnosis sebelum pulang">{diagnosisSebelum}</Item>
             <Item label="Diagnosis perawatan">{diagnosisPerawatan}</Item>
@@ -443,12 +445,15 @@ export default async function DetailPasien({
                 </div>
                 <div>
                   <label htmlFor="edit-kelurahan" className="block text-xs text-tinta-redup">Kelurahan</label>
-                  <select id="edit-kelurahan" name="kelurahan_id" defaultValue={d.kelurahan_id} disabled={kelurahanTerkunci} className="input">
-                    {(daftarKelurahan ?? []).map((k) => (
-                      <option key={k.id} value={k.id}>{k.nama_kelurahan}, Kec. {k.kecamatan}</option>
-                    ))}
-                  </select>
-                  {kelurahanTerkunci && <input type="hidden" name="kelurahan_id" value={d.kelurahan_id} />}
+                  <PilihCari
+                    name="kelurahan_id"
+                    defaultValue={d.kelurahan_id}
+                    disabled={kelurahanTerkunci}
+                    options={(daftarKelurahan ?? []).map((k) => ({ value: k.id, label: k.nama_kelurahan, hint: `Kec. ${k.kecamatan}` }))}
+                    placeholder="Cari kelurahan…"
+                    panelStatis
+                    ariaLabel="Kelurahan"
+                  />
                   {kelurahanTerkunci && <p className="mt-1 text-xs text-tinta-redup">Kelurahan terkunci setelah laporan kunjungan masuk.</p>}
                 </div>
                 <div>

@@ -28,7 +28,7 @@ export function formatWaktu(iso: string) {
 
 export type DataPenugasan = {
   nama_puskesmas: string;
-  nama_rs: string;
+  nama_faskes_asal: string;
   nama_ibu: string;
   nik: string;
   alamat_lengkap: string;
@@ -52,7 +52,7 @@ export function waAssign01(d: DataPenugasan): PesanWa {
 
 Yth. Bidan Kelurahan & Kepala Puskesmas ${d.nama_puskesmas},
 
-Terdapat pasien ibu nifas baru yang dipulangkan dari ${d.nama_rs} dan memerlukan kunjungan rumah:
+Terdapat pasien ibu nifas baru yang dipulangkan dari ${d.nama_faskes_asal} dan memerlukan kunjungan rumah:
 
 - Nama Ibu: ${d.nama_ibu}
 - NIK: ${nik}
@@ -69,7 +69,7 @@ Segera lakukan kunjungan rumah dan laporkan hasilnya melalui tautan resmi beriku
 ${d.url_kunjungan_token}${PENUTUP}`,
     parameter: [
       d.nama_puskesmas,
-      d.nama_rs,
+      d.nama_faskes_asal,
       d.nama_ibu,
       nik,
       d.alamat_lengkap,
@@ -122,7 +122,7 @@ Bersama Kita Pastikan Ibu dan Bayi Sehat, Aman, dan Sejahtera.`,
 export type DataSla = {
   nama_ibu: string;
   alamat_lengkap: string;
-  nama_rs: string;
+  nama_faskes_asal: string;
   deadline_sla: string;
   url_kunjungan_token: string;
 };
@@ -134,13 +134,13 @@ export function waRemind24h(d: DataSla): PesanWa {
 Kunjungan rumah untuk pasien berikut belum dilaporkan:
 - Nama Ibu: ${d.nama_ibu}
 - Alamat Lengkap: ${d.alamat_lengkap}
-- Dipulangkan dari: ${d.nama_rs}
+- Dipulangkan dari: ${d.nama_faskes_asal}
 
 Batas waktu kunjungan: ${formatWaktu(d.deadline_sla)}
 
 Laporkan hasil kunjungan melalui tautan berikut:
 ${d.url_kunjungan_token}${PENUTUP}`,
-    parameter: [d.nama_ibu, d.alamat_lengkap, d.nama_rs, formatWaktu(d.deadline_sla), d.url_kunjungan_token],
+    parameter: [d.nama_ibu, d.alamat_lengkap, d.nama_faskes_asal, formatWaktu(d.deadline_sla), d.url_kunjungan_token],
   };
 }
 
@@ -151,7 +151,7 @@ export function waAlert48h(d: DataSla & { nama_bidan: string }): PesanWa {
 Batas waktu kunjungan 2x24 jam telah TERLEWATI tanpa laporan:
 - Nama Ibu: ${d.nama_ibu}
 - Alamat Lengkap: ${d.alamat_lengkap}
-- Dipulangkan dari: ${d.nama_rs}
+- Dipulangkan dari: ${d.nama_faskes_asal}
 - Bidan Kelurahan: ${d.nama_bidan}
 - Batas waktu: ${formatWaktu(d.deadline_sla)}
 
@@ -161,7 +161,7 @@ ${d.url_kunjungan_token}${PENUTUP}`,
     parameter: [
       d.nama_ibu,
       d.alamat_lengkap,
-      d.nama_rs,
+      d.nama_faskes_asal,
       d.nama_bidan,
       formatWaktu(d.deadline_sla),
       d.url_kunjungan_token,
