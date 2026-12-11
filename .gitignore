@@ -26,3 +26,7 @@ graphify-out/
 # Konfigurasi OMP lokal per-project (MCP selection)
 /.omp/
 .vercel
+
+# Rekap akun peserta: memuat data pribadi + kata sandi awal
+/Rekap_Akun_Peserta_Simulasi_SI-NIFA*.xlsx
+/Rekap_Akun_Peserta_Simulasi_SI-NIFA*.json

@@ -73,6 +73,8 @@ Template yang dipakai: `WA-ASSIGN-01`, `WA-REMIND-24H`, `WA-ALERT-48H`, `WA-EDU-
 
 **Mengubah teks template di Meta (Graph API).** Template `simnifas_*` yang aktif tinggal di WABA Cloud API `2201152160753381` — **bukan** WABA `2037515857165109` (akun WhatsApp Business app/SMB yang menolak semua Graph API dengan error `2388339`); percobaan pada akun SMB atau akun tak terakses lama hanya menghasilkan `SMB_ACCOUNT_NOT_ON_COEX`/`NOT_AUTHORIZED`. Cara edit: `GET /{waba_id}/message_templates` untuk membaca `components`, lalu `POST /{template_id}` dengan components yang sama persis (termasuk `example`) dan hanya teks yang diubah; token system user harus punya scope `whatsapp_business_management`. Setelah edit status template menjadi `PENDING` (re-review otomatis Meta) — jangan andalkan pengiriman dari template itu sampai kembali `APPROVED`. Terakhir diubah 2026-12-11: penutup `WA-ASSIGN-01`/`WA-REMIND-24H`/`WA-ALERT-48H` SIM-NIFAS → SI-NIFA lewat jalur ini. `WA_PHONE_NUMBER_ID` di `.env.local` masih menunjuk nomor test (akun test `1443291811348414`, yang tidak memiliki template `simnifas_*` — uji kirim via nomor test akan gagal `132001`); environment hosting wajib memakai `phone_number_id` produksi `1505392649320535` (+62 853-3783-7195).
 
+Template cadangan `sinifa_assign_02`, `sinifa_remind_24h`, dan `sinifa_alert_48h` dibuat pada 2026-12-12 dengan body identik template lamanya dan berstatus `PENDING` saat dibuat, karena edit di tempat pada template lama memicu re-review. Jangan mengedit template aktif di tempat; buat nama baru sebagai cadangan. Ganti nama di `web/src/lib/wa/meta.ts` hanya setelah cadangan berstatus `APPROVED` (rincian di `docs/TEMPLATE_WA_META.md`).
+
 ---
 
 ## 6. SLA, Triase, dan Eskalasi (PRD §7)

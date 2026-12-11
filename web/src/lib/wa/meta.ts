@@ -7,6 +7,8 @@ export type HasilKirim =
 
 // Nama template di Meta hanya boleh huruf kecil, angka, dan garis bawah.
 // Tambahkan entri di sini saat template baru disetujui.
+// Cadangan sinifa_assign_02 / sinifa_remind_24h / sinifa_alert_48h diajukan
+// 12 Des 2026 (PENDING); ganti nama di bawah hanya setelah APPROVED.
 const TEMPLATE: Record<string, { nama: string; bahasa: string }> = {
   "WA-ASSIGN-01": { nama: "simnifas_assign_01", bahasa: "id" },
   "WA-EDU-PASIEN": { nama: "simnifas_edu_pasien", bahasa: "id" },
