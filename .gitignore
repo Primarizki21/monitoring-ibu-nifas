@@ -30,3 +30,6 @@ graphify-out/
 # Rekap akun peserta: memuat data pribadi + kata sandi awal
 /Rekap_Akun_Peserta_Simulasi_SI-NIFA*.xlsx
 /Rekap_Akun_Peserta_Simulasi_SI-NIFA*.json
+
+# Screenshot pemeriksaan lokal (tidak perlu masuk remote)
+/shots-akun/
