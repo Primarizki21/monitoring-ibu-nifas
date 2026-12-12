@@ -6,9 +6,8 @@
 -- status kunjungan dan triase laporan dihitung trigger home_visit_sebelum_insert.
 -- Insert SQL langsung tidak melewati aplikasi, jadi tidak ada antrean WA yang dibuat.
 --
--- Komposisi: 7 wilayah BK x 4 (tepat, terlambat, tidak, menunggu)
---          + 6 wilayah Bikor x 4 (tepat, terlambat, tidak, +1 bergilir)
---          = 15 tepat waktu, 15 terlambat, 15 tidak dikunjungi, 7 menunggu.
+-- Komposisi revisi: 43 tepat waktu + 7 menunggu (umur KRS <48 jam),
+-- 1 terlambat (Gundih slot 2) dan 1 tidak dikunjungi (Dupak slot 3) segar.
 -- Semua SEHAT; laporan kunjungan normal (suhu <= 37,2, checklist kosong, BAIK).
 
 begin;
@@ -62,12 +61,10 @@ base as (
     select
         a.jenis, a.grup_ke, a.nama_puskesmas, a.kelurahan_bk, slot,
         case
-            when a.jenis = 'BK'
-                then (array['VISITED_ON_TIME','VISITED_LATE','NOT_VISITED','PENDING'])[slot]
-            else (array[
-                'VISITED_ON_TIME', 'VISITED_LATE', 'NOT_VISITED',
-                (array['VISITED_ON_TIME','VISITED_LATE','NOT_VISITED'])[1 + ((a.grup_ke - 1) % 3)]
-            ])[slot]
+            when a.nama_puskesmas = 'Puskesmas Gundih' and slot = 2 then 'VISITED_LATE'
+            when a.nama_puskesmas = 'Puskesmas Dupak' and slot = 3 then 'NOT_VISITED'
+            when a.jenis = 'BK' and slot = 4 then 'PENDING'
+            else 'VISITED_ON_TIME'
         end as kategori,
         row_number() over (order by (a.jenis = 'BK') desc, a.grup_ke, slot) as idx
     from anchor a
@@ -86,12 +83,11 @@ timed as (
         case
             when t.kategori = 'PENDING'
                 then now() - make_interval(hours => (3 + t.pend_seq * 4)::int)
-            else date_trunc('day', now())
-                 + make_interval(hours => (10 + (t.idx % 9))::int)
-                 - make_interval(days => greatest(
-                       (array[28,28,26,25,25,23,22,22,20,19,19,17,16,16,14,14,13,11,11,10,
-                              9,9,7,7,6,5,5,4,3,3,3,12,8,15,21,24,27,18,10,6,2,3,4,5,29,26])[greatest(1, least(45, t.np_seq))],
-                       case t.kategori when 'VISITED_LATE' then 4 when 'VISITED_ON_TIME' then 3 else 0 end)::int)
+            when t.kategori = 'VISITED_LATE'
+                then now() - make_interval(hours => (60 + (t.idx % 13))::int)
+            when t.kategori = 'NOT_VISITED'
+                then now() - make_interval(hours => (50 + ((t.idx * 3) % 21))::int)
+            else now() - make_interval(hours => (10 + ((t.idx * 7) % 37))::int)
         end as waktu_krs
     from timing t
 )
@@ -162,8 +158,8 @@ select
     end as rekomendasi_perawatan_rumah,
     t.waktu_krs,
     case t.kategori
-        when 'VISITED_ON_TIME' then t.waktu_krs + make_interval(hours => (16 + (t.idx % 18))::int)
-        when 'VISITED_LATE'    then t.waktu_krs + make_interval(hours => (50 + (t.idx % 20))::int)
+        when 'VISITED_ON_TIME' then t.waktu_krs + make_interval(hours => least(6 + (t.idx % 25), (10 + ((t.idx * 7) % 37)) - 3)::int)
+        when 'VISITED_LATE'    then t.waktu_krs + make_interval(hours => (51 + (t.idx % 8))::int)
     end as waktu_kunjungan,
     round((36.5 + (t.idx % 8) * 0.1)::numeric, 1) as suhu_tubuh,
     case t.idx % 4
@@ -209,7 +205,7 @@ begin
     select count(*) into v_late from dummy_plan where kategori = 'VISITED_LATE';
     select count(*) into v_not from dummy_plan where kategori = 'NOT_VISITED';
     select count(*) into v_pend from dummy_plan where kategori = 'PENDING';
-    if v_total <> 52 or v_null > 0 or v_ok <> 15 or v_late <> 15 or v_not <> 15 or v_pend <> 7 then
+    if v_total <> 52 or v_null > 0 or v_ok <> 43 or v_late <> 1 or v_not <> 1 or v_pend <> 7 then
         raise exception 'Rencana dummy tidak valid: total=% hasil=% null=% tepat=% terlambat=% tidak=% menunggu=%',
             v_total, v_total, v_null, v_ok, v_late, v_not, v_pend;
     end if;
