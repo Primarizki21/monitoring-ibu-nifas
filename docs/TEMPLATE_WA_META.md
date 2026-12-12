@@ -21,6 +21,11 @@ yang baru:
 | `sinifa_assign_02` | `simnifas_assign_01` (bagian 1) | 13, urutan sama |
 | `sinifa_remind_24h` | `simnifas_remind_24h` (bagian 3) | 5, urutan sama |
 | `sinifa_alert_48h` | `simnifas_alert_48h` (bagian 4) | 6, urutan sama |
+| `sinifa_assign_03` | `sinifa_assign_02`, tanpa baris tautan | 12, parameter terakhir (URL token) dibuang |
+| `sinifa_remind_24h_02` | `sinifa_remind_24h`, tanpa baris tautan | 4, parameter terakhir (URL token) dibuang |
+| `sinifa_alert_48h_02` | `sinifa_alert_48h`, tanpa baris tautan | 5, parameter terakhir (URL token) dibuang |
+
+Varian tanpa tautan (`*_03`/`*_02`) diajukan 12 Desember 2026 via Graph API untuk verifikasi Meta yang lebih cepat; ketiganya berstatus `PENDING` saat dibuat. Konsekuensinya token kunjungan tidak terkirim lewat WA — penyerahan token butuh kanal lain sebelum varian ini dipakai. Nama di `meta.ts` hanya diganti setelah varian terkait `APPROVED`, disertai penyesuaian parameter di `template.ts`.
 
 Ketiganya diajukan 12 Desember 2026 dan berstatus `PENDING` saat dokumen ini
 ditulis. Aturan pakainya:
@@ -62,7 +67,7 @@ Pesan otomatis SI-NIFA Kota Surabaya.
 Contoh: Puskesmas Jemursari · RS Dr. Soetomo · Siti Aminah · 3578000000000001 ·
 Jl. Raya Jemursari No. 1 · 6281234567890 · Preeklampsia ringan · Persalinan normal ·
 Kontrol tekanan darah · 4 Desember 2026 14.00 WIB · 10 Desember 2026 · Puskesmas Jemursari ·
-https://app.example.go.id/visit/abc123
+https://sinifa.app/visit/abc123
 
 ## 2. `simnifas_edu_pasien`
 
@@ -108,7 +113,7 @@ Pesan otomatis SI-NIFA Kota Surabaya.
 ```
 
 Contoh: Siti Aminah · Jl. Raya Jemursari No. 1 · RS Dr. Soetomo · 4 Desember 2026 14.00 WIB ·
-https://app.example.go.id/visit/abc123
+https://sinifa.app/visit/abc123
 
 ## 4. `simnifas_alert_48h`
 
@@ -130,7 +135,7 @@ Pesan otomatis SI-NIFA Kota Surabaya.
 ```
 
 Contoh: Siti Aminah · Jl. Raya Jemursari No. 1 · RS Dr. Soetomo · Dewi Lestari ·
-4 Desember 2026 14.00 WIB · https://app.example.go.id/visit/abc123
+4 Desember 2026 14.00 WIB · https://sinifa.app/visit/abc123
 
 ## 5. `simnifas_emergency`
 

@@ -75,6 +75,12 @@ Template yang dipakai: `WA-ASSIGN-01`, `WA-REMIND-24H`, `WA-ALERT-48H`, `WA-EDU-
 
 Template cadangan `sinifa_assign_02`, `sinifa_remind_24h`, dan `sinifa_alert_48h` dibuat pada 2026-12-12 dengan body identik template lamanya dan berstatus `PENDING` saat dibuat, karena edit di tempat pada template lama memicu re-review. Jangan mengedit template aktif di tempat; buat nama baru sebagai cadangan. Ganti nama di `web/src/lib/wa/meta.ts` hanya setelah cadangan berstatus `APPROVED` (rincian di `docs/TEMPLATE_WA_META.md`).
 
+**URL produksi aplikasi adalah `https://sinifa.app/`.** Dua hal yang berbeda dan jangan tertukar saat membuat template atau menjawab soal URL:
+1. *Contoh parameter di Meta* (`example.body_text`) hanya contoh untuk peninjauan Meta, tidak pernah terkirim ke penerima. Isi dengan format produksi `https://sinifa.app/visit/<token-contoh>` — bukan `app.example.go.id`, yang dipakai template lama (`sinifa_assign_02`/`simnifas_remind_24h`/`simnifas_alert_48h`) hanya sebagai placeholder saat dibuat.
+2. *URL yang benar-benar terkirim* dibangun saat runtime sebagai `${NEXT_PUBLIC_APP_URL}/visit/${token}` (`web/src/lib/wa/penugasan.ts`, `web/src/lib/wa/sla.ts`). Environment produksi wajib menyetel `NEXT_PUBLIC_APP_URL=https://sinifa.app`; default kode adalah `http://localhost:3000` (`web/src/lib/env.ts`), jadi link WA akan salah alamat bila variabel itu tidak diisi di hosting.
+
+Varian tanpa tautan `sinifa_assign_03`, `sinifa_remind_24h_02`, dan `sinifa_alert_48h_02` dibuat 2026-12-12 via Graph API (parameter URL token dibuang, 12/4/5 parameter) dan berstatus `PENDING` saat dibuat. Varian ini hanya dipakai bila URL produksi belum siap atau verifikasi Meta menahan template ber-tautan; bila dipakai, token kunjungan harus diserahkan lewat kanal lain.
+
 ---
 
 ## 6. SLA, Triase, dan Eskalasi (PRD §7)
