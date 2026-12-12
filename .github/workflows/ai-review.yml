@@ -84,6 +84,7 @@ jobs:
           # cukup satu panggilan model, tanpa loop eksplorasi agent.
           : > "$RUNNER_TEMP/changed-content.txt"
           context_bytes=0
+          skipped=0
           while IFS= read -r f; do
             [ -z "$f" ] && continue
             size=$(git show "${HEAD_SHA}:${f}" 2>/dev/null | wc -c || true)
@@ -92,6 +93,10 @@ jobs:
               && git show "${HEAD_SHA}:${f}" 2>/dev/null | grep -Iq .; then
               { echo "===== $f ====="; git show "${HEAD_SHA}:${f}" 2>/dev/null || true; echo; } >> "$RUNNER_TEMP/changed-content.txt"
               context_bytes=$((context_bytes + size))
+            elif git cat-file -e "${HEAD_SHA}:${f}" 2>/dev/null; then
+              # File ada di head tetapi tidak terlampir (biner/ukuran/kuota):
+              # review jadi parsial, verdict tidak boleh siap penuh.
+              skipped=1
             fi
           done <<< "$changed"
           gh pr view "$PR_NUMBER" --json title,body --jq '.title' > "$RUNNER_TEMP/pr-title.txt"
@@ -99,7 +104,7 @@ jobs:
           echo "mergeable=${mergeable}" >> "$GITHUB_OUTPUT"
           echo "diff_bytes=${diff_bytes}" >> "$GITHUB_OUTPUT"
           if [ -z "$code_files" ]; then echo "docs_only=true" >> "$GITHUB_OUTPUT"; else echo "docs_only=false" >> "$GITHUB_OUTPUT"; fi
-          if [ "$diff_bytes" -gt 200000 ]; then echo "partial=true" >> "$GITHUB_OUTPUT"; else echo "partial=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$diff_bytes" -gt 200000 ] || [ "$skipped" = "1" ]; then echo "partial=true" >> "$GITHUB_OUTPUT"; else echo "partial=false" >> "$GITHUB_OUTPUT"; fi
           echo "mergeable=$mergeable diff_bytes=$diff_bytes"
 
       - name: Sign in to OpenCode
