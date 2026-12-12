@@ -248,11 +248,12 @@ jobs:
           duration=$(( $(date +%s) - started ))
           echo "Durasi review AI: ${duration}s (model $AI_MODEL)" >> "$GITHUB_STEP_SUMMARY"
           echo "review_duration=${duration}" >> "$GITHUB_OUTPUT"
-          verdict_raw=$(grep -m1 '^VERDICT:' "$RUNNER_TEMP/ai-output.md" 2>/dev/null | sed 's/^VERDICT:[[:space:]]*//' || true)
+          # Verdict sah hanya sebagai baris pertama output, persis format prompt.
+          verdict_raw=$(grep -m1 -v '^[[:space:]]*$' "$RUNNER_TEMP/ai-output.md" 2>/dev/null || true)
           case "$verdict_raw" in
-            BELUM*) verdict="BELUM_SIAP" ;;
-            SIAP*) verdict="SIAP" ;;
-            TIDAK*) verdict="TIDAK_BISA_DINILAI" ;;
+            "VERDICT: BELUM_SIAP") verdict="BELUM_SIAP" ;;
+            "VERDICT: SIAP") verdict="SIAP" ;;
+            "VERDICT: TIDAK_BISA_DINILAI") verdict="TIDAK_BISA_DINILAI" ;;
             *) verdict="" ;;
           esac
           if [ "$ai_exit" -ne 0 ] || [ -z "$verdict" ]; then
