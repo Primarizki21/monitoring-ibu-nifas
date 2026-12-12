@@ -167,15 +167,22 @@ jobs:
           json.dump(payload, open(sys.argv[2], "w"))
           PYEOF
           set +e
-          curl -sSf https://opencode.ai/inference/go/openai/v1/chat/completions \
+          http_code=$(curl -sS -o "$RUNNER_TEMP/response.json" -w '%{http_code}' \
+            https://opencode.ai/inference/go/openai/v1/chat/completions \
             -H "Authorization: Bearer $OPENCODE_API_KEY" \
             -H "Content-Type: application/json" \
-            -d @"$RUNNER_TEMP/payload.json" > "$RUNNER_TEMP/response.json" 2> "$RUNNER_TEMP/ai-error.log"
+            -H "User-Agent: opencode/1.0" \
+            -H "x-opencode-session: ai-review-${{ github.run_id }}" \
+            -d @"$RUNNER_TEMP/payload.json" 2> "$RUNNER_TEMP/ai-error.log")
           ai_exit=$?
           set -e
-          if [ "$ai_exit" -eq 0 ]; then
+          if [ "$ai_exit" -eq 0 ] && [ "$http_code" -lt 400 ]; then
             jq -r '.choices[0].message.content // empty' "$RUNNER_TEMP/response.json" > "$RUNNER_TEMP/ai-output.md" 2>/dev/null || true
             [ -s "$RUNNER_TEMP/ai-output.md" ] || ai_exit=1
+          else
+            ai_exit=1
+            echo "HTTP $http_code dari inference API. Body (maks 500 char):" > "$RUNNER_TEMP/ai-output.md"
+            head -c 500 "$RUNNER_TEMP/response.json" >> "$RUNNER_TEMP/ai-output.md" 2>/dev/null || true
           fi
           duration=$(( $(date +%s) - started ))
           echo "Durasi review AI: ${duration}s (model deepseek-v4.1-flash-fast)" >> "$GITHUB_STEP_SUMMARY"
