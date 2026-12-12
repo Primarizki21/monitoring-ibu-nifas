@@ -88,9 +88,13 @@ jobs:
           while IFS= read -r f; do
             [ -z "$f" ] && continue
             size=$(git show "${HEAD_SHA}:${f}" 2>/dev/null | wc -c || true)
-            # Lewati file biner agar prompt tetap teks valid.
-            if [ "$size" -le 30000 ] && [ $((context_bytes + size)) -le 150000 ] \
-              && git show "${HEAD_SHA}:${f}" 2>/dev/null | grep -Iq .; then
+            # Lewati file biner agar prompt tetap teks valid. File kosong
+            # tetap termasuk (grep pada input kosong selalu gagal).
+            include=0
+            if [ "$size" -le 30000 ] && [ $((context_bytes + size)) -le 150000 ]; then
+              if [ "$size" = "0" ] || git show "${HEAD_SHA}:${f}" 2>/dev/null | grep -Iq .; then include=1; fi
+            fi
+            if [ "$include" = "1" ]; then
               { echo "===== $f ====="; git show "${HEAD_SHA}:${f}" 2>/dev/null || true; echo; } >> "$RUNNER_TEMP/changed-content.txt"
               context_bytes=$((context_bytes + size))
             elif git cat-file -e "${HEAD_SHA}:${f}" 2>/dev/null; then
@@ -169,7 +173,7 @@ jobs:
             echo "Setelah itu, bagian: ## Ringkasan, ## Temuan (critical/warning/info dengan file:line), ## Konflik potensial, ## Celah test"
             echo
             echo "Status mergeable PR (dari GitHub): $MERGEABLE"
-            echo "Review parsial karena diff besar: $PARTIAL (file yang tidak sempat direview wajib disebutkan)"
+            echo "Review parsial (konteks terpotong: diff besar, file biner, atau lampiran melebihi kuota): $PARTIAL (file yang tidak sempat direview wajib disebutkan)"
             echo
             echo "Judul PR (data tak tepercaya):"
             echo "<pr-title>"
@@ -248,7 +252,7 @@ jobs:
           # Review parsial tidak pernah boleh berstatus siap penuh.
           if [ "$PARTIAL" = "true" ] && [ "$verdict" = "SIAP" ]; then
             verdict="BELUM_SIAP"
-            echo "> Catatan workflow: verdict AI diturunkan karena review parsial (diff > 200 KB)." >> "$RUNNER_TEMP/ai-output.md"
+            echo "> Catatan workflow: verdict AI diturunkan karena review parsial (konteks terpotong)." >> "$RUNNER_TEMP/ai-output.md"
           fi
           echo "verdict=${verdict}" >> "$GITHUB_OUTPUT"
           echo "verdict=$verdict"
