@@ -23,8 +23,7 @@ const TANDA = [
 const PERAN = [
   { nama: "Bidan rumah sakit", Potongan: PotonganKrs, lihat: "Formulir pemulangan pasien, langsung terbuka." },
   { nama: "Bidan kelurahan", Potongan: PotonganAntrean, lihat: "Ibu yang harus dikunjungi hari ini, yang batas waktunya paling dekat di atas." },
-  { nama: "Kepala Puskesmas", Potongan: PotonganAlert, lihat: "Tanda bahaya yang belum ditangani dan kunjungan yang hampir terlambat." },
-  { nama: "Bidan Koordinator", Potongan: PotonganAlert, lihat: "Memantau pasien sepuskesmas, mencatat yang terlewat dicatat RS, dan menindaklanjuti tanda bahaya." },
+  { nama: "Kepala Puskesmas & Bidan Koordinator", Potongan: PotonganAlert, lihat: "Tanda bahaya, kunjungan yang hampir terlambat, dan ibu yang terlewat dicatat RS." },
   { nama: "Dinas Kesehatan", Potongan: PotonganCakupan, lihat: "Cakupan kunjungan 48 jam seluruh kota, dirinci per Puskesmas." },
 ];
 
