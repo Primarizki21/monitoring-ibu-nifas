@@ -86,7 +86,7 @@ jobs:
           context_bytes=0
           while IFS= read -r f; do
             [ -z "$f" ] && continue
-            size=$(git show "${HEAD_SHA}:${f}" 2>/dev/null | wc -c || echo 999999)
+            size=$(git show "${HEAD_SHA}:${f}" 2>/dev/null | wc -c || true)
             # Lewati file biner agar prompt tetap teks valid.
             if [ "$size" -le 30000 ] && [ $((context_bytes + size)) -le 150000 ] \
               && git show "${HEAD_SHA}:${f}" 2>/dev/null | grep -Iq .; then
@@ -269,7 +269,9 @@ jobs:
             old_body=$(gh api "repos/${{ github.repository }}/issues/comments/${existing_id}" --jq .body)
             old_history=$(printf '%s\n' "$old_body" | sed -n '/<!-- ai-review-history -->/,/<!-- \/ai-review-history -->/p' | grep '^- `' || true)
           fi
-          if [ "$MERGEABLE" = "false" ]; then
+          if [ -z "$MERGEABLE" ]; then
+            verdict_label="❔ BELUM BISA DINILAI"
+          elif [ "$MERGEABLE" = "false" ]; then
             verdict_label="⚠️ BELUM SIAP"
           elif [ "$MERGEABLE" = "null" ]; then
             verdict_label="❔ BELUM BISA DINILAI"
@@ -286,7 +288,11 @@ jobs:
           history=$(printf '%s\n%s\n' "$old_history" "$new_entry" | grep -v '^$' | tail -10)
           {
             echo "$marker"
-            if [ "$MERGEABLE" = "false" ]; then
+            if [ -z "$MERGEABLE" ]; then
+              echo "## ❔ BELUM BISA DINILAI (AI)"
+              echo
+              echo "Konteks PR tidak terkumpul (job berhenti sebelum step konteks, mis. guard harga model gagal). Lihat log run workflow ini."
+            elif [ "$MERGEABLE" = "false" ]; then
               echo "## ⚠️ BELUM SIAP MERGE (AI)"
               echo
               echo "PR ini konflik tekstual dengan branch tujuan (mergeable=false menurut GitHub) dan harus diperbarui/direbase dulu sebelum review AI dijalankan."
