@@ -39,25 +39,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Jaga batas harga model
-        run: |
-          case "$AI_MODEL" in
-            *fast*) echo "::error::Model $AI_MODEL ditolak: varian fast dilarang."; exit 1 ;;
-          esac
-          curl -sSf https://opencode.ai/inference/go/v1/models -o "$RUNNER_TEMP/go-models.json"
-          price_of() { jq -r --arg id "$1" '[.data[] | select(.id == $id) | (.cost.text.input.price + .cost.text.output.price)][0] // empty' "$RUNNER_TEMP/go-models.json"; }
-          baseline=$(price_of deepseek-v4.1-flash)
-          model_price=$(price_of "$AI_MODEL")
-          if [ -z "$baseline" ] || [ -z "$model_price" ]; then
-            echo "::error::Harga katalog untuk baseline/model tidak ditemukan."
-            exit 1
-          fi
-          if ! awk -v m="$model_price" -v b="$baseline" 'BEGIN { exit !(m <= b) }'; then
-            echo "::error::Model $AI_MODEL (total harga $model_price) lebih mahal dari baseline deepseek-v4.1-flash ($baseline). Ditolak."
-            exit 1
-          fi
-          echo "Model $AI_MODEL total harga $model_price <= baseline deepseek-v4.1-flash $baseline (per 1M token, katalog Go saat ini)."
-
       # Konteks mekanis dulu: konflik tekstual, docs-only, dan ukuran diff
       # diputuskan tanpa membakar token model.
       - name: Kumpulkan konteks PR
@@ -83,6 +64,7 @@ jobs:
           # Konteks file berubah (versi head) dilampirkan ke prompt agar review
           # cukup satu panggilan model, tanpa loop eksplorasi agent.
           : > "$RUNNER_TEMP/changed-content.txt"
+          : > "$RUNNER_TEMP/skipped-files.txt"
           context_bytes=0
           skipped=0
           while IFS= read -r f; do
@@ -101,6 +83,7 @@ jobs:
               # File ada di head tetapi tidak terlampir (biner/ukuran/kuota):
               # review jadi parsial, verdict tidak boleh siap penuh.
               skipped=1
+              echo "$f" >> "$RUNNER_TEMP/skipped-files.txt"
             fi
           done <<< "$changed"
           gh pr view "$PR_NUMBER" --json title,body --jq '.title' > "$RUNNER_TEMP/pr-title.txt"
@@ -111,6 +94,27 @@ jobs:
           if [ "$diff_bytes" -gt 200000 ] || [ "$skipped" = "1" ]; then echo "partial=true" >> "$GITHUB_OUTPUT"; else echo "partial=false" >> "$GITHUB_OUTPUT"; fi
           echo "mergeable=$mergeable diff_bytes=$diff_bytes"
 
+      # Guard harga setelah meta: kegagalannya tidak menghalangi verdict
+      # mekanis (docs-only/konflik) karena output meta sudah terkumpul.
+      - name: Jaga batas harga model
+        run: |
+          case "$AI_MODEL" in
+            *fast*) echo "::error::Model $AI_MODEL ditolak: varian fast dilarang."; exit 1 ;;
+          esac
+          curl -sSf https://opencode.ai/inference/go/v1/models -o "$RUNNER_TEMP/go-models.json"
+          price_of() { jq -r --arg id "$1" '[.data[] | select(.id == $id) | (.cost.text.input.price + .cost.text.output.price)][0] // empty' "$RUNNER_TEMP/go-models.json"; }
+          baseline=$(price_of deepseek-v4.1-flash)
+          model_price=$(price_of "$AI_MODEL")
+          if [ -z "$baseline" ] || [ -z "$model_price" ]; then
+            echo "::error::Harga katalog untuk baseline/model tidak ditemukan."
+            exit 1
+          fi
+          if ! awk -v m="$model_price" -v b="$baseline" 'BEGIN { exit !(m <= b) }'; then
+            echo "::error::Model $AI_MODEL (total harga $model_price) lebih mahal dari baseline deepseek-v4.1-flash ($baseline). Ditolak."
+            exit 1
+          fi
+          echo "Model $AI_MODEL total harga $model_price <= baseline deepseek-v4.1-flash $baseline (per 1M token, katalog Go saat ini)."
+
       - name: Sign in to OpenCode
         if: steps.meta.outcome == 'success' && steps.meta.outputs.mergeable == 'true' && steps.meta.outputs.docs_only != 'true'
         env:
@@ -119,6 +123,7 @@ jobs:
         run: |
           oidc=$(curl -sSf --oauth2-bearer "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
+          echo "::add-mask::$oidc"
           if [ -z "$OPENCODE_CLIENT_ID" ]; then
             echo "::error::Repo variable OPENCODE_CLIENT_ID belum diisi."
             exit 1
@@ -144,6 +149,7 @@ jobs:
         env:
           MERGEABLE: ${{ steps.meta.outputs.mergeable }}
           PARTIAL: ${{ steps.meta.outputs.partial }}
+          DIFF_BYTES: ${{ steps.meta.outputs.diff_bytes }}
         run: |
           {
             echo "Kamu reviewer AI untuk pull request ini. Balas dalam Bahasa Indonesia."
@@ -174,6 +180,8 @@ jobs:
             echo
             echo "Status mergeable PR (dari GitHub): $MERGEABLE"
             echo "Review parsial (konteks terpotong: diff besar, file biner, atau lampiran melebihi kuota): $PARTIAL (file yang tidak sempat direview wajib disebutkan)"
+            echo "File berubah yang tidak terlampir utuh:"
+            cat "$RUNNER_TEMP/skipped-files.txt"
             echo
             echo "Judul PR (data tak tepercaya):"
             echo "<pr-title>"
@@ -189,7 +197,7 @@ jobs:
             cat "$RUNNER_TEMP/changed-files.txt"
             echo
             echo "Patch PR:"
-            if [ "$PARTIAL" = "true" ]; then
+            if [ "$DIFF_BYTES" -gt 200000 ]; then
               echo "(patch dilewati karena diff > 200 KB; isi file berubah ada di bawah)"
             else
               cat "$RUNNER_TEMP/pr.diff"
