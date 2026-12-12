@@ -6,7 +6,7 @@ name: AI Review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
     branches: [main]
 
 permissions:
@@ -44,10 +44,16 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          mergeable=$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}" --jq '.mergeable')
+          # GitHub menghitung mergeability asinkron; null di awal bukan berarti bebas konflik.
+          mergeable=null
+          for _ in 1 2 3 4 5 6; do
+            mergeable=$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}" --jq '.mergeable')
+            [ "$mergeable" != "null" ] && break
+            sleep 5
+          done
           changed=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")
           diff_bytes=$(git diff "${BASE_SHA}...${HEAD_SHA}" | wc -c)
-          code_files=$(printf '%s\n' "$changed" | grep -vE '^docs/|^graphify-out/|\.md$|package-lock\.json$' || true)
+          code_files=$(printf '%s\n' "$changed" | grep -vE '^docs/|^graphify-out/|\.md$' || true)
           printf '%s\n' "$changed" > "$RUNNER_TEMP/changed-files.txt"
           gh pr view "$PR_NUMBER" --json title,body --jq '.title' > "$RUNNER_TEMP/pr-title.txt"
           gh pr view "$PR_NUMBER" --json title,body --jq '.body // ""' > "$RUNNER_TEMP/pr-body.md"
@@ -186,7 +192,7 @@ jobs:
           } > "$RUNNER_TEMP/comment.md"
 
           existing_id=$(gh api --paginate "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
-            --jq '[.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- ai-review -->")) | .id][0] // empty')
+            --jq '[.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- ai-review -->")) | .id][0] // empty' | head -1)
           if [ -n "$existing_id" ]; then
             gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${existing_id}" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
           else
@@ -201,7 +207,7 @@ jobs:
           DOCS_ONLY: ${{ steps.meta.outputs.docs_only }}
           VERDICT: ${{ steps.review.outputs.verdict }}
         run: |
-          if [ "$DOCS_ONLY" = "true" ] || [ "$VERDICT" = "SIAP" ]; then
+          if [ "$MERGEABLE" != "false" ] && { [ "$DOCS_ONLY" = "true" ] || [ "$VERDICT" = "SIAP" ]; }; then
             echo "Verdict AI: SIAP MERGE"
             exit 0
           fi
