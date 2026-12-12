@@ -31,7 +31,7 @@ jobs:
       # Aturan keras: model TIDAK boleh lebih mahal dari baseline
       # deepseek-v4.1-flash, dan TIDAK boleh varian *-fast. Ganti model hanya
       # ke model yang lebih murah dari baseline; step guard menolak sisanya.
-      AI_MODEL: deepseek-v4.1-flash
+      AI_MODEL: hy4-flash
     steps:
       - uses: actions/checkout@v4
         with:
