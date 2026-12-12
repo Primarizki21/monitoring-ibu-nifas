@@ -2,10 +2,15 @@
 // Enkripsi NIK/WA/diagnosis, deadline SLA, dan penugasan bidan kelurahan dilakukan
 // trigger database; insert lewat REST tidak membuat antrean WA apa pun.
 //
+// Komposisi revisi: 43 tepat waktu + 7 menunggu (umur KRS <48 jam), 1 terlambat
+// dan 1 tidak dikunjungi sebagai pengecualian segar (umur KRS maks 72 jam).
+//
 // Dry-run (hanya baca master/akun, tidak mengubah apa pun):
 //   node --env-file=.env.peserta-prod.local scripts/seed-dummy-prod.mjs
-// Eksekusi production (hapus data ibu lama, lalu seed):
+// Eksekusi production (hapus SEMUA data ibu lama, lalu seed):
 //   node --env-file=.env.peserta-prod.local scripts/seed-dummy-prod.mjs --jalan --hapus
+// Eksekusi production (hapus hanya ibu (Dummy) lama, lalu seed — data asli aman):
+//   node --env-file=.env.peserta-prod.local scripts/seed-dummy-prod.mjs --jalan --hapus-dummy
 // Uji lokal:
 //   node --env-file=.env.local scripts/seed-dummy-prod.mjs --jalan --hapus --lokal
 import { createClient } from "@supabase/supabase-js";
@@ -16,7 +21,9 @@ const BACKUP_DIR = "/home/primarizki/project/backup-prod-sebelum-dummy-2026-12-1
 const args = process.argv.slice(2);
 const jalan = args.includes("--jalan");
 const hapus = args.includes("--hapus");
+const hapusDummy = args.includes("--hapus-dummy");
 const lokal = args.includes("--lokal");
+if (hapus && hapusDummy) throw new Error("Abort: --hapus dan --hapus-dummy tidak boleh bersamaan");
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const host = url ? new URL(url).hostname : "";
@@ -66,23 +73,17 @@ const ANCHOR = [
   ["BIKOR", 6, "Puskesmas Gading", null],
 ];
 const NAMA = ["Ayu Lestari","Dewi Anggraini","Siti Rahmawati","Fitri Handayani","Nur Hidayati","Rina Marlina","Maya Putri","Sari Wulandari","Intan Permatasari","Ratna Sari","Wulan Dari","Mega Utami","Lia Amelia","Putri Ayu","Citra Dewi","Eka Fitriani","Ani Sulistiani","Budiarti Rahayu","Sri Wahyuni","Endang Lestari","Tutik Handayani","Yuni Astuti","Ani Maryati","Rini Supriyati","Tini Hartini","Sulastri","Watini","Jumirah","Suparmi","Lasmi","Rukmini","Aminah","Khadijah","Fatimah","Aisyah","Maryam","Zainab","Halimah","Sumarni","Darsini","Puji Lestari","Rudiarti","Nining Surani","Euis Komariah","Lasmini","Painem","Karsini","Suminem","Tukiyem","Jarini","Kusmini","Sartini"];
-const OFFSET_HARI = [28,28,26,25,25,23,22,22,20,19,19,17,16,16,14,14,13,11,11,10,9,9,7,7,6,5,5,4,3,3,3,12,8,15,21,24,27,18,10,6,2,3,4,5,29,26];
 const DIAGNOSIS_SEBELUM = ["Persalinan normal aterm, ibu dan bayi sehat","Pasca operasi caesar, kondisi umum baik","Persalinan normal dengan jahitan perineum","Persalinan normal aterm, anemia ringan teratasi"];
 const DIAGNOSIS_PERAWATAN = ["Involusi uterus baik, lokhea normal, menyusui eksklusif","Luka operasi kering, nyeri terkontrol, ASI mulai lancar","Jahitan perineum baik, tidak ada tanda infeksi","Kadar HB membaik, nutrisi baik, laktasi berjalan"];
 const REKOMENDASI = ["Perawatan payudara, mobilisasi bertahap, kontrol ulang sesuai jadwal","Perawatan luka operasi, hindari angkat berat, kontrol ulang sesuai jadwal","Jaga kebersihan perineum, senam nifas ringan, kontrol ulang sesuai jadwal","Tablet tambah darah, nutrisi seimbang, kontrol ulang sesuai jadwal"];
 const CATATAN = ["Ibu sehat, menyusui lancar, tidak ada keluhan.","Luka baik, ibu dapat beraktivitas ringan di rumah.","Perawatan jahitan baik, ibu merasa nyaman.","Nafsu makan baik, ibu istirahat cukup."];
 const JAM = 3600e3, HARI = 86400e3;
 
-// Awal hari WIB sebagai instans UTC.
-const awalHariWib = (ms) => {
-  const p = new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).split("-").map(Number);
-  return Date.UTC(p[0], p[1] - 1, p[2]) - 7 * JAM;
-};
 const tanggalWib = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
 const rsUrut = [...rumahSakit].sort((a, b) => a.nama_rs.localeCompare(b.nama_rs));
 const rencana = [];
-let npSeq = 0, pendSeq = 0;
+let pendSeq = 0;
 for (const [jenis, grupKe, namaPusk, kelBk] of ANCHOR) {
   const pusk = puskByNama.get(namaPusk);
   if (!pusk) throw new Error(`Puskesmas '${namaPusk}' tidak ditemukan`);
@@ -90,24 +91,31 @@ for (const [jenis, grupKe, namaPusk, kelBk] of ANCHOR) {
     .sort((a, b) => a.nama_kelurahan.localeCompare(b.nama_kelurahan));
   for (let slot = 1; slot <= 4; slot++) {
     const idx = rencana.length + 1;
-    const kategori = jenis === "BK"
-      ? ["VISITED_ON_TIME", "VISITED_LATE", "NOT_VISITED", "PENDING"][slot - 1]
-      : ["VISITED_ON_TIME", "VISITED_LATE", "NOT_VISITED", ["VISITED_ON_TIME", "VISITED_LATE", "NOT_VISITED"][(grupKe - 1) % 3]][slot - 1];
-    if (kategori === "PENDING") pendSeq++; else npSeq++;
+    const kategori = (namaPusk === "Puskesmas Gundih" && slot === 2) ? "VISITED_LATE"
+      : (namaPusk === "Puskesmas Dupak" && slot === 3) ? "NOT_VISITED"
+      : jenis === "BK" && slot === 4 ? "PENDING" : "VISITED_ON_TIME";
+    if (kategori === "PENDING") pendSeq++;
 
     const kel = jenis === "BK"
       ? kelAktif.find((k) => k.nama_kelurahan === kelBk)
       : kelAktif[(grupKe + slot) % kelAktif.length];
     if (!kel) throw new Error(`Kelurahan aktif untuk '${namaPusk}' tidak ditemukan`);
     const rs = rsUrut[(idx - 1) % rsUrut.length];
-    const lantai = kategori === "VISITED_LATE" ? 4 : kategori === "VISITED_ON_TIME" ? 3 : 0;
-    const hariLalu = Math.max(OFFSET_HARI[Math.min(45, npSeq) - 1], lantai);
     const sekarang = Date.now();
-    const waktuKrs = kategori === "PENDING"
-      ? sekarang - (3 + pendSeq * 4) * JAM
-      : awalHariWib(sekarang) + (10 + (idx % 9)) * JAM - hariLalu * HARI;
-    const waktuKunjungan = kategori === "VISITED_ON_TIME" ? waktuKrs + (16 + (idx % 18)) * JAM
-      : kategori === "VISITED_LATE" ? waktuKrs + (50 + (idx % 20)) * JAM : null;
+    let waktuKrs, waktuKunjungan = null;
+    if (kategori === "PENDING") {
+      waktuKrs = sekarang - (3 + pendSeq * 4) * JAM;
+    } else if (kategori === "VISITED_LATE") {
+      waktuKrs = sekarang - (60 + (idx % 13)) * JAM;
+      waktuKunjungan = waktuKrs + (51 + (idx % 8)) * JAM;
+    } else if (kategori === "NOT_VISITED") {
+      waktuKrs = sekarang - (50 + ((idx * 3) % 21)) * JAM;
+    } else {
+      const umurJam = 10 + ((idx * 7) % 37);
+      const tundaJam = Math.min(6 + ((idx * 5) % 25), umurJam - 3);
+      waktuKrs = sekarang - umurJam * JAM;
+      waktuKunjungan = waktuKrs + tundaJam * JAM;
+    }
     const penginput = jenis === "BK" ? (penginputRs(rs.id) ?? superadmin) : (penginputBikor(pusk.id) ?? superadmin);
     if (!penginput) throw new Error(`Penginput tidak teratasi untuk ${namaPusk} idx ${idx}`);
 
@@ -139,7 +147,23 @@ for (const [jenis, grupKe, namaPusk, kelBk] of ANCHOR) {
 const hitungKategori = (rows) => rows.reduce((m, r) => ({ ...m, [r.kategori ?? r.status_kunjungan]: (m[r.kategori ?? r.status_kunjungan] ?? 0) + 1 }), {});
 console.log(`Target: ${host}`);
 console.log("Rencana:", JSON.stringify(hitungKategori(rencana)));
-if (!jalan) { console.log("Dry-run selesai. Tambahkan --jalan (dan --hapus untuk menghapus data lama) untuk eksekusi."); process.exit(0); }
+if (!jalan) { console.log("Dry-run selesai. Tambahkan --jalan (dan --hapus-dummy untuk menghapus hanya dummy lama) untuk eksekusi."); process.exit(0); }
+
+if (hapusDummy) {
+  const { data: dummyIds, error: eIds } = await db.from("tr_discharge").select("id").like("nama_ibu", "%(Dummy)%");
+  if (eIds) throw new Error(`ambil dummy lama: ${eIds.message}`);
+  if (dummyIds.length) {
+    const idsDummy = dummyIds.map((d) => d.id);
+    const { count: countWa } = await db.from("log_notifikasi_wa").select("id", { count: "exact", head: true }).in("discharge_id", idsDummy);
+    const { error: eWa } = await db.from("log_notifikasi_wa").delete().in("discharge_id", idsDummy);
+    if (eWa) throw new Error(`hapus log WA dummy: ${eWa.message}`);
+    console.log(`Dihapus ${countWa} baris log_notifikasi_wa milik dummy`);
+  }
+  const { count: countD } = await db.from("tr_discharge").select("id", { count: "exact", head: true }).like("nama_ibu", "%(Dummy)%");
+  const { error: eDel } = await db.from("tr_discharge").delete().like("nama_ibu", "%(Dummy)%");
+  if (eDel) throw new Error(`hapus dummy lama: ${eDel.message}`);
+  console.log(`Dihapus ${countD} baris tr_discharge dummy`);
+}
 
 if (hapus) {
   for (const t of ["log_notifikasi_wa", "tr_discharge"]) {

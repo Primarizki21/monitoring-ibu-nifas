@@ -25,20 +25,17 @@ const superadmin = users.find((u) => u.role === "SUPERADMIN_DINKES" && u.is_acti
 const { count: jmlDummy } = await db.from("tr_discharge").select("id", { count: "exact", head: true }).like("nama_ibu", "%(Dummy)%");
 
 const JAM = 3600e3, HARI = 86400e3;
-const awalHariWib = (ms) => {
-  const p = new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).split("-").map(Number);
-  return Date.UTC(p[0], p[1] - 1, p[2]) - 7 * JAM;
-};
 const tanggalWib = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
 const NAMA = ["Fitri Rahmawati", "Nur Aisyah", "Siti Marwa", "Retno Palupi"];
-const KATEGORI = ["VISITED_ON_TIME", "VISITED_LATE", "NOT_VISITED", "PENDING"];
-const HARI_LALU = [26, 17, 9, 0];
+const KATEGORI = ["VISITED_ON_TIME", "VISITED_ON_TIME", "VISITED_ON_TIME", "PENDING"];
+const UMUR_JAM = [14, 24, 36];
+const TUNDA_JAM = [8, 16, 24];
 const rencana = NAMA.map((nama, i) => {
   const seq = (jmlDummy ?? 0) + i + 1;
   const sekarang = Date.now();
   const waktuKrs = KATEGORI[i] === "PENDING" ? sekarang - 10 * JAM
-    : awalHariWib(sekarang) + (9 + i * 2) * JAM - HARI_LALU[i] * HARI;
+    : sekarang - UMUR_JAM[i] * JAM;
   const rs = semuaRs[(seq - 1) % semuaRs.length];
   const kel = kelAktif[i % kelAktif.length];
   return {
@@ -58,8 +55,7 @@ const rencana = NAMA.map((nama, i) => {
     status_kunjungan: KATEGORI[i] === "NOT_VISITED" ? "NOT_VISITED" : "PENDING",
     status_kesehatan: "SEHAT", is_emergency: false, is_readmission: false,
     _kategori: KATEGORI[i],
-    _waktuKunjungan: KATEGORI[i] === "VISITED_ON_TIME" ? new Date(waktuKrs + 30 * JAM).toISOString()
-      : KATEGORI[i] === "VISITED_LATE" ? new Date(waktuKrs + 58 * JAM).toISOString() : null,
+    _waktuKunjungan: KATEGORI[i] === "VISITED_ON_TIME" ? new Date(waktuKrs + TUNDA_JAM[i] * JAM).toISOString() : null,
   };
 });
 

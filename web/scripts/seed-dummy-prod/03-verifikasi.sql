@@ -1,6 +1,6 @@
 -- Query verifikasi setelah 02 dijalankan. Tempelkan outputnya untuk diperiksa.
 
--- 1) Total dummy dan kategori kunjungan (harus 52 = 15/15/15/7)
+-- 1) Total dummy dan kategori kunjungan (harus 52 = 43 tepat waktu, 1 terlambat, 1 tidak dikunjungi, 7 menunggu)
 select status_kunjungan, count(*) as jumlah
 from tr_discharge
 where nama_ibu like '%(Dummy)'
@@ -49,7 +49,7 @@ select
      join tr_discharge d on d.id = w.discharge_id
     where d.nama_ibu like '%(Dummy)')) as wa_dummy;
 
--- 7) Laporan kunjungan dummy (harus 30 = 15 tepat waktu + 15 terlambat)
+-- 7) Laporan kunjungan dummy (harus 44 = 43 tepat waktu + 1 terlambat)
 select count(*) as laporan_dummy
 from tr_home_visit v
 join tr_discharge d on d.id = v.discharge_id

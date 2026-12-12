@@ -11,8 +11,11 @@ Dari folder `web/`:
 # Dry-run: hanya membaca master/akun production, tidak mengubah apa pun
 node --env-file=.env.peserta-prod.local scripts/seed-dummy-prod.mjs
 
-# Eksekusi: verifikasi folder backup ada, hapus data ibu lama, lalu seed 52 dummy
+# Eksekusi: verifikasi folder backup ada, hapus SEMUA data ibu lama, lalu seed 52 dummy
 node --env-file=.env.peserta-prod.local scripts/seed-dummy-prod.mjs --jalan --hapus
+
+# Eksekusi revisi (disarankan): hapus hanya ibu (Dummy) lama — data asli aman, lalu seed ulang
+node --env-file=.env.peserta-prod.local scripts/seed-dummy-prod.mjs --jalan --hapus-dummy
 ```
 
 Skrip menolak berjalan bila host URL bukan project production, dan menolak
@@ -39,16 +42,17 @@ hasil yang sama; tidak perlu menjalankan keduanya.
 
 ## Yang dihasilkan seed
 
-- 52 ibu `(Dummy)`: 7 wilayah Bidan Kelurahan × 4 (1 tepat waktu, 1 terlambat,
-  1 tidak dikunjungi, 1 menunggu) + 6 wilayah Bidan Koordinator × 4
-  (1/1/1 + 1 tambahan bergilir) = 15/15/15/7.
+- 52 ibu `(Dummy)` komposisi revisi: 43 tepat waktu + 7 menunggu (umur KRS
+  <48 jam; *pending* hanya di wilayah Bidan Kelurahan) + 1 terlambat
+  (Gundih) + 1 tidak dikunjungi (Dupak) sebagai pengecualian segar.
+  Umur KRS maksimum 72 jam.
 - Semua `SEHAT`, tanpa alert darurat, tanpa antrean WA (insert SQL langsung
   melewati aplikasi; tidak ada trigger antrean WA di database).
 - Penugasan bidan kelurahan dan deadline SLA dihitung trigger database existing.
-- `waktu_krs` tersebar 30 hari terakhir berkelompok; yang berstatus menunggu
-  berada < 48 jam dari waktu seed dijalankan — status itu alami kedaluwarsa:
-  setelah deadline lewat tanpa laporan, statusnya menjadi tidak terpenuhi
-  sesuai alur SLA normal.
+- `waktu_krs` mayoritas <48 jam dari waktu seed dijalankan (kunjungan tepat
+  waktu 6–30 jam setelah KRS); yang berstatus menunggu berada <48 jam —
+  status itu alami kedaluwarsa: setelah deadline lewat tanpa laporan,
+  statusnya menjadi tidak terpenuhi sesuai alur SLA normal.
 - Wilayah Bikor tidak memiliki Bidan Kelurahan aktif di production (selain
   peserta rekap), jadi 24 ibu di wilayah itu berpenanggung jawab kosong —
   sesuai tampilan sistem "belum ada bidan kelurahan aktif di puskesmas ini".
