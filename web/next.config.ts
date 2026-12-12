@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.resolve(__dirname),
   poweredByHeader: false,
+  typescript: {
+    // Di CI, `tsc --noEmit` terpisah (job quality) sudah menjadi gerbang,
+    // jadi type-check kedua di `next build` dimatikan. Lokal dan build
+    // image Docker tetap type-check penuh.
+    ignoreBuildErrors: process.env.CI === "true",
+  },
   async headers() {
     return [{ source: "/(.*)", headers: headerKeamanan }];
   },
