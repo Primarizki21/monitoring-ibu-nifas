@@ -103,16 +103,21 @@ jobs:
           echo "mergeable=$mergeable diff_bytes=$diff_bytes"
 
       - name: Sign in to OpenCode
-        if: steps.meta.outcome == 'success' && steps.meta.outputs.mergeable != 'false' && steps.meta.outputs.docs_only != 'true'
+        if: steps.meta.outcome == 'success' && steps.meta.outputs.mergeable == 'true' && steps.meta.outputs.docs_only != 'true'
         env:
           AUDIENCE: https://opencode.ai/console
+          OPENCODE_CLIENT_ID: ${{ vars.OPENCODE_CLIENT_ID }}
         run: |
           oidc=$(curl -sSf --oauth2-bearer "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
+          if [ -z "$OPENCODE_CLIENT_ID" ]; then
+            echo "::error::Repo variable OPENCODE_CLIENT_ID belum diisi."
+            exit 1
+          fi
           token=$(curl -sSf https://opencode.ai/console/auth/oauth/token \
             -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
             -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
-            -d client_id=sk_0755ffcb-0fbe-4a90-a0de-7821e104b8b1 \
+            -d client_id="$OPENCODE_CLIENT_ID" \
             -d subject_token="$oidc" | jq -r .access_token)
           if [ -z "$token" ] || [ "$token" = "null" ]; then
             echo "::error::Token exchange OpenCode gagal (access_token kosong)."
@@ -126,7 +131,7 @@ jobs:
       # Output wajib diawali VERDICT.
       - name: Jalankan AI review
         id: review
-        if: steps.meta.outcome == 'success' && steps.meta.outputs.mergeable != 'false' && steps.meta.outputs.docs_only != 'true'
+        if: steps.meta.outcome == 'success' && steps.meta.outputs.mergeable == 'true' && steps.meta.outputs.docs_only != 'true'
         env:
           MERGEABLE: ${{ steps.meta.outputs.mergeable }}
           PARTIAL: ${{ steps.meta.outputs.partial }}
@@ -223,7 +228,13 @@ jobs:
           duration=$(( $(date +%s) - started ))
           echo "Durasi review AI: ${duration}s (model $AI_MODEL)" >> "$GITHUB_STEP_SUMMARY"
           echo "review_duration=${duration}" >> "$GITHUB_OUTPUT"
-          verdict=$(grep -m1 '^VERDICT:' "$RUNNER_TEMP/ai-output.md" 2>/dev/null | awk '{print $2}' || true)
+          verdict_raw=$(grep -m1 '^VERDICT:' "$RUNNER_TEMP/ai-output.md" 2>/dev/null | sed 's/^VERDICT:[[:space:]]*//' || true)
+          case "$verdict_raw" in
+            BELUM*) verdict="BELUM_SIAP" ;;
+            SIAP*) verdict="SIAP" ;;
+            TIDAK*) verdict="TIDAK_BISA_DINILAI" ;;
+            *) verdict="" ;;
+          esac
           if [ "$ai_exit" -ne 0 ] || [ -z "$verdict" ]; then
             verdict="TIDAK_BISA_DINILAI"
             echo "AI review gagal (exit=$ai_exit). Log:" >> "$RUNNER_TEMP/ai-output.md"
@@ -255,6 +266,10 @@ jobs:
               echo "## ⚠️ BELUM SIAP MERGE (AI)"
               echo
               echo "PR ini konflik tekstual dengan branch tujuan (mergeable=false menurut GitHub) dan harus diperbarui/direbase dulu sebelum review AI dijalankan."
+            elif [ "$MERGEABLE" = "null" ]; then
+              echo "## ❔ BELUM BISA DINILAI (AI)"
+              echo
+              echo "GitHub belum selesai menghitung mergeability setelah polling; review ditunda agar verdict tidak menyesatkan. Push commit baru atau jalankan ulang workflow ini."
             elif [ "$DOCS_ONLY" = "true" ]; then
               echo "## ✅ SIAP MERGE (AI)"
               echo
@@ -275,7 +290,7 @@ jobs:
           } > "$RUNNER_TEMP/comment.md"
 
           existing_id=$(gh api --paginate "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
-            --jq '[.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- ai-review -->")) | .id][0] // empty' | head -1)
+            | jq -r -s '[.[].[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- ai-review -->")) | .id][0] // empty')
           if [ -n "$existing_id" ]; then
             gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${existing_id}" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
           else
@@ -290,7 +305,7 @@ jobs:
           DOCS_ONLY: ${{ steps.meta.outputs.docs_only }}
           VERDICT: ${{ steps.review.outputs.verdict }}
         run: |
-          if [ "$MERGEABLE" != "false" ] && { [ "$DOCS_ONLY" = "true" ] || [ "$VERDICT" = "SIAP" ]; }; then
+          if [ "$MERGEABLE" = "true" ] && { [ "$DOCS_ONLY" = "true" ] || [ "$VERDICT" = "SIAP" ]; }; then
             echo "Verdict AI: SIAP MERGE"
             exit 0
           fi
