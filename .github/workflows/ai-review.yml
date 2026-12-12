@@ -82,8 +82,11 @@ jobs:
             elif git cat-file -e "${HEAD_SHA}:${f}" 2>/dev/null; then
               # File ada di head tetapi tidak terlampir (biner/ukuran/kuota):
               # review jadi parsial, verdict tidak boleh siap penuh.
-              skipped=1
-              echo "$f" >> "$RUNNER_TEMP/skipped-files.txt"
+              # File docs dikecualikan: hunk-nya sudah ada di patch.
+              if ! [[ "$f" =~ (^docs/|graphify-out/|\.md$) ]]; then
+                skipped=1
+                echo "$f" >> "$RUNNER_TEMP/skipped-files.txt"
+              fi
             fi
           done <<< "$changed"
           gh pr view "$PR_NUMBER" --json title,body --jq '.title' > "$RUNNER_TEMP/pr-title.txt"
