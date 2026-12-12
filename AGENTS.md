@@ -401,6 +401,14 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
      - Agen **DILARANG KERAS** mengeksekusi `npx supabase db push` atau mengeksekusi migrasi langsung ke basis data remote.
      - `npx supabase db reset` **hanya boleh** dijalankan pada database lokal Docker untuk keperluan development; jangan pernah menjalankannya pada project hosted.
      - Perintah `npx supabase db push` **HANYA BOLEH DIJALANKAN SECARA MANUAL OLEH PENGGUNA (USER ONLY)**, dijalankan dari `web/` (atau `--workdir web`).
+   - **Workflow Command Push untuk Pengguna (selalu urutan ini, semua `--linked`)**:
+     - Bila agen memberi command push migrasi, command wajib berupa rangkaian lengkap dari folder `web/` — cek migrasi, push sungguhan, cek hasil — bukan satu perintah push tunggal:
+       1. `npx supabase migration list --linked` untuk memastikan migrasi pending sesuai rencana dan tidak ada versi remote tanpa file lokal.
+       2. (Opsional) `npx supabase db push --linked --dry-run` untuk menampilkan migrasi yang akan diterapkan.
+       3. `npx supabase db push --linked` untuk menerapkan.
+       4. `npx supabase migration list --linked` lagi: semua baris wajib `local` = `remote` sebelum dinyatakan selesai, lalu cek fungsi yang berubah di aplikasi.
+     - Bila push ditolak, jangan improvisasi rangkaian lain: versi remote tanpa file lokal dipulihkan filenya dari `supabase_migrations.schema_migrations` (teks `statements` tersimpan di remote), bukan `migration repair --status reverted` membabi buta; pesan `Found local migration files to be inserted before the last migration` hanya dijawab dengan `--include-all` bila perubahan memang tidak bergantung pada urutan.
+     - Agen tidak menjalankan rangkaian ini; pengguna menjalankannya dan melaporkan outputnya sebagai bukti.
 4. **Kebijakan CI, Basis Data, dan Kredensial**:
    - **Basis data di CI**: CI dilarang menjalankan query atau migrasi terhadap database hosted/produksi. Validasi skema hanya pada database ephemeral lokal dengan data sintetis; `db push` dan `db reset` tetap tunduk pada poin 3.
    - **Kredensial**: Secret dilarang ditulis di kode, fixture test, atau nilai `NEXT_PUBLIC_*`. Sebelum push, diff terhadap branch tujuan wajib dipindai untuk pola kredensial.
