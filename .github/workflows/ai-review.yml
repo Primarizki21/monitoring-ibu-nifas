@@ -147,12 +147,12 @@ jobs:
 
           started=$(date +%s)
           set +e
-          opencode run --agent plan --model opencode-go/deepseek-v4.1-flash-fast#low \
+          opencode run --agent plan --model opencode-go/deepseek-v4.1-flash-fast \
             "$(cat "$RUNNER_TEMP/prompt.txt")" > "$RUNNER_TEMP/ai-output.md" 2> "$RUNNER_TEMP/ai-error.log"
           ai_exit=$?
           set -e
           duration=$(( $(date +%s) - started ))
-          echo "Durasi review AI: ${duration}s (model deepseek-v4.1-flash-fast#low)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Durasi review AI: ${duration}s (model deepseek-v4.1-flash-fast)" >> "$GITHUB_STEP_SUMMARY"
           echo "review_duration=${duration}" >> "$GITHUB_OUTPUT"
           verdict=$(grep -m1 '^VERDICT:' "$RUNNER_TEMP/ai-output.md" 2>/dev/null | awk '{print $2}' || true)
           if [ "$ai_exit" -ne 0 ] || [ -z "$verdict" ]; then
@@ -202,7 +202,7 @@ jobs:
               grep -v '^VERDICT:' "$RUNNER_TEMP/ai-output.md" || echo "Output AI kosong."
             fi
             echo
-            echo "_Review komplementer oleh OpenCode Go (deepseek-v4.1-flash-fast#low). Advisory, bukan pengganti check CI atau review manusia._"
+            echo "_Review komplementer oleh OpenCode Go (deepseek-v4.1-flash-fast). Advisory, bukan pengganti check CI atau review manusia._"
           } > "$RUNNER_TEMP/comment.md"
 
           existing_id=$(gh api --paginate "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
