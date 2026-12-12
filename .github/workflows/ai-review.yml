@@ -260,6 +260,30 @@ jobs:
           VERDICT: ${{ steps.review.outputs.verdict }}
         run: |
           marker='<!-- ai-review -->'
+          # Riwayat verdict diambil dari komentar lama sebelum ditimpa, agar
+          # perjalanan error -> fixed tetap terbaca dalam satu komentar.
+          existing_id=$(gh api --paginate "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
+            | jq -r -s '[.[].[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- ai-review -->")) | .id][0] // empty')
+          old_history=""
+          if [ -n "$existing_id" ]; then
+            old_body=$(gh api "repos/${{ github.repository }}/issues/comments/${existing_id}" --jq .body)
+            old_history=$(printf '%s\n' "$old_body" | sed -n '/<!-- ai-review-history -->/,/<!-- \/ai-review-history -->/p' | grep '^- `' || true)
+          fi
+          if [ "$MERGEABLE" = "false" ]; then
+            verdict_label="⚠️ BELUM SIAP"
+          elif [ "$MERGEABLE" = "null" ]; then
+            verdict_label="❔ BELUM BISA DINILAI"
+          elif [ "$DOCS_ONLY" = "true" ]; then
+            verdict_label="✅ SIAP MERGE"
+          else
+            case "$VERDICT" in
+              SIAP) verdict_label="✅ SIAP MERGE" ;;
+              BELUM_SIAP) verdict_label="⚠️ BELUM SIAP" ;;
+              *) verdict_label="❔ BELUM BISA DINILAI" ;;
+            esac
+          fi
+          new_entry="- \`$(printf '%s' "$HEAD_SHA" | cut -c1-7)\` $verdict_label — $(date -u '+%Y-%m-%d %H:%M UTC')"
+          history=$(printf '%s\n%s\n' "$old_history" "$new_entry" | grep -v '^$' | tail -10)
           {
             echo "$marker"
             if [ "$MERGEABLE" = "false" ]; then
@@ -286,11 +310,14 @@ jobs:
               grep -v '^VERDICT:' "$RUNNER_TEMP/ai-output.md" || echo "Output AI kosong."
             fi
             echo
+            echo "<!-- ai-review-history -->"
+            echo "## Riwayat verdict"
+            printf '%s\n' "$history"
+            echo "<!-- /ai-review-history -->"
+            echo
             echo "_Review komplementer oleh OpenCode Go ($AI_MODEL). Advisory, bukan pengganti check CI atau review manusia._"
           } > "$RUNNER_TEMP/comment.md"
 
-          existing_id=$(gh api --paginate "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
-            | jq -r -s '[.[].[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- ai-review -->")) | .id][0] // empty')
           if [ -n "$existing_id" ]; then
             gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${existing_id}" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
           else
