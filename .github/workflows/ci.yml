@@ -87,6 +87,16 @@ jobs:
         run: npx tsc --noEmit
       - if: needs.changes.outputs.code == 'true'
         run: npm run lint
+      # Cache webpack Next. Exact key berubah tiap perubahan src,
+      # restore-keys membuat cache run sebelumnya tetap terpakai sebagian.
+      - if: needs.changes.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: web/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-${{ hashFiles('web/src/**', 'web/next.config.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-
+            ${{ runner.os }}-nextjs-
       - if: needs.changes.outputs.code == 'true'
         run: npm run build
 
