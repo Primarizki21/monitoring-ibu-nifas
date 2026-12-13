@@ -50,17 +50,18 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
     },
   });
 
-  // Draf di perangkat bidan: sinyal hilang atau halaman termuat ulang tidak menghapus isian.
+  // Draf hanya di sessionStorage (hilang saat tab ditutup), sama seperti form
+  // KRS, agar catatan klinis tidak tertinggal di perangkat bersama.
   useEffect(() => {
-    const draf = localStorage.getItem(kunciDraf);
+    const draf = sessionStorage.getItem(kunciDraf);
     if (draf) {
       try {
         reset({ ...JSON.parse(draf), token_kunjungan: token });
       } catch {
-        localStorage.removeItem(kunciDraf);
+        sessionStorage.removeItem(kunciDraf);
       }
     }
-    const langganan = watch((nilai) => localStorage.setItem(kunciDraf, JSON.stringify(nilai)));
+    const langganan = watch((nilai) => sessionStorage.setItem(kunciDraf, JSON.stringify(nilai)));
     return () => langganan.unsubscribe();
   }, [kunciDraf, reset, token, watch]);
 
@@ -94,7 +95,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
       setErrorServer(body.message ?? "Gagal mengirim laporan. Coba lagi.");
       return;
     }
-    localStorage.removeItem(kunciDraf);
+    sessionStorage.removeItem(kunciDraf);
     setHasil({ darurat: Boolean(body.data?.is_emergency_triggered) });
   }
 

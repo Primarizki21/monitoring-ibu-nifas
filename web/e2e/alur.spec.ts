@@ -12,7 +12,7 @@ const NIK_BIKOR = `3577${Date.now().toString().slice(-12)}`;
 async function masuk(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Kata sandi").fill(process.env.AKUN_UJI_PASSWORD!);
+  await page.locator('input[name="password"]').fill(process.env.AKUN_UJI_PASSWORD!);
   const mulai = Date.now();
   await page.getByRole("button", { name: "Masuk" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
@@ -63,7 +63,7 @@ test("beranda tampil dengan jendela aplikasi, tanpa scroll horizontal @ponsel", 
 test("login dengan kata sandi salah menampilkan pesan", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("dinkes@uji.test");
-  await page.getByLabel("Kata sandi").fill("salah-sengaja");
+  await page.locator('input[name="password"]').fill("salah-sengaja");
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page.getByText("Email atau kata sandi tidak cocok")).toBeVisible();
 });
@@ -363,7 +363,7 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
       jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10), faskes_kunjungan_ulang: "PUSKESMAS",
       rs_asal_id: rs!.rumah_sakit_id, bidan_rs_id: rs!.id, waktu_krs: new Date(Date.now() - 10 * 86400e3).toISOString(),
     })
-    .select("token_kunjungan")
+    .select("id, token_kunjungan")
     .single();
   expect(error).toBeNull();
   const token = d!.token_kunjungan as string;
@@ -380,7 +380,7 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   // Masuk lewat tombol di halaman itu: kembali ke form yang sama dan laporan diterima.
   await page.getByRole("link", { name: "Masuk untuk mengisi laporan" }).click();
   await page.getByLabel("Email").fill("bidan.gundih@uji.test");
-  await page.getByLabel("Kata sandi").fill(process.env.AKUN_UJI_PASSWORD!);
+  await page.locator('input[name="password"]').fill(process.env.AKUN_UJI_PASSWORD!);
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page).toHaveURL(new RegExp(`/visit/${token}$`), { timeout: 60_000 });
   await page.getByLabel("Suhu tubuh (°C)").fill("36.6");
@@ -394,6 +394,10 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
 
   const { data: hasil } = await admin.from("tr_discharge").select("status_kunjungan").eq("token_kunjungan", token).single();
   expect(hasil!.status_kunjungan).toBe("VISITED_LATE");
+
+  const { data: hv } = await admin.from("tr_home_visit").select("hasil_anamnesis").eq("discharge_id", d!.id).single();
+  expect(hv!.hasil_anamnesis).toBeTruthy();
+  expect(hv!.hasil_anamnesis).not.toContain("Tidak ada keluhan");
 });
 
 test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isian lain pulih setelah error", async ({ page }) => {
@@ -447,6 +451,13 @@ test("Riwayat: Bidan RS diarahkan ke dashboard; Bikor, Kapus, Dinkes, dan Bidan 
   await page.getByRole("button", { name: "Tampilkan" }).click();
   await expect(page).toHaveURL(/status=SEHAT/);
   await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data: bikor } = await admin.from("users").select("puskesmas_id").eq("email", "bikor.gundih@uji.test").single();
+  const { data: luar } = await admin.from("m_kelurahan").select("id").neq("puskesmas_id", bikor!.puskesmas_id).limit(1).maybeSingle();
+  if (luar) {
+    await page.goto(`/dashboard/riwayat?kelurahan_id=${luar.id}`);
+    await expect(page.getByText("Belum ada aktivitas")).toBeVisible();
+  }
   for (const email of ["kapus.gundih@uji.test", "dinkes@uji.test"]) {
     await masuk(page, email);
     await page.goto("/dashboard/riwayat");
