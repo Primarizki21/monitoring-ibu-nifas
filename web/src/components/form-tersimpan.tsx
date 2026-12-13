@@ -36,22 +36,29 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
       return;
     }
     if (!q.has("error") || !ref.current) return;
-    // Sandi selalu dikosongkan pada error. Pada navigasi lunak instance form
-    // bisa tetap hidup, jadi kosongkan eksplisit, jangan andalkan remount.
-    ref.current.querySelectorAll<HTMLInputElement>("input").forEach((el) => {
-      if (fieldSandi(el)) el.value = "";
-    });
     let nilai: Record<string, string>;
     try {
-      nilai = JSON.parse(sessionStorage.getItem(PREFIX + kunci) ?? "{}");
+      const mentah = sessionStorage.getItem(PREFIX + kunci);
+      if (mentah === null) return;
+      nilai = JSON.parse(mentah);
     } catch {
       return;
     }
+    // Hanya form ini yang gagal disubmit (snapshot miliknya ada): sandinya
+    // selalu dikosongkan. Pada navigasi lunak instance bisa tetap hidup,
+    // jadi kosongkan eksplisit, jangan andalkan remount. Form lain di
+    // halaman yang sama tidak tersentuh.
+    ref.current.querySelectorAll<HTMLInputElement>("input").forEach((el) => {
+      if (fieldSandi(el)) el.value = "";
+    });
     for (const [nama, v] of Object.entries(nilai)) {
       ref.current.querySelectorAll(`[name="${CSS.escape(nama)}"]`).forEach((el) => {
         if (el instanceof HTMLInputElement) {
-          if (fieldSandi(el) || el.type === "hidden") return;
-          if (el.type === "checkbox" || el.type === "radio") el.checked = el.value === v;
+          if (fieldSandi(el) || (el.type === "hidden" && nama === "id")) return;
+          if (el.type === "hidden") {
+            el.value = v;
+            window.dispatchEvent(new CustomEvent("sinifa:pilih-terpulihkan", { detail: { nama, nilai: v } }));
+          } else if (el.type === "checkbox" || el.type === "radio") el.checked = el.value === v;
           else el.value = v;
         } else if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
           el.value = v;
@@ -67,7 +74,7 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
       const nama = el.getAttribute("name");
       if (!nama) return;
       if (el instanceof HTMLInputElement) {
-        if (fieldSandi(el) || el.type === "hidden") return;
+        if (fieldSandi(el) || (el.type === "hidden" && nama === "id")) return;
         if ((el.type === "checkbox" || el.type === "radio") && !el.checked) return;
       }
       nilai[nama] = el.value;

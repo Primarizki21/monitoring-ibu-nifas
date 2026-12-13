@@ -425,6 +425,10 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   await formAkun.getByLabel("Email").fill("dinkes@uji.test");
   await formAkun.getByLabel("WhatsApp").fill("08110009999");
   await formAkun.getByLabel("Role").selectOption("SUPERADMIN_DINKES");
+  const puskesmas = formAkun.getByRole("combobox", { name: /Puskesmas/ });
+  await puskesmas.click();
+  await puskesmas.fill("Gundih");
+  await page.locator('[role="option"]', { hasText: "Gundih" }).first().click();
   const sandi = formAkun.getByLabel("Kata sandi awal");
   await sandi.fill("SandiUjiE2E1!");
   await formAkun.getByRole("button", { name: "Tampilkan kata sandi" }).click();
@@ -435,6 +439,7 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   expect(tersimpan).not.toContain("SandiUjiE2E1!");
   await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
   await expect(formAkun.getByLabel("Role")).toHaveValue("SUPERADMIN_DINKES");
+  await expect(formAkun.getByRole("combobox", { name: /Puskesmas/ })).toHaveValue(/Gundih/);
   await expect(sandi).toHaveValue("");
 });
 
@@ -495,6 +500,17 @@ test("Riwayat: Bidan RS diarahkan ke dashboard; Bikor, Kapus, Dinkes, dan Bidan 
     .maybeSingle();
   if (bidanLain) {
     await expect(page.getByRole("heading", { name: bidanLain.nama_lengkap as string })).toHaveCount(0);
+  }
+  const { data: profilBikel } = await admin.from("users").select("kelurahan_id").eq("email", "bidan.gundih@uji.test").single();
+  const { data: kelLain } = await admin
+    .from("m_kelurahan")
+    .select("id")
+    .neq("id", profilBikel!.kelurahan_id)
+    .limit(1)
+    .maybeSingle();
+  if (kelLain) {
+    await page.goto(`/dashboard/riwayat?kelurahan_id=${kelLain.id}`);
+    await expect(page.getByText("Belum ada aktivitas")).toBeVisible();
   }
 });
 
