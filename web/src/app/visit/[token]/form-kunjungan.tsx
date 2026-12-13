@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { AnimatePresence, motion } from "motion/react";
-import { Bandage, Check, ClipboardCheck, Droplets, ShieldCheck, Siren, Thermometer, Zap, type LucideIcon } from "lucide-react";
+import { Check, ClipboardCheck, ShieldCheck, Siren, Thermometer } from "lucide-react";
 import { IlustrasiSelesai } from "@/components/aset/ilustrasi";
 import { Bagian, Field } from "@/components/form";
 import { PEGAS } from "@/components/gerak";
@@ -16,11 +16,11 @@ import { hariIniWib, kunjunganSchema } from "@/lib/validasi";
 type Input = z.input<typeof kunjunganSchema>;
 type Output = z.output<typeof kunjunganSchema>;
 
-const GEJALA: readonly (readonly ["perdarahan_abnormal" | "nyeri_perut_hebat" | "luka_berbau_infeksi" | "pusing_muntah_lemas", string, LucideIcon])[] = [
-  ["perdarahan_abnormal", "Perdarahan banyak dari jalan lahir", Droplets],
-  ["nyeri_perut_hebat", "Nyeri hebat di perut", Zap],
-  ["luka_berbau_infeksi", "Luka jahitan berbau / bernanah", Bandage],
-  ["pusing_muntah_lemas", "Pusing berat, muntah, atau lemas ekstrem", Siren],
+const GEJALA: readonly (readonly ["perdarahan_abnormal" | "nyeri_perut_hebat" | "luka_berbau_infeksi" | "pusing_muntah_lemas", string])[] = [
+  ["perdarahan_abnormal", "Perdarahan banyak dari jalan lahir"],
+  ["nyeri_perut_hebat", "Nyeri hebat di perut"],
+  ["luka_berbau_infeksi", "Luka jahitan berbau / bernanah"],
+  ["pusing_muntah_lemas", "Pusing berat, muntah, atau lemas ekstrem"],
 ];
 
 export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: string; jadwalKontrol: string; dischargeId: string | null }) {
@@ -190,7 +190,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
       <Bagian judul="Apa yang Anda temukan?" ikon={Siren}>
         <p className="-mt-1 text-sm text-tinta-redup">Ketuk kartu bila tanda itu ada. Biarkan kosong bila tidak ada.</p>
         <div className="grid gap-2.5 sm:grid-cols-2">
-          {GEJALA.map(([k, label, Ikon]) => {
+          {GEJALA.map(([k, label]) => {
             const aktif = watch(k);
             return (
               <motion.label
@@ -199,9 +199,6 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
                 className="relative flex min-h-20 cursor-pointer items-center gap-3 rounded-2xl border-2 border-garis bg-white px-4 py-3 font-semibold text-tinta transition-colors has-checked:border-bahaya has-checked:bg-bahaya-50 has-checked:text-bahaya has-focus-visible:outline-3 has-focus-visible:outline-kunyit"
               >
                 <input type="checkbox" {...register(k)} className="sr-only" />
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors ${aktif ? "bg-bahaya text-white" : "bg-kapas text-tinta-redup"}`}>
-                  <Ikon className="size-5" aria-hidden="true" />
-                </span>
                 <span className="flex-1 leading-snug">{label}</span>
                 <AnimatePresence>
                   {aktif && (

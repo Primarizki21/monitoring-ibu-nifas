@@ -135,15 +135,6 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
     }, 260);
   }
 
-  function isi(field: keyof Input, nilai: string, tambah = false) {
-    const lama = String(getValues(field) ?? "").trim();
-    setValue(field, tambah && lama && !lama.includes(nilai) ? `${lama}, ${nilai}` : nilai, { shouldValidate: true, shouldDirty: true });
-  }
-
-  function tanggalNanti(hari: number) {
-    return new Date(Date.now() + hari * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  }
-
   async function lanjut() {
     if (!(await trigger(LANGKAH[langkah].field))) return;
     // Field PilihCari tidak terdaftar di RHF; error superRefine untuk field seperti ini
@@ -387,19 +378,12 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                   <Field label="Diagnosis sebelum dipulangkan" wajib error={errors.diagnosis_sebelum_pulang?.message}>
                     <input {...register("diagnosis_sebelum_pulang")} className="input" aria-invalid={!!errors.diagnosis_sebelum_pulang} />
                   </Field>
-                  <Cepat label="Isi cepat diagnosis" pilihan={["Post partum spontan", "Post SC", "Post partum dengan perdarahan", "Preeklampsia post partum"]} onPilih={(n) => isi("diagnosis_sebelum_pulang", n)} />
                   <Field label="Diagnosis perawatan" wajib error={errors.diagnosis_perawatan?.message}>
                     <input {...register("diagnosis_perawatan")} className="input" aria-invalid={!!errors.diagnosis_perawatan} />
                   </Field>
-                  <Cepat label="Isi cepat perawatan" pilihan={["Perawatan luka perineum", "Perawatan luka SC", "Observasi nifas", "Anemia ringan"]} onPilih={(n) => isi("diagnosis_perawatan", n)} />
                   <Field label="Anjuran perawatan di rumah" wajib error={errors.rekomendasi_perawatan_rumah?.message}>
                     <textarea {...register("rekomendasi_perawatan_rumah")} rows={3} className="input" aria-invalid={!!errors.rekomendasi_perawatan_rumah} />
                   </Field>
-                  <Cepat
-                    label="Tambah anjuran"
-                    pilihan={["ASI eksklusif", "Jaga kebersihan luka", "Minum tablet tambah darah", "Istirahat cukup", "Makan tinggi protein"]}
-                    onPilih={(n) => isi("rekomendasi_perawatan_rumah", n, true)}
-                  />
                 </>
               )}
 
@@ -409,9 +393,6 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                     <Field label="Tanggal kontrol ulang" wajib error={errors.jadwal_kunjungan_ulang && "Pilih tanggal"}>
                       <input {...register("jadwal_kunjungan_ulang")} type="date" min={hariIni()} className="input" aria-invalid={!!errors.jadwal_kunjungan_ulang} />
                     </Field>
-                    <div className="sm:col-span-2">
-                      <Cepat label="Kontrol dalam" pilihan={["3 hari", "7 hari", "14 hari"]} onPilih={(n) => isi("jadwal_kunjungan_ulang", tanggalNanti(parseInt(n)))} />
-                    </div>
                     <Field label="Tempat kontrol ulang">
                       <select {...register("faskes_kunjungan_ulang")} className="input">
                         <option value="PUSKESMAS">Puskesmas</option>
@@ -533,21 +514,3 @@ function Ringkas({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-// Tombol isi cepat untuk jawaban yang paling sering: mengurangi mengetik di ponsel.
-function Cepat({ label, pilihan, onPilih }: { label: string; pilihan: string[]; onPilih: (n: string) => void }) {
-  return (
-    <div className="-mt-1 flex flex-wrap items-center gap-2" role="group" aria-label={label}>
-      {pilihan.map((p) => (
-        <motion.button
-          key={p}
-          type="button"
-          whileTap={{ scale: 0.94 }}
-          onClick={() => onPilih(p)}
-          className="min-h-9 rounded-full border border-garis bg-white px-3 text-sm font-medium text-tinta transition-colors hover:border-selat/50 hover:bg-selat-50"
-        >
-          {p}
-        </motion.button>
-      ))}
-    </div>
-  );
-}
