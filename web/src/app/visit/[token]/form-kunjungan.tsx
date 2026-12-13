@@ -53,6 +53,11 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
   // Draf hanya di sessionStorage (hilang saat tab ditutup), sama seperti form
   // KRS, agar catatan klinis tidak tertinggal di perangkat bersama.
   useEffect(() => {
+    try {
+      localStorage.removeItem(kunciDraf);
+    } catch {
+      // Penyimpanan lokal tidak tersedia; abaikan.
+    }
     const draf = sessionStorage.getItem(kunciDraf);
     if (draf) {
       try {

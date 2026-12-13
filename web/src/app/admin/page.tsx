@@ -473,7 +473,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   </select>
                 </Field>
                 <Field label="Kata sandi awal" wajib hint="Minimal 8 karakter">
-                  <InputSandi name="password" required minLength={8} autoComplete="new-password" className="input" />
+                  <InputSandi name="password" aria-label="Kata sandi awal" required minLength={8} autoComplete="new-password" className="input" />
                 </Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">

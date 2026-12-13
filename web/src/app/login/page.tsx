@@ -55,7 +55,7 @@ export default async function LoginPage({
           </label>
           <label className="block text-sm font-semibold text-tinta">
             Kata sandi <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
-            <InputSandi name="password" required autoComplete="current-password" className="input mt-1.5" />
+            <InputSandi name="password" aria-label="Kata sandi" required autoComplete="current-password" className="input mt-1.5" />
           </label>
           <TombolMasuk />
           <p className="text-center text-sm">

@@ -377,12 +377,14 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   });
   expect(r.status()).toBe(410);
 
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ catatan_kebidanan: "plaintext lama (UJI E2E)" })), `sinifa:draf-kunjungan:${token}`);
   // Masuk lewat tombol di halaman itu: kembali ke form yang sama dan laporan diterima.
   await page.getByRole("link", { name: "Masuk untuk mengisi laporan" }).click();
   await page.getByLabel("Email").fill("bidan.gundih@uji.test");
   await page.locator('input[name="password"]').fill(process.env.AKUN_UJI_PASSWORD!);
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page).toHaveURL(new RegExp(`/visit/${token}$`), { timeout: 60_000 });
+  expect(await page.evaluate((k) => localStorage.getItem(k), `sinifa:draf-kunjungan:${token}`)).toBeNull();
   await page.getByLabel("Suhu tubuh (°C)").fill("36.6");
   await page.getByText("Baik", { exact: true }).click();
   await page.getByLabel("Hasil anamnesis").fill("Tidak ada keluhan (UJI E2E)");
