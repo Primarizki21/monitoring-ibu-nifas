@@ -395,28 +395,37 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   const { data: hasil } = await admin.from("tr_discharge").select("status_kunjungan").eq("token_kunjungan", token).single();
   expect(hasil!.status_kunjungan).toBe("VISITED_LATE");
 
-  const { data: hv } = await admin.from("tr_home_visit").select("hasil_anamnesis").eq("discharge_id", d!.id).single();
+  const { data: hv } = await admin
+    .from("tr_home_visit")
+    .select("hasil_anamnesis, hasil_pemeriksaan, tata_laksana")
+    .eq("discharge_id", d!.id)
+    .single();
   expect(hv!.hasil_anamnesis).toBeTruthy();
   expect(hv!.hasil_anamnesis).not.toContain("Tidak ada keluhan");
+  expect(hv!.hasil_pemeriksaan).toBeTruthy();
+  expect(hv!.hasil_pemeriksaan).not.toContain("Pemeriksaan umum baik");
+  expect(hv!.tata_laksana).toBeTruthy();
+  expect(hv!.tata_laksana).not.toContain("Edukasi tanda bahaya");
 });
 
 test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isian lain pulih setelah error", async ({ page }) => {
   await masuk(page, "dinkes@uji.test");
   await page.goto("/admin");
-  await page.getByLabel("Nama lengkap").fill("Uji Sandi (UJI E2E)");
-  await page.getByLabel("Email").fill("dinkes@uji.test");
-  await page.getByLabel("WhatsApp").fill("08110009999");
-  await page.getByLabel("Role").selectOption("SUPERADMIN_DINKES");
-  const sandi = page.getByLabel("Kata sandi awal");
+  const formAkun = page.locator("form").filter({ has: page.getByRole("button", { name: "Buat akun" }) });
+  await formAkun.getByLabel("Nama lengkap").fill("Uji Sandi (UJI E2E)");
+  await formAkun.getByLabel("Email").fill("dinkes@uji.test");
+  await formAkun.getByLabel("WhatsApp").fill("08110009999");
+  await formAkun.getByLabel("Role").selectOption("SUPERADMIN_DINKES");
+  const sandi = formAkun.getByLabel("Kata sandi awal");
   await sandi.fill("SandiUjiE2E1!");
-  await page.getByRole("button", { name: "Tampilkan kata sandi" }).first().click();
+  await formAkun.getByRole("button", { name: "Tampilkan kata sandi" }).click();
   await expect(sandi).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Buat akun" }).click();
-  await expect(page.locator('[role="alert"]')).toContainText(/sudah|terdaftar|valid|tidak/i);
+  await expect(page).toHaveURL(/\/admin\?error=/);
   const tersimpan = await page.evaluate(() => Object.values(sessionStorage).join(" "));
   expect(tersimpan).not.toContain("SandiUjiE2E1!");
-  await expect(page.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
-  await expect(page.getByLabel("Role")).toHaveValue("SUPERADMIN_DINKES");
+  await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
+  await expect(formAkun.getByLabel("Role")).toHaveValue("SUPERADMIN_DINKES");
   await expect(sandi).toHaveValue("");
 });
 

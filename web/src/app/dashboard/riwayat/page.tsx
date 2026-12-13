@@ -81,11 +81,13 @@ export default async function RiwayatPage({
       }
       if (kelurahanId) query = query.eq("kelurahan_id", kelurahanId);
       if (status) query = query.eq("status_kesehatan", status);
-      return query.order("waktu_krs", { ascending: false }).limit(500);
+      return query.order("waktu_krs", { ascending: false }).limit(501);
     })(),
     ambilMasterFaskes(),
   ]);
-  const rows = (hasil.data ?? []) as unknown as Baris[];
+  const semuaBaris = (hasil.data ?? []) as unknown as Baris[];
+  const terpotong = semuaBaris.length > 500;
+  const rows = terpotong ? semuaBaris.slice(0, 500) : semuaBaris;
 
   const perBidan = new Map<string, { kunci: string; nama: string; rows: Baris[] }>();
   for (const r of rows) {
@@ -147,7 +149,7 @@ export default async function RiwayatPage({
           <button className="btn-primary sm:col-span-4 sm:w-auto">Tampilkan</button>
         </form>
 
-        {rows.length === 500 && (
+        {terpotong && (
           <p role="status" className="text-sm text-tinta-redup">
             Menampilkan 500 ibu terbaru pada rentang ini. Persempit rentang tanggal untuk melihat yang lebih lama.
           </p>

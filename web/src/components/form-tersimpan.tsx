@@ -36,6 +36,11 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
       return;
     }
     if (!q.has("error") || !ref.current) return;
+    // Sandi selalu dikosongkan pada error. Pada navigasi lunak instance form
+    // bisa tetap hidup, jadi kosongkan eksplisit, jangan andalkan remount.
+    ref.current.querySelectorAll<HTMLInputElement>("input").forEach((el) => {
+      if (fieldSandi(el)) el.value = "";
+    });
     let nilai: Record<string, string>;
     try {
       nilai = JSON.parse(sessionStorage.getItem(PREFIX + kunci) ?? "{}");
