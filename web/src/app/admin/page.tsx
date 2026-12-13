@@ -73,11 +73,11 @@ function teks(formData: FormData, kunci: string) {
 }
 
 function gagal(pesan: string): never {
-  redirect(`/admin?error=${encodeURIComponent(pesan)}`);
+  redirect(`/admin?error=${encodeURIComponent(pesan)}&f=${Date.now()}`);
 }
 
 function berhasil(pesan: string): never {
-  redirect(`/admin?ok=${encodeURIComponent(pesan)}`);
+  redirect(`/admin?ok=${encodeURIComponent(pesan)}&f=${Date.now()}`);
 }
 
 async function pastikanDinkes() {

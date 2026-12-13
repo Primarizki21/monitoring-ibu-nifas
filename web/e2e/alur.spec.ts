@@ -458,6 +458,11 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   expect(await page.evaluate(() => sessionStorage.getItem("sinifa:isian-form:admin-buat-akun"))).toBeNull();
   const pilihanSesudah = await page.getByRole("combobox", { name: /Puskesmas/ }).evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   expect(pilihanSesudah.slice(1)).toEqual(pilihanSebelum.slice(1));
+  await sandi.fill("SandiUjiE2E1!");
+  await page.getByRole("button", { name: "Buat akun" }).click();
+  await expect(page).toHaveURL(/\/admin\?error=/);
+  await expect(sandi).toHaveValue("");
+  await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
 });
 
 test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1000 karakter", async ({ request }) => {

@@ -22,11 +22,11 @@ function teks(formData: FormData, kunci: string) {
 }
 
 function gagal(pesan: string): never {
-  redirect(`/admin/master?error=${encodeURIComponent(pesan)}`);
+  redirect(`/admin/master?error=${encodeURIComponent(pesan)}&f=${Date.now()}`);
 }
 
 function berhasil(pesan: string): never {
-  redirect(`/admin/master?ok=${encodeURIComponent(pesan)}`);
+  redirect(`/admin/master?ok=${encodeURIComponent(pesan)}&f=${Date.now()}`);
 }
 
 async function pastikanDinkes() {

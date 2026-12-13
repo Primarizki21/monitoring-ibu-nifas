@@ -8,7 +8,7 @@ import { SlaRing } from "@/components/sla-ring";
 import Link from "next/link";
 import { ambilKunjungan, peranBerakses, type LaporanKunjungan } from "@/lib/data/kunjungan";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
-import { FormKunjungan } from "./form-kunjungan";
+import { BersihDrafLama, FormKunjungan } from "./form-kunjungan";
 
 export const metadata = { title: "Laporan kunjungan rumah" };
 
@@ -26,6 +26,7 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
 
   return (
     <main id="isi" className="mx-auto max-w-xl space-y-4 px-4 pb-10 pt-4">
+      <BersihDrafLama token={token} />
       <KepalaKunjungan kembali={peran ? `/dashboard/pasien/${data.discharge_id}` : null} token={token} />
 
       <section className="panel rounded-[var(--radius-kaca)] p-5">
@@ -109,6 +110,7 @@ function KepalaKunjungan({ kembali, token }: { kembali: string | null; token: st
 function TautanTertutup({ token, sudahLapor }: { token: string; sudahLapor: boolean }) {
   return (
     <main id="isi" className="mx-auto max-w-xl space-y-4 px-4 pb-10 pt-4">
+      <BersihDrafLama token={token} />
       <KepalaKunjungan kembali={null} token={token} />
       <section className="panel space-y-3 rounded-[var(--radius-kaca)] p-6 text-center">
         {sudahLapor ? <IlustrasiSelesai className="mx-auto size-24" /> : <IlustrasiJamPasir className="mx-auto size-24" />}

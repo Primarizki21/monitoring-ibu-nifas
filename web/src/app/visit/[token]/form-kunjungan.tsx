@@ -332,6 +332,19 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
   );
 }
 
+// Menghapus draf localStorage warisan pada semua cabang halaman kunjungan,
+// termasuk tautan tertutup yang tidak membuka form.
+export function BersihDrafLama({ token }: { token: string }) {
+  useEffect(() => {
+    try {
+      localStorage.removeItem(`sinifa:draf-kunjungan:${token}`);
+    } catch {
+      // Penyimpanan lokal tidak tersedia; abaikan.
+    }
+  }, [token]);
+  return null;
+}
+
 // Penghitung 1000 karakter selalu terlihat; mendekati batas berubah warna.
 // Batas juga ditegakkan di server (kunjunganSchema), ini hanya umpan balik langsung.
 function Penghitung({ nilai }: { nilai?: string }) {
