@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { Building2, History, Hospital, MapPin, ShieldCheck, UserPlus, UsersRound } from "lucide-react";
 import { Header } from "@/components/header";
 import { Bagian, Field } from "@/components/form";
+import { InputSandi } from "@/components/input-sandi";
 import { PilihCari } from "@/components/pilih-cari";
 import { catatAudit } from "@/lib/audit";
 import { wajibLogin, type Role } from "@/lib/auth";
@@ -471,7 +472,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   </select>
                 </Field>
                 <Field label="Kata sandi awal" wajib hint="Minimal 8 karakter">
-                  <input name="password" type="password" required minLength={8} autoComplete="new-password" className="input" />
+                  <InputSandi name="password" required minLength={8} autoComplete="new-password" className="input" />
                 </Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -610,9 +611,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         <summary className="cursor-pointer text-xs font-semibold text-selat underline">Reset sandi</summary>
                         <form action={resetPassword} className="mt-2 flex justify-end gap-1">
                           <input type="hidden" name="id" value={u.id} />
-                          <input
+                          <InputSandi
                             name="password"
-                            type="password"
                             required
                             minLength={8}
                             autoComplete="new-password"

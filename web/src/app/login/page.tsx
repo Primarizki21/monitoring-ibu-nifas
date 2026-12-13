@@ -5,6 +5,7 @@ import { JendelaAplikasi } from "@/components/landing/jendela";
 import { Logo } from "@/components/aset/logo";
 import { halamanAwal, type Profil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { InputSandi } from "@/components/input-sandi";
 import { TombolMasuk } from "./tombol-masuk";
 
 async function masuk(formData: FormData) {
@@ -54,7 +55,7 @@ export default async function LoginPage({
           </label>
           <label className="block text-sm font-semibold text-tinta">
             Kata sandi <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
-            <input name="password" type="password" required autoComplete="current-password" className="input mt-1.5" />
+            <InputSandi name="password" required autoComplete="current-password" className="input mt-1.5" />
           </label>
           <TombolMasuk />
           <p className="text-center text-sm">
