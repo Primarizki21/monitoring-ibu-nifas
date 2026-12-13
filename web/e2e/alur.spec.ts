@@ -388,16 +388,18 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   await page.getByLabel("Hasil anamnesis").fill("Tidak ada keluhan (UJI E2E)");
   await page.getByLabel("Hasil pemeriksaan").fill("Pemeriksaan umum baik (UJI E2E)");
   await page.getByLabel("Tata laksana").fill("Edukasi tanda bahaya (UJI E2E)");
+  await page.getByLabel("Catatan lain").fill("Catatan lama uji (UJI E2E)");
   await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
   await page.getByRole("button", { name: "Ya, kirim" }).click();
   await expect(page.getByText("Laporan terkirim")).toBeVisible();
 
-  const { data: hasil } = await admin.from("tr_discharge").select("status_kunjungan").eq("token_kunjungan", token).single();
+  const { data: hasil } = await admin.from("tr_discharge").select("status_kunjungan, status_kesehatan").eq("token_kunjungan", token).single();
   expect(hasil!.status_kunjungan).toBe("VISITED_LATE");
+  expect(hasil!.status_kesehatan).toBe("SEHAT");
 
   const { data: hv } = await admin
     .from("tr_home_visit")
-    .select("hasil_anamnesis, hasil_pemeriksaan, tata_laksana")
+    .select("hasil_anamnesis, hasil_pemeriksaan, tata_laksana, catatan_kebidanan")
     .eq("discharge_id", d!.id)
     .single();
   expect(hv!.hasil_anamnesis).toBeTruthy();
@@ -406,6 +408,13 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   expect(hv!.hasil_pemeriksaan).not.toContain("Pemeriksaan umum baik");
   expect(hv!.tata_laksana).toBeTruthy();
   expect(hv!.tata_laksana).not.toContain("Edukasi tanda bahaya");
+  expect(hv!.catatan_kebidanan).toBeTruthy();
+  expect(hv!.catatan_kebidanan).not.toContain("Catatan lama uji");
+  const { count: alertCount } = await admin
+    .from("tr_emergency_alert")
+    .select("id", { count: "exact", head: true })
+    .eq("discharge_id", d!.id);
+  expect(alertCount ?? 0).toBe(0);
 });
 
 test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isian lain pulih setelah error", async ({ page }) => {
@@ -476,6 +485,17 @@ test("Riwayat: Bidan RS diarahkan ke dashboard; Bikor, Kapus, Dinkes, dan Bidan 
   await masuk(page, "bidan.gundih@uji.test");
   await page.goto("/dashboard/riwayat");
   await expect(page.getByRole("heading", { name: "Bidan Kelurahan Gundih" })).toBeVisible();
+  const { data: diri } = await admin.from("users").select("id").eq("email", "bidan.gundih@uji.test").single();
+  const { data: bidanLain } = await admin
+    .from("users")
+    .select("nama_lengkap")
+    .eq("role", "BIDAN_KELURAHAN")
+    .neq("id", diri!.id)
+    .limit(1)
+    .maybeSingle();
+  if (bidanLain) {
+    await expect(page.getByRole("heading", { name: bidanLain.nama_lengkap as string })).toHaveCount(0);
+  }
 });
 
 // Data uji tidak boleh tertinggal di data demo: hapus pasien "(UJI E2E)" beserta antrean WA-nya.
