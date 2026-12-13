@@ -465,6 +465,36 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
 });
 
+test("form buat akun: sandi terkirim saat sukses dan akun baru bisa masuk", async ({ page }) => {
+  const email = `sukses${Date.now()}@uji.test`;
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  try {
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    const formAkun = page.locator("form").filter({ has: page.getByRole("button", { name: "Buat akun" }) });
+    await formAkun.getByLabel("Nama lengkap").fill("Uji Sukses (UJI E2E)");
+    await formAkun.getByLabel("Email").fill(email);
+    await formAkun.getByLabel("WhatsApp").fill("08110009888");
+    await formAkun.getByLabel("Role").selectOption("SUPERADMIN_DINKES");
+    await formAkun.getByLabel("Kata sandi awal").fill("SandiSukses1!");
+    await formAkun.getByRole("button", { name: "Tampilkan kata sandi" }).click();
+    await page.getByRole("button", { name: "Buat akun" }).click();
+    await expect(page.getByText(/Akun tenaga kesehatan dibuat/)).toBeVisible();
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.locator('input[name="password"]').fill("SandiSukses1!");
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  } finally {
+    const { data: list } = await admin.auth.admin.listUsers();
+    const target = list.users.find((u) => u.email === email);
+    if (target) {
+      await admin.from("users").delete().eq("id", target.id);
+      await admin.auth.admin.deleteUser(target.id);
+    }
+  }
+});
+
 test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1000 karakter", async ({ request }) => {
   const dasar = {
     token_kunjungan: "0".repeat(64),

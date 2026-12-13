@@ -85,9 +85,6 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
     } catch {
       // Penyimpanan penuh/tidak tersedia: form tetap berjalan tanpa pemulihan.
     }
-    ref.current.querySelectorAll<HTMLInputElement>("input").forEach((el) => {
-      if (fieldSandi(el)) el.value = "";
-    });
   }
 
   return (
