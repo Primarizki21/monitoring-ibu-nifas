@@ -124,6 +124,9 @@ test("Bidan kelurahan mengisi laporan bertanda bahaya dari tab data", async ({ p
   await page.getByLabel("Suhu tubuh (°C)").fill("38.7");
   await page.getByText("Perdarahan banyak dari jalan lahir").click();
   await page.getByText("Ada masalah", { exact: true }).click();
+  await page.getByLabel("Hasil anamnesis").fill("Tidak ada keluhan (UJI E2E)");
+  await page.getByLabel("Hasil pemeriksaan").fill("Pemeriksaan umum baik (UJI E2E)");
+  await page.getByLabel("Tata laksana").fill("Edukasi tanda bahaya (UJI E2E)");
   await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
   await page.getByRole("button", { name: "Ya, kirim" }).click();
   await expect(page.getByText("Tanda bahaya tercatat")).toBeVisible();
@@ -228,6 +231,9 @@ test("Bidan kelurahan mencatat tanda bahaya lalu Bidan Koordinator menindaklanju
   await page.getByLabel("Suhu tubuh (°C)").fill("38.7");
   await page.getByText("Perdarahan banyak dari jalan lahir").click();
   await page.getByText("Ada masalah", { exact: true }).click();
+  await page.getByLabel("Hasil anamnesis").fill("Tidak ada keluhan (UJI E2E)");
+  await page.getByLabel("Hasil pemeriksaan").fill("Pemeriksaan umum baik (UJI E2E)");
+  await page.getByLabel("Tata laksana").fill("Edukasi tanda bahaya (UJI E2E)");
   await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
   await page.getByRole("button", { name: "Ya, kirim" }).click();
   await expect(page.getByText("Tanda bahaya tercatat")).toBeVisible();
@@ -376,12 +382,33 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   await expect(page).toHaveURL(new RegExp(`/visit/${token}$`), { timeout: 60_000 });
   await page.getByLabel("Suhu tubuh (°C)").fill("36.6");
   await page.getByText("Baik", { exact: true }).click();
+  await page.getByLabel("Hasil anamnesis").fill("Tidak ada keluhan (UJI E2E)");
+  await page.getByLabel("Hasil pemeriksaan").fill("Pemeriksaan umum baik (UJI E2E)");
+  await page.getByLabel("Tata laksana").fill("Edukasi tanda bahaya (UJI E2E)");
   await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
   await page.getByRole("button", { name: "Ya, kirim" }).click();
   await expect(page.getByText("Laporan terkirim")).toBeVisible();
 
   const { data: hasil } = await admin.from("tr_discharge").select("status_kunjungan").eq("token_kunjungan", token).single();
   expect(hasil!.status_kunjungan).toBe("VISITED_LATE");
+});
+
+test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isian lain pulih setelah error", async ({ page }) => {
+  await masuk(page, "dinkes@uji.test");
+  await page.goto("/admin");
+  await page.getByLabel("Nama lengkap").fill("Uji Sandi (UJI E2E)");
+  await page.getByLabel("Email").fill("dinkes@uji.test");
+  await page.getByLabel("WhatsApp").fill("08110009999");
+  await page.getByLabel("Role").selectOption("SUPERADMIN_DINKES");
+  const sandi = page.getByLabel("Kata sandi awal");
+  await sandi.fill("SandiUjiE2E1!");
+  await page.getByRole("button", { name: "Tampilkan kata sandi" }).first().click();
+  await expect(sandi).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Buat akun" }).click();
+  await expect(page.locator('[role="alert"]')).toContainText(/sudah|terdaftar|valid|tidak/i);
+  const tersimpan = await page.evaluate(() => Object.values(sessionStorage).join(" "));
+  expect(tersimpan).not.toContain("SandiUjiE2E1!");
+  await expect(page.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
 });
 
 // Data uji tidak boleh tertinggal di data demo: hapus pasien "(UJI E2E)" beserta antrean WA-nya.

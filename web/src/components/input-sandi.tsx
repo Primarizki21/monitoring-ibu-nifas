@@ -9,7 +9,7 @@ export function InputSandi({ className, ...props }: Omit<InputHTMLAttributes<HTM
   const [tampil, setTampil] = useState(false);
   return (
     <div className="relative">
-      <input {...props} type={tampil ? "text" : "password"} className={`${className ?? "input"} pr-11`} />
+      <input {...props} data-sandi="true" type={tampil ? "text" : "password"} className={`${className ?? "input"} pr-11`} />
       <button
         type="button"
         onClick={() => setTampil((v) => !v)}

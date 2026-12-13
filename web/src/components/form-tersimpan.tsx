@@ -5,7 +5,12 @@ import { useEffect, useRef, type FormEvent, type FormHTMLAttributes, type ReactN
 // Pembungkus form admin (server action + redirect ?error=): isian bukan kata
 // sandi disimpan di sessionStorage tab ini saat submit, lalu dipulihkan bila
 // server menolak, agar pengguna tidak mengetik ulang semua field karena satu
-// kesalahan. Kata sandi tidak pernah disimpan. Berhasil (?ok=) menghapus semua.
+// kesalahan. Kata sandi tidak pernah disimpan: dikenali dari type=password,
+// atribut data-sandi InputSandi (type berubah jadi text saat ditampilkan),
+// atau autocomplete sandi. Berhasil (?ok=) menghapus semua.
+function fieldSandi(el: HTMLInputElement) {
+  return el.type === "password" || el.hasAttribute("data-sandi") || el.autocomplete.includes("password");
+}
 const PREFIX = "sinifa:isian-form:";
 
 type Props = Omit<FormHTMLAttributes<HTMLFormElement>, "action" | "onSubmit"> & {
@@ -35,7 +40,7 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
     for (const [nama, v] of Object.entries(nilai)) {
       ref.current.querySelectorAll(`[name="${CSS.escape(nama)}"]`).forEach((el) => {
         if (el instanceof HTMLInputElement) {
-          if (el.type === "password") return;
+          if (fieldSandi(el)) return;
           if (el.type === "checkbox" || el.type === "radio") el.checked = el.value === v;
           else el.value = v;
         } else if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
@@ -52,7 +57,7 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
       const nama = el.getAttribute("name");
       if (!nama) return;
       if (el instanceof HTMLInputElement) {
-        if (el.type === "password") return;
+        if (fieldSandi(el)) return;
         if ((el.type === "checkbox" || el.type === "radio") && !el.checked) return;
       }
       nilai[nama] = el.value;

@@ -7,7 +7,7 @@ import { wajibLogin } from "@/lib/auth";
 import { filterBawaan } from "@/lib/data/dashboard";
 import { ambilMasterFaskes } from "@/lib/data/master";
 import { createClient } from "@/lib/supabase/server";
-import { TANGGAL, UUID } from "@/lib/validasi";
+import { filterTanggalSchema, TANGGAL, UUID } from "@/lib/validasi";
 import { formatWaktu } from "@/lib/wa/template";
 
 export const metadata = { title: "Riwayat aktivitas bidan — SI-NIFA" };
@@ -19,6 +19,7 @@ type Baris = {
   deadline_sla: string;
   status_kunjungan: string;
   status_kesehatan: string;
+  bidan_kelurahan_id: string | null;
   bidan: { nama_lengkap: string } | null;
   kelurahan: { nama_kelurahan: string } | null;
   laporan: {
@@ -46,8 +47,11 @@ export default async function RiwayatPage({
   if (profil.role === "BIDAN_RS") redirect("/dashboard");
   const q = await searchParams;
   const bawaan = filterBawaan();
-  const mulai = TANGGAL.test(q.mulai ?? "") ? q.mulai! : bawaan.mulai;
-  const selesai = TANGGAL.test(q.selesai ?? "") ? q.selesai! : bawaan.selesai;
+  const rentang = filterTanggalSchema.safeParse({
+    mulai: TANGGAL.test(q.mulai ?? "") ? q.mulai : bawaan.mulai,
+    selesai: TANGGAL.test(q.selesai ?? "") ? q.selesai : bawaan.selesai,
+  });
+  const { mulai, selesai } = rentang.success ? rentang.data : bawaan;
   const kelurahanId = UUID.test(q.kelurahan_id ?? "") ? q.kelurahan_id : undefined;
   const status = (STATUS_KESEHATAN as readonly string[]).includes(q.status ?? "") ? q.status : undefined;
 
@@ -57,7 +61,7 @@ export default async function RiwayatPage({
       let query = db
         .from("tr_discharge")
         .select(
-          `id, nama_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan,
+          `id, nama_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id,
            bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap),
            kelurahan:m_kelurahan(nama_kelurahan),
            laporan:tr_home_visit(waktu_kunjungan, durasi_jam_sejak_krs, perdarahan_abnormal,
@@ -78,8 +82,8 @@ export default async function RiwayatPage({
 
   const perBidan = new Map<string, { nama: string; rows: Baris[] }>();
   for (const r of rows) {
-    const kunci = r.bidan?.nama_lengkap ?? "Belum ada bidan";
-    const grup = perBidan.get(kunci) ?? { nama: kunci, rows: [] };
+    const kunci = r.bidan_kelurahan_id ?? `tanpa-bidan:${r.bidan?.nama_lengkap ?? "Belum ada bidan"}`;
+    const grup = perBidan.get(kunci) ?? { nama: r.bidan?.nama_lengkap ?? "Belum ada bidan", rows: [] };
     grup.rows.push(r);
     perBidan.set(kunci, grup);
   }
