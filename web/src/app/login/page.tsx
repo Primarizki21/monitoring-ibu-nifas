@@ -49,11 +49,11 @@ export default async function LoginPage({
           )}
           <input type="hidden" name="next" value={next ?? ""} />
           <label className="block text-sm font-semibold text-tinta">
-            Email
+            Email <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
             <input name="email" type="email" defaultValue={email ?? ""} required autoComplete="email" inputMode="email" spellCheck={false} placeholder="nama@puskesmas.go.id" className="input mt-1.5" />
           </label>
           <label className="block text-sm font-semibold text-tinta">
-            Kata sandi
+            Kata sandi <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
             <input name="password" type="password" required autoComplete="current-password" className="input mt-1.5" />
           </label>
           <TombolMasuk />

@@ -399,10 +399,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <div className="grid gap-4 lg:grid-cols-2">
           <Bagian judul="Tambah Puskesmas" ikon={Building2}>
             <form action={tambahPuskesmas} className="space-y-3">
-              <Field label="Nama Puskesmas">
+              <Field label="Nama Puskesmas" wajib>
                 <input name="nama_puskesmas" required className="input" />
               </Field>
-              <Field label="Kecamatan">
+              <Field label="Kecamatan" wajib>
                 <input name="kecamatan" required className="input" />
               </Field>
               <Field label="Nomor telepon" hint="Opsional">
@@ -414,7 +414,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
           <Bagian judul="Tambah Rumah Sakit" ikon={Hospital}>
             <form action={tambahRs} className="space-y-3">
-              <Field label="Nama RS">
+              <Field label="Nama RS" wajib>
                 <input name="nama_rs" required className="input" />
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -434,17 +434,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
           <Bagian judul="Tambah Kelurahan" ikon={MapPin}>
             <form action={tambahKelurahan} className="space-y-3">
-              <Field label="Puskesmas pembina">
+              <Field label="Puskesmas pembina" wajib>
                 <PilihCari
                   name="puskesmas_id"
                   options={master.puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
                   placeholder="Cari Puskesmas…"
                 />
               </Field>
-              <Field label="Nama kelurahan">
+              <Field label="Nama kelurahan" wajib>
                 <input name="nama_kelurahan" required className="input" />
               </Field>
-              <Field label="Kecamatan">
+              <Field label="Kecamatan" wajib>
                 <input name="kecamatan" required className="input" />
               </Field>
               <button className="btn-primary w-full">Simpan kelurahan</button>
@@ -453,24 +453,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
           <Bagian judul="Buat akun tenaga kesehatan" ikon={UserPlus}>
             <form action={tambahAkun} className="space-y-3">
-              <Field label="Nama lengkap">
+              <Field label="Nama lengkap" wajib>
                 <input name="nama_lengkap" required className="input" />
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Email">
+                <Field label="Email" wajib>
                   <input name="email" type="email" required autoComplete="off" className="input" />
                 </Field>
-                <Field label="WhatsApp" hint="Contoh: 081234567890">
+                <Field label="WhatsApp" wajib hint="Contoh: 081234567890">
                   <input name="no_whatsapp" type="tel" required className="input" />
                 </Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Role">
+                <Field label="Role" wajib>
                   <select name="role" required className="input" defaultValue="BIDAN_KELURAHAN">
                     {Object.entries(LABEL_ROLE).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
                   </select>
                 </Field>
-                <Field label="Kata sandi awal" hint="Minimal 8 karakter">
+                <Field label="Kata sandi awal" wajib hint="Minimal 8 karakter">
                   <input name="password" type="password" required minLength={8} autoComplete="new-password" className="input" />
                 </Field>
               </div>
@@ -559,13 +559,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         <summary className="cursor-pointer text-xs font-semibold text-selat underline">Ubah akun</summary>
                         <form action={ubahAkun} className="mt-2 grid min-w-64 gap-2">
                           <input type="hidden" name="id" value={u.id} />
-                          <label className="text-xs font-semibold">Nama
+                          <label className="text-xs font-semibold">Nama <span className="text-bahaya" aria-hidden="true">*</span>
                             <input name="nama_lengkap" defaultValue={u.nama_lengkap} required className="input mt-1 px-2 py-1 text-xs" />
                           </label>
-                          <label className="text-xs font-semibold">WhatsApp
+                          <label className="text-xs font-semibold">WhatsApp <span className="text-bahaya" aria-hidden="true">*</span>
                             <input name="no_whatsapp" type="tel" defaultValue={u.no_whatsapp} required className="input mt-1 px-2 py-1 text-xs" />
                           </label>
-                          <label className="text-xs font-semibold">Role
+                          <label className="text-xs font-semibold">Role <span className="text-bahaya" aria-hidden="true">*</span>
                             <select name="role" defaultValue={u.role} required className="input mt-1 px-2 py-1 text-xs">
                               {Object.entries(LABEL_ROLE).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
                             </select>

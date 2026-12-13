@@ -167,7 +167,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
       </motion.div>
 
       <Bagian judul="Suhu tubuh ibu" ikon={Thermometer}>
-        <Field label="Suhu tubuh (°C)" error={errors.suhu_tubuh?.message}>
+        <Field label="Suhu tubuh (°C)" wajib error={errors.suhu_tubuh?.message}>
           <div className="relative">
             <input
               {...register("suhu_tubuh", { valueAsNumber: true })}
@@ -216,7 +216,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         </div>
       </Bagian>
 
-      <Bagian judul="Hasil kunjungan" ikon={ClipboardCheck}>
+      <Bagian judul="Hasil kunjungan" ikon={ClipboardCheck} wajib>
         <div className="grid grid-cols-2 gap-2">
           {(
             [
@@ -237,8 +237,8 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         </div>
         {bahaya && statusHasil === "ADA_MASALAH" && <p className="-mt-1 text-sm text-tinta-redup">Dipilih otomatis karena ada tanda bahaya.</p>}
         {errors.status_hasil && <p className="text-sm font-medium text-bahaya">{errors.status_hasil.message}</p>}
-        <Field label="Jadwal kontrol ulang" error={errors.konfirmasi_jadwal_kontrol?.message}>
-          <input {...register("konfirmasi_jadwal_kontrol")} type="date" min={hariIniWib()} className="input" />
+        <Field label="Jadwal kontrol ulang" wajib error={errors.konfirmasi_jadwal_kontrol?.message}>
+          <input {...register("konfirmasi_jadwal_kontrol")} type="date" min={hariIniWib()} className="input" aria-invalid={!!errors.konfirmasi_jadwal_kontrol} />
         </Field>
         <Field label="Catatan asuhan kebidanan" hint="Tidak wajib.">
           <textarea {...register("catatan_kebidanan")} rows={3} className="input" />

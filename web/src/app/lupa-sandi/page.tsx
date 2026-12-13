@@ -35,7 +35,7 @@ export default async function LupaSandi({ searchParams }: { searchParams: Promis
           </p>
         )}
         <label className="block text-sm font-semibold text-tinta">
-          Email
+          Email <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
           <input name="email" type="email" required autoComplete="email" inputMode="email" spellCheck={false} className="input mt-1.5" />
         </label>
         <button className="btn-primary w-full">Kirim tautan</button>

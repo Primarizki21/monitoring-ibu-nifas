@@ -87,11 +87,11 @@ export default async function Akun({ searchParams }: { searchParams: Promise<{ p
         <form action={gantiSandi} className="panel space-y-4 rounded-[var(--radius-kaca)] p-5 sm:p-6">
           <h2 className="text-lg font-bold text-tinta">{atur ? "Buat kata sandi baru" : "Ganti kata sandi"}</h2>
           <label className="block text-sm font-semibold text-tinta">
-            Kata sandi baru
+            Kata sandi baru <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
             <input name="sandi" type="password" required minLength={8} autoComplete="new-password" className="input mt-1.5" />
           </label>
           <label className="block text-sm font-semibold text-tinta">
-            Ulangi kata sandi baru
+            Ulangi kata sandi baru <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
             <input name="ulang" type="password" required minLength={8} autoComplete="new-password" className="input mt-1.5" />
           </label>
           <button className="btn-primary w-full sm:w-auto">Simpan kata sandi</button>
