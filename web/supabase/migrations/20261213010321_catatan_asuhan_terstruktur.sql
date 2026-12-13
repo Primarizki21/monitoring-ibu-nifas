@@ -11,6 +11,9 @@ alter table tr_home_visit
 
 -- Trigger sebelumnya di 20261117114213_enkripsi_kolom.sql, diperbarui hanya
 -- untuk mengenkripsi tiga kolom baru dengan fungsi enkripsi yang sama.
+-- Trigger trg_home_visit_sebelum_insert terpasang BEFORE INSERT saja
+-- (20261029000000_skema_awal.sql); guard TG_OP membuat fungsi ini tetap aman
+-- bila suatu saat terpasang untuk operasi lain.
 create or replace function home_visit_sebelum_insert() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -18,6 +21,9 @@ declare
     masalah text[] := '{}';
     status_baru status_kesehatan_ibu := 'SEHAT';
 begin
+    if tg_op <> 'INSERT' then
+        return new;
+    end if;
     select * into d from tr_discharge where id = new.discharge_id for update;
 
     new.bidan_pelaksana_id := coalesce(new.bidan_pelaksana_id, d.bidan_kelurahan_id);

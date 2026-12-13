@@ -194,3 +194,9 @@ Langkah mengganti (dilakukan manual pemilik akun Meta, bukan agen):
 
 Catat di dokumen ini tanggal pengajuan, status terakhir, dan nama yang
 berlaku, agar pergantian nama berikutnya tidak mengejutkan.
+
+Status saat dokumen ini ditulis:
+
+- Tanggal pengajuan: belum diajukan (pemilik akun menjalankan langkah di atas).
+- Status: belum ada pengajuan; nama yang berlaku masih nama tampilan lama
+  pada nomor produksi sampai `name_status` menjadi `APPROVED`.

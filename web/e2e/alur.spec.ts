@@ -241,6 +241,9 @@ test("Bidan kelurahan mencatat tanda bahaya lalu Bidan Koordinator menindaklanju
 
   await masuk(page, "bikor.gundih@uji.test");
   await page.goto(`/dashboard/pasien/${await idPasien(NAMA_BIKOR)}`);
+  await expect(page.getByText("Tidak ada keluhan (UJI E2E)")).toBeVisible();
+  await expect(page.getByText("Pemeriksaan umum baik (UJI E2E)")).toBeVisible();
+  await expect(page.getByText("Edukasi tanda bahaya (UJI E2E)")).toBeVisible();
   await page.getByLabel("Tindakan yang dilakukan").fill("Dirujuk ke IGD (UJI E2E)");
   await page.getByRole("button", { name: "Tandai sudah ditangani" }).click();
   await expect(page.getByText("sudah ditangani")).toBeVisible();
@@ -409,6 +412,34 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   const tersimpan = await page.evaluate(() => Object.values(sessionStorage).join(" "));
   expect(tersimpan).not.toContain("SandiUjiE2E1!");
   await expect(page.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
+});
+
+test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1000 karakter", async ({ request }) => {
+  const dasar = {
+    token_kunjungan: "0".repeat(64),
+    suhu_tubuh: 36.6,
+    perdarahan_abnormal: false,
+    nyeri_perut_hebat: false,
+    luka_berbau_infeksi: false,
+    pusing_muntah_lemas: false,
+    status_hasil: "BAIK",
+    konfirmasi_jadwal_kontrol: new Date(Date.now() + 86400e3).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }),
+  };
+  const tanpaField = await request.post("/api/v1/visit/submit", { data: dasar });
+  expect(tanpaField.status()).toBe(422);
+  const kepanjangan = await request.post("/api/v1/visit/submit", {
+    data: { ...dasar, hasil_anamnesis: "a".repeat(1001), hasil_pemeriksaan: "baik", tata_laksana: "baik" },
+  });
+  expect(kepanjangan.status()).toBe(422);
+});
+
+test("Riwayat: Bidan RS diarahkan ke dashboard, Bikor dapat membuka riwayat puskesmasnya", async ({ page }) => {
+  await masuk(page, "bidan.rs@uji.test");
+  await page.goto("/dashboard/riwayat");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await masuk(page, "bikor.gundih@uji.test");
+  await page.goto("/dashboard/riwayat");
+  await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
 });
 
 // Data uji tidak boleh tertinggal di data demo: hapus pasien "(UJI E2E)" beserta antrean WA-nya.

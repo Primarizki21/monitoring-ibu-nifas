@@ -40,7 +40,7 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
     for (const [nama, v] of Object.entries(nilai)) {
       ref.current.querySelectorAll(`[name="${CSS.escape(nama)}"]`).forEach((el) => {
         if (el instanceof HTMLInputElement) {
-          if (fieldSandi(el)) return;
+          if (fieldSandi(el) || el.type === "hidden") return;
           if (el.type === "checkbox" || el.type === "radio") el.checked = el.value === v;
           else el.value = v;
         } else if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
@@ -57,7 +57,7 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
       const nama = el.getAttribute("name");
       if (!nama) return;
       if (el instanceof HTMLInputElement) {
-        if (fieldSandi(el)) return;
+        if (fieldSandi(el) || el.type === "hidden") return;
         if ((el.type === "checkbox" || el.type === "radio") && !el.checked) return;
       }
       nilai[nama] = el.value;

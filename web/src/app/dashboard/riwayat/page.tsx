@@ -45,6 +45,11 @@ export default async function RiwayatPage({
 }) {
   const profil = await wajibLogin();
   if (profil.role === "BIDAN_RS") redirect("/dashboard");
+  // Kepala Puskesmas/Bikor wajib terikat satu puskesmas; profil tanpa itu
+  // gagal tertutup ke dashboard, bukan tampil lintas puskesmas.
+  if ((profil.role === "KEPALA_PUSKESMAS" || profil.role === "BIDAN_KOORDINATOR") && !profil.puskesmas_id) {
+    redirect("/dashboard");
+  }
   const q = await searchParams;
   const bawaan = filterBawaan();
   const rentang = filterTanggalSchema.safeParse({
