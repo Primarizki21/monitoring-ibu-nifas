@@ -76,7 +76,9 @@ export default async function RiwayatPage({
         .gte("waktu_krs", `${mulai}T00:00:00+07:00`)
         .lt("waktu_krs", new Date(new Date(`${selesai}T00:00:00+07:00`).getTime() + 86_400_000).toISOString());
       if (profil.role === "BIDAN_KELURAHAN") query = query.eq("bidan_kelurahan_id", profil.id);
-      else if (profil.puskesmas_id) query = query.eq("puskesmas_id", profil.puskesmas_id);
+      else if (profil.role === "KEPALA_PUSKESMAS" || profil.role === "BIDAN_KOORDINATOR") {
+        query = query.eq("puskesmas_id", profil.puskesmas_id!);
+      }
       if (kelurahanId) query = query.eq("kelurahan_id", kelurahanId);
       if (status) query = query.eq("status_kesehatan", status);
       return query.order("waktu_krs", { ascending: false }).limit(500);

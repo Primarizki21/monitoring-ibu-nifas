@@ -442,15 +442,20 @@ test("Riwayat: Bidan RS diarahkan ke dashboard; Bikor, Kapus, Dinkes, dan Bidan 
   await masuk(page, "bikor.gundih@uji.test");
   await page.goto("/dashboard/riwayat");
   await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bidan Kelurahan Gundih" })).toBeVisible();
   await page.locator('select[name="status"]').selectOption("SEHAT");
   await page.getByRole("button", { name: "Tampilkan" }).click();
   await expect(page).toHaveURL(/status=SEHAT/);
   await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
-  for (const email of ["kapus.gundih@uji.test", "dinkes@uji.test", "bidan.gundih@uji.test"]) {
+  for (const email of ["kapus.gundih@uji.test", "dinkes@uji.test"]) {
     await masuk(page, email);
     await page.goto("/dashboard/riwayat");
     await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bidan Kelurahan Gundih" })).toBeVisible();
   }
+  await masuk(page, "bidan.gundih@uji.test");
+  await page.goto("/dashboard/riwayat");
+  await expect(page.getByRole("heading", { name: "Bidan Kelurahan Gundih" })).toBeVisible();
 });
 
 // Data uji tidak boleh tertinggal di data demo: hapus pasien "(UJI E2E)" beserta antrean WA-nya.

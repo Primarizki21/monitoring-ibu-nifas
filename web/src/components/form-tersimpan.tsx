@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type FormEvent, type FormHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, type FormHTMLAttributes, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 
 // Pembungkus form admin (server action + redirect ?error=): isian bukan kata
 // sandi disimpan di sessionStorage tab ini saat submit, lalu dipulihkan bila
@@ -21,9 +22,13 @@ type Props = Omit<FormHTMLAttributes<HTMLFormElement>, "action" | "onSubmit"> & 
 
 export function FormTersimpan({ kunci, action, children, ...props }: Props) {
   const ref = useRef<HTMLFormElement>(null);
+  // Redirect server action adalah navigasi lunak: instance client bisa tetap
+  // hidup, jadi pemulihan wajib mengikuti perubahan search params, bukan mount.
+  const searchParams = useSearchParams();
+  const statusSearch = searchParams.toString();
 
   useEffect(() => {
-    const q = new URLSearchParams(location.search);
+    const q = new URLSearchParams(statusSearch);
     if (q.has("ok")) {
       Object.keys(sessionStorage)
         .filter((k) => k.startsWith(PREFIX))
@@ -48,7 +53,7 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
         }
       });
     }
-  }, [kunci]);
+  }, [kunci, statusSearch]);
 
   function simpan() {
     if (!ref.current) return;
