@@ -497,6 +497,23 @@ test("form buat akun: sandi terkirim saat sukses dan akun baru bisa masuk", asyn
   }
 });
 
+test("form master: isian pulih setelah server menolak perubahan tidak valid", async ({ page }) => {
+  await masuk(page, "dinkes@uji.test");
+  await page.goto("/admin/master");
+  await page.getByText("Ubah", { exact: true }).first().click();
+  const form = page.locator("form").filter({ has: page.locator('input[name="nama_puskesmas"]') }).first();
+  await form.locator('input[name="nama_puskesmas"]').fill("A");
+  await form.locator('input[name="kecamatan"]').fill("Kecamatan Uji E2E");
+  await form.locator('input[name="no_telp_operasional"]').fill("0811222333");
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(page).toHaveURL(/\/admin\/master\?error=/);
+  await page.getByText("Ubah", { exact: true }).first().click();
+  const formSesudah = page.locator("form").filter({ has: page.locator('input[name="nama_puskesmas"]') }).first();
+  await expect(formSesudah.locator('input[name="nama_puskesmas"]')).toHaveValue("A");
+  await expect(formSesudah.locator('input[name="kecamatan"]')).toHaveValue("Kecamatan Uji E2E");
+  await expect(formSesudah.locator('input[name="no_telp_operasional"]')).toHaveValue("0811222333");
+});
+
 test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1000 karakter", async ({ request }) => {
   const dasar = {
     token_kunjungan: "0".repeat(64),
