@@ -1,0 +1,72 @@
+"use client";
+
+import { useEffect, useRef, type FormEvent, type FormHTMLAttributes, type ReactNode } from "react";
+
+// Pembungkus form admin (server action + redirect ?error=): isian bukan kata
+// sandi disimpan di sessionStorage tab ini saat submit, lalu dipulihkan bila
+// server menolak, agar pengguna tidak mengetik ulang semua field karena satu
+// kesalahan. Kata sandi tidak pernah disimpan. Berhasil (?ok=) menghapus semua.
+const PREFIX = "sinifa:isian-form:";
+
+type Props = Omit<FormHTMLAttributes<HTMLFormElement>, "action" | "onSubmit"> & {
+  kunci: string;
+  action: (formData: FormData) => void | Promise<void>;
+  children: ReactNode;
+};
+
+export function FormTersimpan({ kunci, action, children, ...props }: Props) {
+  const ref = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.has("ok")) {
+      Object.keys(sessionStorage)
+        .filter((k) => k.startsWith(PREFIX))
+        .forEach((k) => sessionStorage.removeItem(k));
+      return;
+    }
+    if (!q.has("error") || !ref.current) return;
+    let nilai: Record<string, string>;
+    try {
+      nilai = JSON.parse(sessionStorage.getItem(PREFIX + kunci) ?? "{}");
+    } catch {
+      return;
+    }
+    for (const [nama, v] of Object.entries(nilai)) {
+      ref.current.querySelectorAll(`[name="${CSS.escape(nama)}"]`).forEach((el) => {
+        if (el instanceof HTMLInputElement) {
+          if (el.type === "password") return;
+          if (el.type === "checkbox" || el.type === "radio") el.checked = el.value === v;
+          else el.value = v;
+        } else if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+          el.value = v;
+        }
+      });
+    }
+  }, [kunci]);
+
+  function simpan() {
+    if (!ref.current) return;
+    const nilai: Record<string, string> = {};
+    ref.current.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("[name]").forEach((el) => {
+      const nama = el.getAttribute("name");
+      if (!nama) return;
+      if (el instanceof HTMLInputElement) {
+        if (el.type === "password") return;
+        if ((el.type === "checkbox" || el.type === "radio") && !el.checked) return;
+      }
+      nilai[nama] = el.value;
+    });
+    try {
+      sessionStorage.setItem(PREFIX + kunci, JSON.stringify(nilai));
+    } catch {
+      // Penyimpanan penuh/tidak tersedia: form tetap berjalan tanpa pemulihan.
+    }
+  }
+
+  return (
+    <form ref={ref} action={action} onSubmit={() => simpan()} {...props}>
+      {children}
+    </form>
+  );
+}

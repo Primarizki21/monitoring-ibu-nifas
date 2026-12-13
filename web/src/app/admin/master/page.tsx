@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { ArrowLeft, Settings2, ShieldCheck } from "lucide-react";
 import { Header } from "@/components/header";
 import { PilihCari } from "@/components/pilih-cari";
+import { FormTersimpan } from "@/components/form-tersimpan";
 import { catatAudit } from "@/lib/audit";
 import { wajibLogin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -170,13 +171,13 @@ export default async function MasterPage({ searchParams }: { searchParams: Promi
                     <td className="px-5 py-3 text-right">
                       <details className="text-left">
                         <summary className="ml-auto w-fit cursor-pointer text-xs font-semibold text-selat underline">Ubah</summary>
-                        <form action={ubahPuskesmas} className="mt-2 grid min-w-64 gap-2">
+                        <FormTersimpan kunci={`master-puskesmas-${p.id}`} action={ubahPuskesmas} className="mt-2 grid min-w-64 gap-2">
                           <input type="hidden" name="id" value={p.id} />
                           <label className="text-xs font-semibold">Nama <span className="text-bahaya" aria-hidden="true">*</span><input name="nama_puskesmas" defaultValue={p.nama_puskesmas} required className="input mt-1 px-2 py-1 text-xs" /></label>
                           <label className="text-xs font-semibold">Kecamatan <span className="text-bahaya" aria-hidden="true">*</span><input name="kecamatan" defaultValue={p.kecamatan} required className="input mt-1 px-2 py-1 text-xs" /></label>
                           <label className="text-xs font-semibold">Telepon<input name="no_telp_operasional" defaultValue={p.no_telp_operasional ?? ""} className="input mt-1 px-2 py-1 text-xs" /></label>
                           <button className="btn-primary min-h-11 text-xs">Simpan</button>
-                        </form>
+                        </FormTersimpan>
                       </details>
                     </td>
                   </tr>
@@ -205,7 +206,7 @@ export default async function MasterPage({ searchParams }: { searchParams: Promi
                     <td className="px-5 py-3 text-right">
                       <details className="text-left">
                         <summary className="ml-auto w-fit cursor-pointer text-xs font-semibold text-selat underline">Ubah</summary>
-                        <form action={ubahRs} className="mt-2 grid min-w-64 gap-2">
+                        <FormTersimpan kunci={`master-rs-${r.id}`} action={ubahRs} className="mt-2 grid min-w-64 gap-2">
                           <input type="hidden" name="id" value={r.id} />
                           <label className="text-xs font-semibold">Nama <span className="text-bahaya" aria-hidden="true">*</span><input name="nama_rs" defaultValue={r.nama_rs} required className="input mt-1 px-2 py-1 text-xs" /></label>
                           <div className="grid grid-cols-2 gap-2">
@@ -214,7 +215,7 @@ export default async function MasterPage({ searchParams }: { searchParams: Promi
                           </div>
                           <label className="text-xs font-semibold">Alamat<textarea name="alamat_rs" defaultValue={r.alamat_rs ?? ""} rows={2} className="input mt-1 px-2 py-1 text-xs" /></label>
                           <button className="btn-primary min-h-11 text-xs">Simpan</button>
-                        </form>
+                        </FormTersimpan>
                       </details>
                     </td>
                   </tr>
@@ -242,7 +243,7 @@ export default async function MasterPage({ searchParams }: { searchParams: Promi
                     <td className="px-5 py-3 text-right">
                       <details className="text-left">
                         <summary className="ml-auto w-fit cursor-pointer text-xs font-semibold text-selat underline">Ubah</summary>
-                        <form action={ubahKelurahan} className="mt-2 grid min-w-64 gap-2">
+                        <FormTersimpan kunci={`master-kelurahan-${k.id}`} action={ubahKelurahan} className="mt-2 grid min-w-64 gap-2">
                           <input type="hidden" name="id" value={k.id} />
                           <label className="text-xs font-semibold">Nama <span className="text-bahaya" aria-hidden="true">*</span><input name="nama_kelurahan" defaultValue={k.nama_kelurahan} required className="input mt-1 px-2 py-1 text-xs" /></label>
                           <label className="text-xs font-semibold">Kecamatan <span className="text-bahaya" aria-hidden="true">*</span><input name="kecamatan" defaultValue={k.kecamatan} required className="input mt-1 px-2 py-1 text-xs" /></label>
@@ -256,7 +257,7 @@ export default async function MasterPage({ searchParams }: { searchParams: Promi
                             />
                           </label>
                           <button className="btn-primary min-h-11 text-xs">Simpan</button>
-                        </form>
+                        </FormTersimpan>
                       </details>
                     </td>
                   </tr>
