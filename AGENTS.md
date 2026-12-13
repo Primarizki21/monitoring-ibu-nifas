@@ -160,6 +160,14 @@ RAB, tarif pesan, dan proyeksi biaya adalah dokumen bisnis, bukan spesifikasi te
 - Jangan mengklaim tarif Meta Cloud API sebagai biaya implementasi selama gateway final belum diputuskan.
 - Perbedaan gateway wajib diselaraskan dengan RAB sebelum pilot.
 
+### 8A. Uji Kebutuhan & Biaya Operasional Fitur (wajib)
+
+Setiap usulan fitur baru wajib diperiksa agen terhadap fitur yang sudah ada di web:
+
+1. Petakan fitur existing yang mencapai tujuan yang sama. Bentuk yang berbeda bukan alasan yang cukup untuk menambah fitur duplikat.
+2. Bila fitur usulan menambah biaya operasional (pesan/template WA Meta, layanan berbayar, penyimpanan/infrastruktur), agen wajib memaparkan **sebelum implementasi**: celah kebutuhan yang belum tercakup fitur existing, pemicu dan perkiraan volume, estimasi biaya berdasarkan tarif/RAB yang berlaku saat itu (jangan hardcode tarif di dokumen kode), serta alternatif tanpa biaya operasional tambahan.
+3. Usulan hanya dilanjutkan bila pengguna menegaskan kebutuhan yang belum tercakup setelah penjelasan tersebut. Tanpa justifikasi itu, agen menyarankan menunda/menolak, bukan membangun fitur berbiaya secara diam-diam. Keputusan dan alasannya dicatat pada PR/dokumen tugas terkait.
+
 ---
 
 ## 9. Matriks Pesan WhatsApp (PRD §6)
