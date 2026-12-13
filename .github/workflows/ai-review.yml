@@ -94,7 +94,10 @@ jobs:
           echo "mergeable=${mergeable}" >> "$GITHUB_OUTPUT"
           echo "diff_bytes=${diff_bytes}" >> "$GITHUB_OUTPUT"
           if [ -z "$code_files" ]; then echo "docs_only=true" >> "$GITHUB_OUTPUT"; else echo "docs_only=false" >> "$GITHUB_OUTPUT"; fi
-          if [ "$diff_bytes" -gt 200000 ] || [ "$skipped" = "1" ]; then echo "partial=true" >> "$GITHUB_OUTPUT"; else echo "partial=false" >> "$GITHUB_OUTPUT"; fi
+          # Parsial hanya bila patch terpotong (>200 KB). File besar yang tidak
+          # terlampir utuh tetap tercantum di prompt; karena patch lengkap,
+          # semua perubahan tetap tereview dan verdict tidak diturunkan.
+          if [ "$diff_bytes" -gt 200000 ]; then echo "partial=true" >> "$GITHUB_OUTPUT"; else echo "partial=false" >> "$GITHUB_OUTPUT"; fi
           echo "mergeable=$mergeable diff_bytes=$diff_bytes"
 
       # Guard harga setelah meta: kegagalannya tidak menghalangi verdict
