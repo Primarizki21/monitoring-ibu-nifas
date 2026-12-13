@@ -337,7 +337,11 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
 export function BersihDrafLama({ token }: { token: string }) {
   useEffect(() => {
     try {
-      localStorage.removeItem(`sinifa:draf-kunjungan:${token}`);
+      // Semua token warisan, bukan hanya yang sedang dibuka: draf plaintext
+      // tidak boleh tertinggal di perangkat bersama.
+      for (const kunci of Object.keys(localStorage).filter((k) => k.startsWith("sinifa:draf-kunjungan:"))) {
+        localStorage.removeItem(kunci);
+      }
     } catch {
       // Penyimpanan lokal tidak tersedia; abaikan.
     }
