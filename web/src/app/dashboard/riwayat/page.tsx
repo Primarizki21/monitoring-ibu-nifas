@@ -85,10 +85,10 @@ export default async function RiwayatPage({
   ]);
   const rows = (hasil.data ?? []) as unknown as Baris[];
 
-  const perBidan = new Map<string, { nama: string; rows: Baris[] }>();
+  const perBidan = new Map<string, { kunci: string; nama: string; rows: Baris[] }>();
   for (const r of rows) {
     const kunci = r.bidan_kelurahan_id ?? `tanpa-bidan:${r.bidan?.nama_lengkap ?? "Belum ada bidan"}`;
-    const grup = perBidan.get(kunci) ?? { nama: r.bidan?.nama_lengkap ?? "Belum ada bidan", rows: [] };
+    const grup = perBidan.get(kunci) ?? { kunci, nama: r.bidan?.nama_lengkap ?? "Belum ada bidan", rows: [] };
     grup.rows.push(r);
     perBidan.set(kunci, grup);
   }
@@ -164,7 +164,7 @@ export default async function RiwayatPage({
             const belum = grup.rows.length - selesaiCount;
             const bahaya = grup.rows.filter((r) => r.status_kesehatan === "TANDA_BAHAYA").length;
             return (
-              <section key={grup.nama} className="panel overflow-hidden">
+              <section key={grup.kunci} className="panel overflow-hidden">
                 <header className="border-b border-garis p-4 sm:p-5">
                   <h2 className="text-lg font-bold text-tinta">{grup.nama}</h2>
                   <p className="mt-1 text-sm text-tinta-redup">

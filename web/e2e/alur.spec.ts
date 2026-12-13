@@ -412,6 +412,8 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   const tersimpan = await page.evaluate(() => Object.values(sessionStorage).join(" "));
   expect(tersimpan).not.toContain("SandiUjiE2E1!");
   await expect(page.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
+  await expect(page.getByLabel("Role")).toHaveValue("SUPERADMIN_DINKES");
+  await expect(sandi).toHaveValue("");
 });
 
 test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1000 karakter", async ({ request }) => {
@@ -433,13 +435,22 @@ test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1
   expect(kepanjangan.status()).toBe(422);
 });
 
-test("Riwayat: Bidan RS diarahkan ke dashboard, Bikor dapat membuka riwayat puskesmasnya", async ({ page }) => {
+test("Riwayat: Bidan RS diarahkan ke dashboard; Bikor, Kapus, Dinkes, dan Bidan Kelurahan dapat membuka dan memfilter", async ({ page }) => {
   await masuk(page, "bidan.rs@uji.test");
   await page.goto("/dashboard/riwayat");
   await expect(page).toHaveURL(/\/dashboard$/);
   await masuk(page, "bikor.gundih@uji.test");
   await page.goto("/dashboard/riwayat");
   await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
+  await page.locator('select[name="status"]').selectOption("SEHAT");
+  await page.getByRole("button", { name: "Tampilkan" }).click();
+  await expect(page).toHaveURL(/status=SEHAT/);
+  await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
+  for (const email of ["kapus.gundih@uji.test", "dinkes@uji.test", "bidan.gundih@uji.test"]) {
+    await masuk(page, email);
+    await page.goto("/dashboard/riwayat");
+    await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
+  }
 });
 
 // Data uji tidak boleh tertinggal di data demo: hapus pasien "(UJI E2E)" beserta antrean WA-nya.
