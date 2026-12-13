@@ -389,9 +389,20 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   await page.getByLabel("Hasil pemeriksaan").fill("Pemeriksaan umum baik (UJI E2E)");
   await page.getByLabel("Tata laksana").fill("Edukasi tanda bahaya (UJI E2E)");
   await page.getByLabel("Catatan lain").fill("Catatan lama uji (UJI E2E)");
+  await page.reload();
+  await expect(page.getByLabel("Hasil anamnesis")).toHaveValue("Tidak ada keluhan (UJI E2E)");
   await page.getByRole("button", { name: "Simpan laporan kunjungan" }).click();
   await page.getByRole("button", { name: "Ya, kirim" }).click();
   await expect(page.getByText("Laporan terkirim")).toBeVisible();
+  const sisaStorage = await page.evaluate(() => ({
+    sesi: Object.values(sessionStorage).join(" "),
+    lokal: Object.values(localStorage).join(" "),
+    kunciDrafLokal: Object.keys(localStorage).filter((k) => k.includes("draf-kunjungan")),
+  }));
+  expect(sisaStorage.sesi).not.toContain("Tidak ada keluhan");
+  expect(sisaStorage.lokal).not.toContain("Tidak ada keluhan");
+  expect(sisaStorage.lokal).not.toContain("Pemeriksaan umum baik");
+  expect(sisaStorage.kunciDrafLokal).toEqual([]);
 
   const { data: hasil } = await admin.from("tr_discharge").select("status_kunjungan, status_kesehatan").eq("token_kunjungan", token).single();
   expect(hasil!.status_kunjungan).toBe("VISITED_LATE");
