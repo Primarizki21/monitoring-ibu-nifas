@@ -57,7 +57,7 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
           if (fieldSandi(el) || (el.type === "hidden" && nama === "id")) return;
           if (el.type === "hidden") {
             el.value = v;
-            window.dispatchEvent(new CustomEvent("sinifa:pilih-terpulihkan", { detail: { nama, nilai: v } }));
+            el.dispatchEvent(new CustomEvent("sinifa:pilih-terpulihkan", { bubbles: true, detail: { nama, nilai: v } }));
           } else if (el.type === "checkbox" || el.type === "radio") el.checked = el.value === v;
           else el.value = v;
         } else if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
@@ -65,6 +65,7 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
         }
       });
     }
+    sessionStorage.removeItem(PREFIX + kunci);
   }, [kunci, statusSearch]);
 
   function simpan() {

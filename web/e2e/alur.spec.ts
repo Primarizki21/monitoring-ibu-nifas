@@ -433,6 +433,7 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   await sandi.fill("SandiUjiE2E1!");
   await formAkun.getByRole("button", { name: "Tampilkan kata sandi" }).click();
   await expect(sandi).toHaveAttribute("type", "text");
+  const pilihanSebelum = await page.getByRole("combobox", { name: /Puskesmas/ }).evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
   await page.getByRole("button", { name: "Buat akun" }).click();
   await expect(page).toHaveURL(/\/admin\?error=/);
   const tersimpan = await page.evaluate(() => Object.values(sessionStorage).join(" "));
@@ -441,6 +442,9 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   await expect(formAkun.getByLabel("Role")).toHaveValue("SUPERADMIN_DINKES");
   await expect(formAkun.getByRole("combobox", { name: /Puskesmas/ })).toHaveValue(/Gundih/);
   await expect(sandi).toHaveValue("");
+  expect(await page.evaluate(() => sessionStorage.getItem("sinifa:isian-form:admin-buat-akun"))).toBeNull();
+  const pilihanSesudah = await page.getByRole("combobox", { name: /Puskesmas/ }).evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  expect(pilihanSesudah.slice(1)).toEqual(pilihanSebelum.slice(1));
 });
 
 test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1000 karakter", async ({ request }) => {

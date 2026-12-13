@@ -46,7 +46,10 @@ export function PilihCari({
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId().replace(/:/g, "");
 
-  // FormTersimpan memulihkan pilihan dari submit yang gagal lewat event ini.
+  // FormTersimpan memulihkan pilihan dari submit yang gagal lewat event yang
+  // membubbling dari hidden input di form asal, didengar hanya di kontainer ini
+  // agar PilihCari lain bernama sama di halaman yang sama tidak ikut berubah.
+  const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!name) return;
     function pulihkan(e: Event) {
@@ -58,8 +61,9 @@ export function PilihCari({
       onChange?.(opsi.value);
       setKueri(opsi.label);
     }
-    window.addEventListener("sinifa:pilih-terpulihkan", pulihkan);
-    return () => window.removeEventListener("sinifa:pilih-terpulihkan", pulihkan);
+    const node = containerRef.current;
+    node?.addEventListener("sinifa:pilih-terpulihkan", pulihkan);
+    return () => node?.removeEventListener("sinifa:pilih-terpulihkan", pulihkan);
   }, [name, options, onChange]);
 
   // Kueri yang sama dengan label terpilih (saat panel baru dibuka) berarti tampilkan semua.
@@ -89,6 +93,7 @@ export function PilihCari({
 
   return (
     <div
+      ref={containerRef}
       className="relative"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) tutup();
