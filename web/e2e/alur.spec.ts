@@ -595,7 +595,7 @@ test("Riwayat: bidan dengan aktivitas lebih lama dari 500 baris terbaru tetap ta
   const { data: kelA } = await admin.from("m_kelurahan").select("puskesmas_id").eq("id", bikelA!.kelurahan_id).single();
   const { data: kelB } = await admin.from("m_kelurahan").select("id").neq("puskesmas_id", kelA!.puskesmas_id).eq("aktif", true).limit(1).maybeSingle();
   expect(kelB).toBeTruthy();
-  const bikelB = { id: authB!.user.id, nama_lengkap: "Bidan Uji Riwayat B (UJI E2E)", kelurahan_id: kelB!.id };
+  const bikelB = { id: authB!.user!.id, nama_lengkap: "Bidan Uji Riwayat B (UJI E2E)", kelurahan_id: kelB!.id };
   const { data: rs } = await admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single();
   try {
   const { error: errB } = await admin.from("users").insert({ id: bikelB.id, nama_lengkap: bikelB.nama_lengkap, email: emailB, no_whatsapp: "+6281100009999", role: "BIDAN_KELURAHAN", kelurahan_id: bikelB.kelurahan_id });
@@ -625,7 +625,7 @@ test("Riwayat: bidan dengan aktivitas lebih lama dari 500 baris terbaru tetap ta
   } finally {
     await admin.from("tr_discharge").delete().like("nama_ibu", "Uji Riwayat%");
     await admin.from("users").delete().eq("email", emailB);
-    await admin.auth.admin.deleteUser(authB!.user.id);
+    await admin.auth.admin.deleteUser(authB!.user!.id);
   }
 });
 
