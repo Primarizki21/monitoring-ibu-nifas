@@ -61,33 +61,41 @@ export default async function RiwayatPage({
   const status = (STATUS_KESEHATAN as readonly string[]).includes(q.status ?? "") ? q.status : undefined;
 
   const db = await createClient();
-  const [hasil, master] = await Promise.all([
-    (() => {
-      let query = db
-        .from("tr_discharge")
-        .select(
-          `id, nama_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id,
+  // Ambil berurutan per 500 baris (maks 5.000) agar bidan yang aktivitasnya
+  // lebih lama tidak hilang dari ringkasan per-bidan hanya karena terpotong
+  // di batas global. Urutan kedua yang stabil mencegah baris terlewat antarhalaman.
+  const buatQuery = () => {
+    let query = db
+      .from("tr_discharge")
+      .select(
+        `id, nama_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id,
            bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap),
            kelurahan:m_kelurahan(nama_kelurahan),
            laporan:tr_home_visit(waktu_kunjungan, durasi_jam_sejak_krs, perdarahan_abnormal,
              nyeri_perut_hebat, luka_berbau_infeksi, pusing_muntah_lemas)`,
-        )
-        .is("dihapus_pada", null)
-        .gte("waktu_krs", `${mulai}T00:00:00+07:00`)
-        .lt("waktu_krs", new Date(new Date(`${selesai}T00:00:00+07:00`).getTime() + 86_400_000).toISOString());
-      if (profil.role === "BIDAN_KELURAHAN") query = query.eq("bidan_kelurahan_id", profil.id);
-      else if (profil.role === "KEPALA_PUSKESMAS" || profil.role === "BIDAN_KOORDINATOR") {
-        query = query.eq("puskesmas_id", profil.puskesmas_id!);
-      }
-      if (kelurahanId) query = query.eq("kelurahan_id", kelurahanId);
-      if (status) query = query.eq("status_kesehatan", status);
-      return query.order("waktu_krs", { ascending: false }).limit(501);
-    })(),
-    ambilMasterFaskes(),
-  ]);
-  const semuaBaris = (hasil.data ?? []) as unknown as Baris[];
-  const terpotong = semuaBaris.length > 500;
-  const rows = terpotong ? semuaBaris.slice(0, 500) : semuaBaris;
+      )
+      .is("dihapus_pada", null)
+      .gte("waktu_krs", `${mulai}T00:00:00+07:00`)
+      .lt("waktu_krs", new Date(new Date(`${selesai}T00:00:00+07:00`).getTime() + 86_400_000).toISOString());
+    if (profil.role === "BIDAN_KELURAHAN") query = query.eq("bidan_kelurahan_id", profil.id);
+    else if (profil.role === "KEPALA_PUSKESMAS" || profil.role === "BIDAN_KOORDINATOR") {
+      query = query.eq("puskesmas_id", profil.puskesmas_id!);
+    }
+    if (kelurahanId) query = query.eq("kelurahan_id", kelurahanId);
+    if (status) query = query.eq("status_kesehatan", status);
+    return query.order("waktu_krs", { ascending: false }).order("id", { ascending: false });
+  };
+  const semuaBaris: Baris[] = [];
+  let terpotong = false;
+  for (let dari = 0; dari < 5000; dari += 500) {
+    const { data } = await buatQuery().range(dari, dari + 499);
+    const batch = (data ?? []) as unknown as Baris[];
+    semuaBaris.push(...batch);
+    if (batch.length < 500) break;
+    if (dari + 500 >= 5000) terpotong = true;
+  }
+  const rows = semuaBaris;
+  const master = await ambilMasterFaskes();
 
   const perBidan = new Map<string, { kunci: string; nama: string; rows: Baris[] }>();
   for (const r of rows) {
@@ -151,7 +159,8 @@ export default async function RiwayatPage({
 
         {terpotong && (
           <p role="status" className="text-sm text-tinta-redup">
-            Menampilkan 500 ibu terbaru pada rentang ini. Persempit rentang tanggal untuk melihat yang lebih lama.
+            Menampilkan 5.000 ibu terbaru pada rentang ini. Aktivitas bidan yang seluruhnya lebih lama dari batas ini
+            tidak akan tampil — persempit rentang tanggal untuk melihatnya.
           </p>
         )}
 
