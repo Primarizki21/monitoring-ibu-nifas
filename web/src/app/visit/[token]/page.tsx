@@ -171,8 +171,23 @@ function RingkasanLaporan({ laporan, statusKesehatan }: { laporan: LaporanKunjun
         </Kotak>
         <Kotak label="Hasil kunjungan">{laporan.status_hasil === "BAIK" ? "Baik" : "Ada masalah"}</Kotak>
         <Kotak label="Kontrol ulang">{formatTanggal(laporan.konfirmasi_jadwal_kontrol)}</Kotak>
+        {laporan.hasil_anamnesis && (
+          <Kotak label="Hasil anamnesis" lebar>
+            {laporan.hasil_anamnesis}
+          </Kotak>
+        )}
+        {laporan.hasil_pemeriksaan && (
+          <Kotak label="Hasil pemeriksaan" lebar>
+            {laporan.hasil_pemeriksaan}
+          </Kotak>
+        )}
+        {laporan.tata_laksana && (
+          <Kotak label="Tata laksana" lebar>
+            {laporan.tata_laksana}
+          </Kotak>
+        )}
         {laporan.catatan_kebidanan && (
-          <Kotak label="Catatan kebidanan" lebar>
+          <Kotak label="Catatan lain" lebar>
             {laporan.catatan_kebidanan}
           </Kotak>
         )}

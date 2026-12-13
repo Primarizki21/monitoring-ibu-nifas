@@ -14,6 +14,9 @@ export type LaporanKunjungan = {
   luka_berbau_infeksi: boolean;
   pusing_muntah_lemas: boolean;
   status_hasil: "BAIK" | "ADA_MASALAH";
+  hasil_anamnesis: string | null;
+  hasil_pemeriksaan: string | null;
+  tata_laksana: string | null;
   catatan_kebidanan: string | null;
   konfirmasi_jadwal_kontrol: string;
 };
@@ -69,7 +72,7 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
        kelurahan:m_kelurahan(nama_kelurahan), rs:m_rumah_sakit!tr_discharge_rs_asal_id_fkey(nama_rs), pusk_asal:m_puskesmas!tr_discharge_puskesmas_asal_id_fkey(nama_puskesmas),
        laporan:tr_home_visit(waktu_kunjungan, durasi_jam_sejak_krs, suhu_tubuh, perdarahan_abnormal,
          nyeri_perut_hebat, luka_berbau_infeksi, pusing_muntah_lemas, status_hasil, catatan_kebidanan,
-         konfirmasi_jadwal_kontrol)`,
+         hasil_anamnesis, hasil_pemeriksaan, tata_laksana, konfirmasi_jadwal_kontrol)`,
     )
     .eq("token_kunjungan", token)
     .is("dihapus_pada", null)
@@ -89,6 +92,16 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
   const laporan = d.laporan as unknown as LaporanKunjungan | null;
   if (laporan?.catatan_kebidanan) {
     laporan.catatan_kebidanan = await dekripsi(db, laporan.catatan_kebidanan);
+  }
+  if (laporan) {
+    const [anamnesis, pemeriksaan, tatalaksana] = await dekripsiBanyak(db, [
+      laporan.hasil_anamnesis,
+      laporan.hasil_pemeriksaan,
+      laporan.tata_laksana,
+    ]);
+    laporan.hasil_anamnesis = anamnesis;
+    laporan.hasil_pemeriksaan = pemeriksaan;
+    laporan.tata_laksana = tatalaksana;
   }
 
   return {

@@ -364,7 +364,7 @@ test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelur
   await expect(page.getByText("Tautan ini sudah tidak berlaku")).toBeVisible();
   const besokWib = new Date(Date.now() + 86400e3).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const r = await request.post("/api/v1/visit/submit", {
-    data: { token_kunjungan: token, suhu_tubuh: 36.6, perdarahan_abnormal: false, nyeri_perut_hebat: false, luka_berbau_infeksi: false, pusing_muntah_lemas: false, status_hasil: "BAIK", konfirmasi_jadwal_kontrol: besokWib },
+    data: { token_kunjungan: token, suhu_tubuh: 36.6, perdarahan_abnormal: false, nyeri_perut_hebat: false, luka_berbau_infeksi: false, pusing_muntah_lemas: false, status_hasil: "BAIK", hasil_anamnesis: "Tidak ada keluhan", hasil_pemeriksaan: "TFU baik, lochea normal", tata_laksana: "Edukasi tanda bahaya", konfirmasi_jadwal_kontrol: besokWib },
   });
   expect(r.status()).toBe(410);
 

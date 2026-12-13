@@ -237,8 +237,21 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         <Field label="Jadwal kontrol ulang" wajib error={errors.konfirmasi_jadwal_kontrol?.message}>
           <input {...register("konfirmasi_jadwal_kontrol")} type="date" min={hariIniWib()} className="input" aria-invalid={!!errors.konfirmasi_jadwal_kontrol} />
         </Field>
-        <Field label="Catatan asuhan kebidanan" hint="Tidak wajib.">
-          <textarea {...register("catatan_kebidanan")} rows={3} className="input" />
+        <Field label="Hasil anamnesis" wajib hint="Maksimal 1.000 karakter." error={errors.hasil_anamnesis?.message}>
+          <textarea {...register("hasil_anamnesis")} rows={2} maxLength={1000} className="input" aria-invalid={!!errors.hasil_anamnesis} />
+          <Penghitung nilai={watch("hasil_anamnesis")} />
+        </Field>
+        <Field label="Hasil pemeriksaan" wajib hint="Maksimal 1.000 karakter." error={errors.hasil_pemeriksaan?.message}>
+          <textarea {...register("hasil_pemeriksaan")} rows={2} maxLength={1000} className="input" aria-invalid={!!errors.hasil_pemeriksaan} />
+          <Penghitung nilai={watch("hasil_pemeriksaan")} />
+        </Field>
+        <Field label="Tata laksana" wajib hint="Maksimal 1.000 karakter." error={errors.tata_laksana?.message}>
+          <textarea {...register("tata_laksana")} rows={2} maxLength={1000} className="input" aria-invalid={!!errors.tata_laksana} />
+          <Penghitung nilai={watch("tata_laksana")} />
+        </Field>
+        <Field label="Catatan lain" hint="Kosongkan bila tidak ada catatan tambahan. Maksimal 1.000 karakter." error={errors.catatan_kebidanan?.message}>
+          <textarea {...register("catatan_kebidanan")} rows={2} maxLength={1000} className="input" aria-invalid={!!errors.catatan_kebidanan} />
+          <Penghitung nilai={watch("catatan_kebidanan")} />
         </Field>
       </Bagian>
 
@@ -270,6 +283,24 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
                   {[...(periksa.suhu_tubuh > 38 ? ["Demam"] : []), ...GEJALA.filter(([k]) => periksa[k]).map(([, l]) => l)].join(", ") || "Tidak ada"}
                 </dd>
               </div>
+              <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                <dt className="text-xs text-tinta-redup">Hasil anamnesis</dt>
+                <dd className="font-bold">{periksa.hasil_anamnesis}</dd>
+              </div>
+              <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                <dt className="text-xs text-tinta-redup">Hasil pemeriksaan</dt>
+                <dd className="font-bold">{periksa.hasil_pemeriksaan}</dd>
+              </div>
+              <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                <dt className="text-xs text-tinta-redup">Tata laksana</dt>
+                <dd className="font-bold">{periksa.tata_laksana}</dd>
+              </div>
+              {periksa.catatan_kebidanan && (
+                <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                  <dt className="text-xs text-tinta-redup">Catatan lain</dt>
+                  <dd className="font-bold">{periksa.catatan_kebidanan}</dd>
+                </div>
+              )}
             </dl>
             {bahaya && <p className="mt-3 rounded-xl bg-bahaya-50 px-3 py-2 text-sm font-medium text-bahaya">Mengirim laporan ini memicu peringatan darurat.</p>}
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -292,5 +323,16 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         {mengirim ? "Menyimpan…" : "Simpan laporan kunjungan"}
       </motion.button>
     </form>
+  );
+}
+
+// Penghitung 1000 karakter selalu terlihat; mendekati batas berubah warna.
+// Batas juga ditegakkan di server (kunjunganSchema), ini hanya umpan balik langsung.
+function Penghitung({ nilai }: { nilai?: string }) {
+  const jumlah = nilai?.length ?? 0;
+  return (
+    <p aria-live="off" className={`mt-1 text-right text-xs tabular-nums ${jumlah > 900 ? "font-semibold text-bahaya" : "text-tinta-redup"}`}>
+      {jumlah}/1000
+    </p>
   );
 }
