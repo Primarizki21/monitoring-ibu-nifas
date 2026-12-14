@@ -358,7 +358,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       <p className="text-tinta-redup">Hanya ibu yang tinggal di kelurahan ini yang dapat dicatat di sini.</p>
                     </div>
                   ) : (
-                    <Field label="Kelurahan" wajib hint="Ketik untuk mencari" error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>
+                    <Field label="Kelurahan" wajib hint="Klik kotak ini, ketik nama kelurahan, lalu pilih dari daftar. Contoh: Airlangga." error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>
                       <PilihCari
                         options={opsiKelurahan}
                         value={kelurahanId}
@@ -367,7 +367,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       />
                     </Field>
                   )}
-                  <Field label="Alamat lengkap" wajib hint="Nama jalan, nomor rumah, RT/RW" error={errors.alamat_lengkap?.message}>
+                  <Field label="Alamat lengkap" wajib hint="Nama jalan, nomor rumah/gang, RT/RW. Contoh: Jl. Dharmawangsa Dalam No. 12 RT 02/RW 05." error={errors.alamat_lengkap?.message}>
                     <textarea {...register("alamat_lengkap")} rows={2} autoComplete="street-address" className="input" aria-invalid={!!errors.alamat_lengkap} />
                   </Field>
                 </>
@@ -375,13 +375,13 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
 
               {langkah === 2 && (
                 <>
-                  <Field label="Diagnosis sebelum dipulangkan" wajib error={errors.diagnosis_sebelum_pulang?.message}>
+                  <Field label="Diagnosis sebelum dipulangkan" wajib hint="Kondisi ibu saat pulang dari faskes. Contoh: Post partum normal hari ke-2." error={errors.diagnosis_sebelum_pulang?.message}>
                     <input {...register("diagnosis_sebelum_pulang")} className="input" aria-invalid={!!errors.diagnosis_sebelum_pulang} />
                   </Field>
-                  <Field label="Diagnosis perawatan" wajib error={errors.diagnosis_perawatan?.message}>
+                  <Field label="Diagnosis perawatan" wajib hint="Kondisi yang masih perlu dipantau selama nifas. Contoh: Luka jahitan perineum derajat 2." error={errors.diagnosis_perawatan?.message}>
                     <input {...register("diagnosis_perawatan")} className="input" aria-invalid={!!errors.diagnosis_perawatan} />
                   </Field>
-                  <Field label="Anjuran perawatan di rumah" wajib error={errors.rekomendasi_perawatan_rumah?.message}>
+                  <Field label="Anjuran perawatan di rumah" wajib hint="Pesan ini dikirim ke WhatsApp ibu — tulis dengan bahasa yang mudah dipahami." error={errors.rekomendasi_perawatan_rumah?.message}>
                     <textarea {...register("rekomendasi_perawatan_rumah")} rows={3} className="input" aria-invalid={!!errors.rekomendasi_perawatan_rumah} />
                   </Field>
                 </>
@@ -390,10 +390,10 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
               {langkah === 3 && (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Tanggal kontrol ulang" wajib error={errors.jadwal_kunjungan_ulang && "Pilih tanggal"}>
+                    <Field label="Tanggal kontrol ulang" wajib hint="Pilih tanggal jadwal periksa berikutnya." error={errors.jadwal_kunjungan_ulang && "Pilih tanggal"}>
                       <input {...register("jadwal_kunjungan_ulang")} type="date" min={hariIni()} className="input" aria-invalid={!!errors.jadwal_kunjungan_ulang} />
                     </Field>
-                    <Field label="Tempat kontrol ulang">
+                    <Field label="Tempat kontrol ulang" hint="Jika memilih RS, rumah sakit tujuan wajib dipilih.">
                       <select {...register("faskes_kunjungan_ulang")} className="input">
                         <option value="PUSKESMAS">Puskesmas</option>
                         <option value="RS">Rumah sakit</option>
@@ -411,6 +411,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       </Field>
                     )}
                   </div>
+                  <p className="text-sm text-tinta">Mohon periksa kembali ringkasan data di bawah ini sebelum menyimpan:</p>
                   <dl className="grid gap-x-6 gap-y-2 rounded-2xl bg-kapas p-4 text-sm sm:grid-cols-2">
                     <Ringkas label="Ibu">{v.nama_ibu}</Ringkas>
                     <Ringkas label="WhatsApp">{v.no_whatsapp_ibu}</Ringkas>
