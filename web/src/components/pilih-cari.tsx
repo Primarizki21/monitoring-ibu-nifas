@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 export type OpsiPilih = { value: string; label: string; hint?: string };
@@ -46,6 +46,26 @@ export function PilihCari({
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId().replace(/:/g, "");
 
+  // FormTersimpan memulihkan pilihan dari submit yang gagal lewat event yang
+  // membubbling dari hidden input di form asal, didengar hanya di kontainer ini
+  // agar PilihCari lain bernama sama di halaman yang sama tidak ikut berubah.
+  const containerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!name) return;
+    function pulihkan(e: Event) {
+      const detail = (e as CustomEvent<{ nama: string; nilai: string }>).detail;
+      if (detail.nama !== name) return;
+      const opsi = options.find((o) => o.value === detail.nilai);
+      if (!opsi) return;
+      setInternal(opsi.value);
+      onChange?.(opsi.value);
+      setKueri(opsi.label);
+    }
+    const node = containerRef.current;
+    node?.addEventListener("sinifa:pilih-terpulihkan", pulihkan);
+    return () => node?.removeEventListener("sinifa:pilih-terpulihkan", pulihkan);
+  }, [name, options, onChange]);
+
   // Kueri yang sama dengan label terpilih (saat panel baru dibuka) berarti tampilkan semua.
   const kata = kueri.trim().toLowerCase();
   const efektif = kata && kata !== labelDipilih.toLowerCase() ? kata : "";
@@ -73,6 +93,7 @@ export function PilihCari({
 
   return (
     <div
+      ref={containerRef}
       className="relative"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) tutup();

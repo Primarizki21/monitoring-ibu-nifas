@@ -162,3 +162,41 @@ Nomor WA Pasien {{1}} tidak valid. Mohon lakukan pengecekan langsung saat kunjun
 ```
 
 Contoh: Siti Aminah
+
+## Display name pengirim (nama untuk kontak yang belum disimpan)
+
+Penerima yang belum menyimpan nomor pengirim hanya melihat nomor. Nama ini
+adalah *display name* (`verified_name`) nomor tersebut, diatur di WhatsApp
+Manager, **bukan** di kode dan bukan lewat endpoint `whatsapp_business_profile`.
+
+Keputusan saat ini: **"SI-NIFA Surabaya"**. Penggantian kelak ke nama tanpa
+kota (mis. "Monitoring Ibu Nifas SI-NIFA") memakai langkah yang sama: nama
+nomor ditinjau ulang oleh Meta, template yang sudah `APPROVED` tidak berubah
+status dan tidak perlu dibuat ulang, dan tidak ada perubahan kode.
+
+Langkah mengganti (dilakukan manual pemilik akun Meta, bukan agen):
+
+1. Masuk ke Meta Business Suite / WhatsApp Manager dengan akun pemilik WABA
+   produksi `2201152160753381` (lihat `AGENTS.md` §5). Jangan memakai WABA
+   SMB `2037515857165109` dan jangan mengganti nomor atau WABA.
+2. Pilih akun WhatsApp tersebut, buka **Phone numbers**, pilih nomor produksi
+   (`phone_number_id` produksi di `AGENTS.md` §5).
+3. Edit **Display name**, isi `SI-NIFA Surabaya`, lalu *Submit for review*.
+4. Tunggu status nama menjadi `APPROVED`. Selama masih `PENDING`, jangan
+   ajukan ulang dan jangan andalkan nama baru sudah tampil.
+5. Verifikasi lewat Graph API (token system user dengan scope
+   `whatsapp_business_management`):
+   `GET /{phone_number_id}?fields=verified_name,name_status`
+   Nama berlaku hanya bila `verified_name` sudah sama dengan yang diajukan
+   dan `name_status` adalah `APPROVED`.
+6. Opsional, pastikan template aktif tidak berubah:
+   `GET /{waba_id}/message_templates?status=APPROVED`
+
+Catat di dokumen ini tanggal pengajuan, status terakhir, dan nama yang
+berlaku, agar pergantian nama berikutnya tidak mengejutkan.
+
+Status saat dokumen ini ditulis:
+
+- Tanggal pengajuan: belum diajukan (pemilik akun menjalankan langkah di atas).
+- Status: belum ada pengajuan; nama yang berlaku masih nama tampilan lama
+  pada nomor produksi sampai `name_status` menjadi `APPROVED`.

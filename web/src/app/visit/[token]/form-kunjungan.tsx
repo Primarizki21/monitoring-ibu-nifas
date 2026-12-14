@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { AnimatePresence, motion } from "motion/react";
-import { Bandage, Check, ClipboardCheck, Droplets, ShieldCheck, Siren, Thermometer, Zap, type LucideIcon } from "lucide-react";
+import { Check, ClipboardCheck, ShieldCheck, Siren, Thermometer } from "lucide-react";
 import { IlustrasiSelesai } from "@/components/aset/ilustrasi";
 import { Bagian, Field } from "@/components/form";
 import { PEGAS } from "@/components/gerak";
@@ -16,11 +16,11 @@ import { hariIniWib, kunjunganSchema } from "@/lib/validasi";
 type Input = z.input<typeof kunjunganSchema>;
 type Output = z.output<typeof kunjunganSchema>;
 
-const GEJALA: readonly (readonly ["perdarahan_abnormal" | "nyeri_perut_hebat" | "luka_berbau_infeksi" | "pusing_muntah_lemas", string, LucideIcon])[] = [
-  ["perdarahan_abnormal", "Perdarahan banyak dari jalan lahir", Droplets],
-  ["nyeri_perut_hebat", "Nyeri hebat di perut", Zap],
-  ["luka_berbau_infeksi", "Luka jahitan berbau / bernanah", Bandage],
-  ["pusing_muntah_lemas", "Pusing berat, muntah, atau lemas ekstrem", Siren],
+const GEJALA: readonly (readonly ["perdarahan_abnormal" | "nyeri_perut_hebat" | "luka_berbau_infeksi" | "pusing_muntah_lemas", string])[] = [
+  ["perdarahan_abnormal", "Perdarahan banyak dari jalan lahir"],
+  ["nyeri_perut_hebat", "Nyeri hebat di perut"],
+  ["luka_berbau_infeksi", "Luka jahitan berbau / bernanah"],
+  ["pusing_muntah_lemas", "Pusing berat, muntah, atau lemas ekstrem"],
 ];
 
 export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: string; jadwalKontrol: string; dischargeId: string | null }) {
@@ -50,17 +50,23 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
     },
   });
 
-  // Draf di perangkat bidan: sinyal hilang atau halaman termuat ulang tidak menghapus isian.
+  // Draf hanya di sessionStorage (hilang saat tab ditutup), sama seperti form
+  // KRS, agar catatan klinis tidak tertinggal di perangkat bersama.
   useEffect(() => {
-    const draf = localStorage.getItem(kunciDraf);
+    try {
+      localStorage.removeItem(kunciDraf);
+    } catch {
+      // Penyimpanan lokal tidak tersedia; abaikan.
+    }
+    const draf = sessionStorage.getItem(kunciDraf);
     if (draf) {
       try {
         reset({ ...JSON.parse(draf), token_kunjungan: token });
       } catch {
-        localStorage.removeItem(kunciDraf);
+        sessionStorage.removeItem(kunciDraf);
       }
     }
-    const langganan = watch((nilai) => localStorage.setItem(kunciDraf, JSON.stringify(nilai)));
+    const langganan = watch((nilai) => sessionStorage.setItem(kunciDraf, JSON.stringify(nilai)));
     return () => langganan.unsubscribe();
   }, [kunciDraf, reset, token, watch]);
 
@@ -94,7 +100,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
       setErrorServer(body.message ?? "Gagal mengirim laporan. Coba lagi.");
       return;
     }
-    localStorage.removeItem(kunciDraf);
+    sessionStorage.removeItem(kunciDraf);
     setHasil({ darurat: Boolean(body.data?.is_emergency_triggered) });
   }
 
@@ -167,7 +173,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
       </motion.div>
 
       <Bagian judul="Suhu tubuh ibu" ikon={Thermometer}>
-        <Field label="Suhu tubuh (°C)" error={errors.suhu_tubuh?.message}>
+        <Field label="Suhu tubuh (°C)" wajib error={errors.suhu_tubuh?.message}>
           <div className="relative">
             <input
               {...register("suhu_tubuh", { valueAsNumber: true })}
@@ -190,7 +196,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
       <Bagian judul="Apa yang Anda temukan?" ikon={Siren}>
         <p className="-mt-1 text-sm text-tinta-redup">Ketuk kartu bila tanda itu ada. Biarkan kosong bila tidak ada.</p>
         <div className="grid gap-2.5 sm:grid-cols-2">
-          {GEJALA.map(([k, label, Ikon]) => {
+          {GEJALA.map(([k, label]) => {
             const aktif = watch(k);
             return (
               <motion.label
@@ -199,9 +205,6 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
                 className="relative flex min-h-20 cursor-pointer items-center gap-3 rounded-2xl border-2 border-garis bg-white px-4 py-3 font-semibold text-tinta transition-colors has-checked:border-bahaya has-checked:bg-bahaya-50 has-checked:text-bahaya has-focus-visible:outline-3 has-focus-visible:outline-kunyit"
               >
                 <input type="checkbox" {...register(k)} className="sr-only" />
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors ${aktif ? "bg-bahaya text-white" : "bg-kapas text-tinta-redup"}`}>
-                  <Ikon className="size-5" aria-hidden="true" />
-                </span>
                 <span className="flex-1 leading-snug">{label}</span>
                 <AnimatePresence>
                   {aktif && (
@@ -216,7 +219,7 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         </div>
       </Bagian>
 
-      <Bagian judul="Hasil kunjungan" ikon={ClipboardCheck}>
+      <Bagian judul="Hasil kunjungan" ikon={ClipboardCheck} wajib>
         <div className="grid grid-cols-2 gap-2">
           {(
             [
@@ -237,11 +240,24 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         </div>
         {bahaya && statusHasil === "ADA_MASALAH" && <p className="-mt-1 text-sm text-tinta-redup">Dipilih otomatis karena ada tanda bahaya.</p>}
         {errors.status_hasil && <p className="text-sm font-medium text-bahaya">{errors.status_hasil.message}</p>}
-        <Field label="Jadwal kontrol ulang" error={errors.konfirmasi_jadwal_kontrol?.message}>
-          <input {...register("konfirmasi_jadwal_kontrol")} type="date" min={hariIniWib()} className="input" />
+        <Field label="Jadwal kontrol ulang" wajib error={errors.konfirmasi_jadwal_kontrol?.message}>
+          <input {...register("konfirmasi_jadwal_kontrol")} type="date" min={hariIniWib()} className="input" aria-invalid={!!errors.konfirmasi_jadwal_kontrol} />
         </Field>
-        <Field label="Catatan asuhan kebidanan" hint="Tidak wajib.">
-          <textarea {...register("catatan_kebidanan")} rows={3} className="input" />
+        <Field label="Hasil anamnesis" wajib hint="Maksimal 1.000 karakter." error={errors.hasil_anamnesis?.message}>
+          <textarea {...register("hasil_anamnesis")} rows={2} maxLength={1000} className="input" aria-invalid={!!errors.hasil_anamnesis} />
+          <Penghitung nilai={watch("hasil_anamnesis")} />
+        </Field>
+        <Field label="Hasil pemeriksaan" wajib hint="Maksimal 1.000 karakter." error={errors.hasil_pemeriksaan?.message}>
+          <textarea {...register("hasil_pemeriksaan")} rows={2} maxLength={1000} className="input" aria-invalid={!!errors.hasil_pemeriksaan} />
+          <Penghitung nilai={watch("hasil_pemeriksaan")} />
+        </Field>
+        <Field label="Tata laksana" wajib hint="Maksimal 1.000 karakter." error={errors.tata_laksana?.message}>
+          <textarea {...register("tata_laksana")} rows={2} maxLength={1000} className="input" aria-invalid={!!errors.tata_laksana} />
+          <Penghitung nilai={watch("tata_laksana")} />
+        </Field>
+        <Field label="Catatan lain" hint="Kosongkan bila tidak ada catatan tambahan. Maksimal 1.000 karakter." error={errors.catatan_kebidanan?.message}>
+          <textarea {...register("catatan_kebidanan")} rows={2} maxLength={1000} className="input" aria-invalid={!!errors.catatan_kebidanan} />
+          <Penghitung nilai={watch("catatan_kebidanan")} />
         </Field>
       </Bagian>
 
@@ -273,6 +289,24 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
                   {[...(periksa.suhu_tubuh > 38 ? ["Demam"] : []), ...GEJALA.filter(([k]) => periksa[k]).map(([, l]) => l)].join(", ") || "Tidak ada"}
                 </dd>
               </div>
+              <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                <dt className="text-xs text-tinta-redup">Hasil anamnesis</dt>
+                <dd className="font-bold">{periksa.hasil_anamnesis}</dd>
+              </div>
+              <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                <dt className="text-xs text-tinta-redup">Hasil pemeriksaan</dt>
+                <dd className="font-bold">{periksa.hasil_pemeriksaan}</dd>
+              </div>
+              <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                <dt className="text-xs text-tinta-redup">Tata laksana</dt>
+                <dd className="font-bold">{periksa.tata_laksana}</dd>
+              </div>
+              {periksa.catatan_kebidanan && (
+                <div className="col-span-2 rounded-xl bg-kapas p-2.5">
+                  <dt className="text-xs text-tinta-redup">Catatan lain</dt>
+                  <dd className="font-bold">{periksa.catatan_kebidanan}</dd>
+                </div>
+              )}
             </dl>
             {bahaya && <p className="mt-3 rounded-xl bg-bahaya-50 px-3 py-2 text-sm font-medium text-bahaya">Mengirim laporan ini memicu peringatan darurat.</p>}
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -295,5 +329,33 @@ export function FormKunjungan({ token, jadwalKontrol, dischargeId }: { token: st
         {mengirim ? "Menyimpan…" : "Simpan laporan kunjungan"}
       </motion.button>
     </form>
+  );
+}
+
+// Menghapus draf localStorage warisan pada semua cabang halaman kunjungan,
+// termasuk tautan tertutup yang tidak membuka form.
+export function BersihDrafLama({ token }: { token: string }) {
+  useEffect(() => {
+    try {
+      // Semua token warisan, bukan hanya yang sedang dibuka: draf plaintext
+      // tidak boleh tertinggal di perangkat bersama.
+      for (const kunci of Object.keys(localStorage).filter((k) => k.startsWith("sinifa:draf-kunjungan:"))) {
+        localStorage.removeItem(kunci);
+      }
+    } catch {
+      // Penyimpanan lokal tidak tersedia; abaikan.
+    }
+  }, [token]);
+  return null;
+}
+
+// Penghitung 1000 karakter selalu terlihat; mendekati batas berubah warna.
+// Batas juga ditegakkan di server (kunjunganSchema), ini hanya umpan balik langsung.
+function Penghitung({ nilai }: { nilai?: string }) {
+  const jumlah = nilai?.length ?? 0;
+  return (
+    <p aria-live="off" className={`mt-1 text-right text-xs tabular-nums ${jumlah > 900 ? "font-semibold text-bahaya" : "text-tinta-redup"}`}>
+      {jumlah}/1000
+    </p>
   );
 }

@@ -135,15 +135,6 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
     }, 260);
   }
 
-  function isi(field: keyof Input, nilai: string, tambah = false) {
-    const lama = String(getValues(field) ?? "").trim();
-    setValue(field, tambah && lama && !lama.includes(nilai) ? `${lama}, ${nilai}` : nilai, { shouldValidate: true, shouldDirty: true });
-  }
-
-  function tanggalNanti(hari: number) {
-    return new Date(Date.now() + hari * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  }
-
   async function lanjut() {
     if (!(await trigger(LANGKAH[langkah].field))) return;
     // Field PilihCari tidak terdaftar di RHF; error superRefine untuk field seperti ini
@@ -330,7 +321,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                         {errors.asal_faskes?.message && <p className="mt-1.5 text-sm font-medium text-bahaya">{errors.asal_faskes.message}</p>}
                       </fieldset>
                       {asalFaskes === "RS" ? (
-                        <Field label="Rumah sakit asal" error={errors.rs_asal_id?.message}>
+                        <Field label="Rumah sakit asal" wajib={asalFaskes === "RS"} hint="Klik kotak ini, ketik nama rumah sakit, lalu pilih dari daftar." error={errors.rs_asal_id?.message}>
                           <PilihCari
                             options={opsiRs}
                             value={rsAsalId}
@@ -345,13 +336,13 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       )}
                     </div>
                   )}
-                  <Field label="NIK" hint="16 digit sesuai KTP" error={errors.nik?.message}>
+                  <Field label="NIK" wajib hint="16 digit sesuai KTP" error={errors.nik?.message}>
                     <input {...register("nik")} inputMode="numeric" autoComplete="off" maxLength={16} className="input tabular-nums tracking-wider" aria-invalid={!!errors.nik} />
                   </Field>
-                  <Field label="Nama lengkap ibu" error={errors.nama_ibu?.message}>
+                  <Field label="Nama lengkap ibu" wajib error={errors.nama_ibu?.message}>
                     <input {...register("nama_ibu")} autoComplete="off" className="input" aria-invalid={!!errors.nama_ibu} />
                   </Field>
-                  <Field label="Nomor WhatsApp aktif" error={errors.no_whatsapp_ibu?.message} hint="Contoh: 081234567890. Pengingat dan edukasi nifas dikirim ke nomor ini.">
+                  <Field label="Nomor WhatsApp aktif" wajib error={errors.no_whatsapp_ibu?.message} hint="Contoh: 081234567890. Pengingat dan edukasi nifas dikirim ke nomor ini.">
                     <input {...register("no_whatsapp_ibu")} type="tel" inputMode="tel" autoComplete="off" className="input" aria-invalid={!!errors.no_whatsapp_ibu} />
                   </Field>
                 </>
@@ -367,7 +358,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       <p className="text-tinta-redup">Hanya ibu yang tinggal di kelurahan ini yang dapat dicatat di sini.</p>
                     </div>
                   ) : (
-                    <Field label="Kelurahan" hint="Ketik untuk mencari" error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>
+                    <Field label="Kelurahan" wajib hint="Klik kotak ini, ketik nama kelurahan, lalu pilih dari daftar. Contoh: Airlangga." error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>
                       <PilihCari
                         options={opsiKelurahan}
                         value={kelurahanId}
@@ -376,7 +367,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       />
                     </Field>
                   )}
-                  <Field label="Alamat lengkap" hint="Nama jalan, nomor rumah, RT/RW" error={errors.alamat_lengkap?.message}>
+                  <Field label="Alamat lengkap" wajib hint="Nama jalan, nomor rumah/gang, RT/RW. Contoh: Jl. Dharmawangsa Dalam No. 12 RT 02/RW 05." error={errors.alamat_lengkap?.message}>
                     <textarea {...register("alamat_lengkap")} rows={2} autoComplete="street-address" className="input" aria-invalid={!!errors.alamat_lengkap} />
                   </Field>
                 </>
@@ -384,42 +375,32 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
 
               {langkah === 2 && (
                 <>
-                  <Field label="Diagnosis sebelum dipulangkan" error={errors.diagnosis_sebelum_pulang?.message}>
+                  <Field label="Diagnosis sebelum dipulangkan" wajib hint="Kondisi ibu saat pulang dari faskes. Contoh: Post partum normal hari ke-2." error={errors.diagnosis_sebelum_pulang?.message}>
                     <input {...register("diagnosis_sebelum_pulang")} className="input" aria-invalid={!!errors.diagnosis_sebelum_pulang} />
                   </Field>
-                  <Cepat label="Isi cepat diagnosis" pilihan={["Post partum spontan", "Post SC", "Post partum dengan perdarahan", "Preeklampsia post partum"]} onPilih={(n) => isi("diagnosis_sebelum_pulang", n)} />
-                  <Field label="Diagnosis perawatan" error={errors.diagnosis_perawatan?.message}>
+                  <Field label="Diagnosis perawatan" wajib hint="Kondisi yang masih perlu dipantau selama nifas. Contoh: Luka jahitan perineum derajat 2." error={errors.diagnosis_perawatan?.message}>
                     <input {...register("diagnosis_perawatan")} className="input" aria-invalid={!!errors.diagnosis_perawatan} />
                   </Field>
-                  <Cepat label="Isi cepat perawatan" pilihan={["Perawatan luka perineum", "Perawatan luka SC", "Observasi nifas", "Anemia ringan"]} onPilih={(n) => isi("diagnosis_perawatan", n)} />
-                  <Field label="Anjuran perawatan di rumah" hint="Ketuk pilihan di bawah untuk menambahkan" error={errors.rekomendasi_perawatan_rumah?.message}>
+                  <Field label="Anjuran perawatan di rumah" wajib hint="Pesan ini dikirim ke WhatsApp ibu — tulis dengan bahasa yang mudah dipahami." error={errors.rekomendasi_perawatan_rumah?.message}>
                     <textarea {...register("rekomendasi_perawatan_rumah")} rows={3} className="input" aria-invalid={!!errors.rekomendasi_perawatan_rumah} />
                   </Field>
-                  <Cepat
-                    label="Tambah anjuran"
-                    pilihan={["ASI eksklusif", "Jaga kebersihan luka", "Minum tablet tambah darah", "Istirahat cukup", "Makan tinggi protein"]}
-                    onPilih={(n) => isi("rekomendasi_perawatan_rumah", n, true)}
-                  />
                 </>
               )}
 
               {langkah === 3 && (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Tanggal kontrol ulang" error={errors.jadwal_kunjungan_ulang && "Pilih tanggal"}>
+                    <Field label="Tanggal kontrol ulang" wajib hint="Pilih tanggal jadwal periksa berikutnya." error={errors.jadwal_kunjungan_ulang && "Pilih tanggal"}>
                       <input {...register("jadwal_kunjungan_ulang")} type="date" min={hariIni()} className="input" aria-invalid={!!errors.jadwal_kunjungan_ulang} />
                     </Field>
-                    <div className="sm:col-span-2">
-                      <Cepat label="Kontrol dalam" pilihan={["3 hari", "7 hari", "14 hari"]} onPilih={(n) => isi("jadwal_kunjungan_ulang", tanggalNanti(parseInt(n)))} />
-                    </div>
-                    <Field label="Tempat kontrol ulang">
+                    <Field label="Tempat kontrol ulang" hint="Jika memilih RS, rumah sakit tujuan wajib dipilih.">
                       <select {...register("faskes_kunjungan_ulang")} className="input">
                         <option value="PUSKESMAS">Puskesmas</option>
                         <option value="RS">Rumah sakit</option>
                       </select>
                     </Field>
                     {pilihAsal && asalFaskes === "PUSKESMAS" && jenisKontrol === "RS" && (
-                      <Field label="Rumah sakit tujuan kontrol" error={errors.rs_kunjungan_ulang_id?.message}>
+                      <Field label="Rumah sakit tujuan kontrol" wajib hint="Klik kotak ini, ketik nama rumah sakit, lalu pilih dari daftar." error={errors.rs_kunjungan_ulang_id?.message}>
                         <PilihCari
                           options={opsiRs}
                           value={rsKontrolId}
@@ -430,6 +411,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       </Field>
                     )}
                   </div>
+                  <p className="text-sm text-tinta">Mohon periksa kembali ringkasan data di bawah ini sebelum menyimpan:</p>
                   <dl className="grid gap-x-6 gap-y-2 rounded-2xl bg-kapas p-4 text-sm sm:grid-cols-2">
                     <Ringkas label="Ibu">{v.nama_ibu}</Ringkas>
                     <Ringkas label="WhatsApp">{v.no_whatsapp_ibu}</Ringkas>
@@ -533,21 +515,3 @@ function Ringkas({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-// Tombol isi cepat untuk jawaban yang paling sering: mengurangi mengetik di ponsel.
-function Cepat({ label, pilihan, onPilih }: { label: string; pilihan: string[]; onPilih: (n: string) => void }) {
-  return (
-    <div className="-mt-1 flex flex-wrap items-center gap-2" role="group" aria-label={label}>
-      {pilihan.map((p) => (
-        <motion.button
-          key={p}
-          type="button"
-          whileTap={{ scale: 0.94 }}
-          onClick={() => onPilih(p)}
-          className="min-h-9 rounded-full border border-garis bg-white px-3 text-sm font-medium text-tinta transition-colors hover:border-selat/50 hover:bg-selat-50"
-        >
-          {p}
-        </motion.button>
-      ))}
-    </div>
-  );
-}

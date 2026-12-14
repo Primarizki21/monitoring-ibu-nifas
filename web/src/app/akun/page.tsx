@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Header, NAMA_PERAN } from "@/components/header";
+import { InputSandi } from "@/components/input-sandi";
 import { wajibLogin } from "@/lib/auth";
 import { ambilMasterFaskes } from "@/lib/data/master";
 import { createClient } from "@/lib/supabase/server";
@@ -87,12 +88,12 @@ export default async function Akun({ searchParams }: { searchParams: Promise<{ p
         <form action={gantiSandi} className="panel space-y-4 rounded-[var(--radius-kaca)] p-5 sm:p-6">
           <h2 className="text-lg font-bold text-tinta">{atur ? "Buat kata sandi baru" : "Ganti kata sandi"}</h2>
           <label className="block text-sm font-semibold text-tinta">
-            Kata sandi baru
-            <input name="sandi" type="password" required minLength={8} autoComplete="new-password" className="input mt-1.5" />
+            Kata sandi baru <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+            <InputSandi name="sandi" aria-label="Kata sandi baru" required minLength={8} autoComplete="new-password" className="input mt-1.5" />
           </label>
           <label className="block text-sm font-semibold text-tinta">
-            Ulangi kata sandi baru
-            <input name="ulang" type="password" required minLength={8} autoComplete="new-password" className="input mt-1.5" />
+            Ulangi kata sandi baru <span className="text-bahaya" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+            <InputSandi name="ulang" aria-label="Ulangi kata sandi baru" required minLength={8} autoComplete="new-password" className="input mt-1.5" />
           </label>
           <button className="btn-primary w-full sm:w-auto">Simpan kata sandi</button>
         </form>

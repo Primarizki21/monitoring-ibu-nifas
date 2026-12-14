@@ -4,6 +4,8 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { Building2, History, Hospital, MapPin, ShieldCheck, UserPlus, UsersRound } from "lucide-react";
 import { Header } from "@/components/header";
 import { Bagian, Field } from "@/components/form";
+import { InputSandi } from "@/components/input-sandi";
+import { FormTersimpan } from "@/components/form-tersimpan";
 import { PilihCari } from "@/components/pilih-cari";
 import { catatAudit } from "@/lib/audit";
 import { wajibLogin, type Role } from "@/lib/auth";
@@ -71,11 +73,11 @@ function teks(formData: FormData, kunci: string) {
 }
 
 function gagal(pesan: string): never {
-  redirect(`/admin?error=${encodeURIComponent(pesan)}`);
+  redirect(`/admin?error=${encodeURIComponent(pesan)}&f=${Date.now()}`);
 }
 
 function berhasil(pesan: string): never {
-  redirect(`/admin?ok=${encodeURIComponent(pesan)}`);
+  redirect(`/admin?ok=${encodeURIComponent(pesan)}&f=${Date.now()}`);
 }
 
 async function pastikanDinkes() {
@@ -398,23 +400,23 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
         <div className="grid gap-4 lg:grid-cols-2">
           <Bagian judul="Tambah Puskesmas" ikon={Building2}>
-            <form action={tambahPuskesmas} className="space-y-3">
-              <Field label="Nama Puskesmas">
+            <FormTersimpan kunci="admin-tambah-puskesmas" action={tambahPuskesmas} className="space-y-3">
+              <Field label="Nama Puskesmas" wajib>
                 <input name="nama_puskesmas" required className="input" />
               </Field>
-              <Field label="Kecamatan">
+              <Field label="Kecamatan" wajib>
                 <input name="kecamatan" required className="input" />
               </Field>
               <Field label="Nomor telepon" hint="Opsional">
                 <input name="no_telp_operasional" className="input" />
               </Field>
               <button className="btn-primary w-full">Simpan Puskesmas</button>
-            </form>
+            </FormTersimpan>
           </Bagian>
 
           <Bagian judul="Tambah Rumah Sakit" ikon={Hospital}>
-            <form action={tambahRs} className="space-y-3">
-              <Field label="Nama RS">
+            <FormTersimpan kunci="admin-tambah-rs" action={tambahRs} className="space-y-3">
+              <Field label="Nama RS" wajib>
                 <input name="nama_rs" required className="input" />
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -429,49 +431,49 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <textarea name="alamat_rs" rows={2} className="input" />
               </Field>
               <button className="btn-primary w-full">Simpan RS</button>
-            </form>
+            </FormTersimpan>
           </Bagian>
 
           <Bagian judul="Tambah Kelurahan" ikon={MapPin}>
-            <form action={tambahKelurahan} className="space-y-3">
-              <Field label="Puskesmas pembina">
+            <FormTersimpan kunci="admin-tambah-kelurahan" action={tambahKelurahan} className="space-y-3">
+              <Field label="Puskesmas pembina" wajib>
                 <PilihCari
                   name="puskesmas_id"
                   options={master.puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
                   placeholder="Cari Puskesmas…"
                 />
               </Field>
-              <Field label="Nama kelurahan">
+              <Field label="Nama kelurahan" wajib>
                 <input name="nama_kelurahan" required className="input" />
               </Field>
-              <Field label="Kecamatan">
+              <Field label="Kecamatan" wajib>
                 <input name="kecamatan" required className="input" />
               </Field>
               <button className="btn-primary w-full">Simpan kelurahan</button>
-            </form>
+            </FormTersimpan>
           </Bagian>
 
           <Bagian judul="Buat akun tenaga kesehatan" ikon={UserPlus}>
-            <form action={tambahAkun} className="space-y-3">
-              <Field label="Nama lengkap">
+            <FormTersimpan kunci="admin-buat-akun" action={tambahAkun} className="space-y-3">
+              <Field label="Nama lengkap" wajib>
                 <input name="nama_lengkap" required className="input" />
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Email">
+                <Field label="Email" wajib>
                   <input name="email" type="email" required autoComplete="off" className="input" />
                 </Field>
-                <Field label="WhatsApp" hint="Contoh: 081234567890">
+                <Field label="WhatsApp" wajib hint="Contoh: 081234567890">
                   <input name="no_whatsapp" type="tel" required className="input" />
                 </Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Role">
+                <Field label="Role" wajib>
                   <select name="role" required className="input" defaultValue="BIDAN_KELURAHAN">
                     {Object.entries(LABEL_ROLE).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
                   </select>
                 </Field>
-                <Field label="Kata sandi awal" hint="Minimal 8 karakter">
-                  <input name="password" type="password" required minLength={8} autoComplete="new-password" className="input" />
+                <Field label="Kata sandi awal" wajib hint="Minimal 8 karakter">
+                  <InputSandi name="password" aria-label="Kata sandi awal" required minLength={8} autoComplete="new-password" className="input" />
                 </Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -504,7 +506,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 </Field>
               </div>
               <button className="btn-primary w-full">Buat akun</button>
-            </form>
+            </FormTersimpan>
           </Bagian>
         </div>
 
@@ -557,15 +559,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       </form>
                       <details className="mt-1 text-left">
                         <summary className="cursor-pointer text-xs font-semibold text-selat underline">Ubah akun</summary>
-                        <form action={ubahAkun} className="mt-2 grid min-w-64 gap-2">
+                        <FormTersimpan kunci={`admin-ubah-akun-${u.id}`} action={ubahAkun} className="mt-2 grid min-w-64 gap-2">
                           <input type="hidden" name="id" value={u.id} />
-                          <label className="text-xs font-semibold">Nama
+                          <label className="text-xs font-semibold">Nama <span className="text-bahaya" aria-hidden="true">*</span>
                             <input name="nama_lengkap" defaultValue={u.nama_lengkap} required className="input mt-1 px-2 py-1 text-xs" />
                           </label>
-                          <label className="text-xs font-semibold">WhatsApp
+                          <label className="text-xs font-semibold">WhatsApp <span className="text-bahaya" aria-hidden="true">*</span>
                             <input name="no_whatsapp" type="tel" defaultValue={u.no_whatsapp} required className="input mt-1 px-2 py-1 text-xs" />
                           </label>
-                          <label className="text-xs font-semibold">Role
+                          <label className="text-xs font-semibold">Role <span className="text-bahaya" aria-hidden="true">*</span>
                             <select name="role" defaultValue={u.role} required className="input mt-1 px-2 py-1 text-xs">
                               {Object.entries(LABEL_ROLE).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
                             </select>
@@ -604,15 +606,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                             />
                           </label>
                           <button className="btn-primary min-h-11 text-xs">Simpan akun</button>
-                        </form>
+                        </FormTersimpan>
                       </details>
                       <details className="mt-1 text-left">
                         <summary className="cursor-pointer text-xs font-semibold text-selat underline">Reset sandi</summary>
                         <form action={resetPassword} className="mt-2 flex justify-end gap-1">
                           <input type="hidden" name="id" value={u.id} />
-                          <input
+                          <InputSandi
                             name="password"
-                            type="password"
                             required
                             minLength={8}
                             autoComplete="new-password"

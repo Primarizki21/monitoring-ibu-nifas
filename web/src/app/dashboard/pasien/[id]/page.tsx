@@ -206,7 +206,7 @@ export default async function DetailPasien({
   const bolehKelola = ["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"].includes(profil.role);
   const bolehKlinis = profil.role === "SUPERADMIN_DINKES" || (!laporan && (profil.id === d.bidan_rs_id || (profil.role === "KEPALA_PUSKESMAS" && d.penginput?.role === "BIDAN_KOORDINATOR")));
   const kelurahanTerkunci = !!laporan;
-  const [{ data: dataWa }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan]] = await Promise.all([
+  const [{ data: dataWa }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan, anamnesis, pemeriksaan, tatalaksana]] = await Promise.all([
     db.rpc("status_wa_pasien", { p_discharge: d.id }),
     dekripsiBanyak(db, [
       d.nik,
@@ -215,6 +215,9 @@ export default async function DetailPasien({
       d.diagnosis_perawatan,
       d.rekomendasi_perawatan_rumah,
       laporan?.catatan_kebidanan ? String(laporan.catatan_kebidanan) : null,
+      laporan?.hasil_anamnesis ? String(laporan.hasil_anamnesis) : null,
+      laporan?.hasil_pemeriksaan ? String(laporan.hasil_pemeriksaan) : null,
+      laporan?.tata_laksana ? String(laporan.tata_laksana) : null,
     ]),
   ]);
   const riwayatWa = dataWa as StatusWa[] | null;
@@ -342,7 +345,10 @@ export default async function DetailPasien({
                     .join(", ") || "Tidak ditemukan"}
                 </Item>
                 <Item label="Hasil">{laporan.status_hasil === "BAIK" ? "Baik" : "Ada masalah"}</Item>
-                {catatan && <Item label="Catatan kebidanan">{catatan}</Item>}
+                {anamnesis && <Item label="Hasil anamnesis">{anamnesis}</Item>}
+                {pemeriksaan && <Item label="Hasil pemeriksaan">{pemeriksaan}</Item>}
+                {tatalaksana && <Item label="Tata laksana">{tatalaksana}</Item>}
+                {catatan && <Item label="Catatan lain">{catatan}</Item>}
               </>
             ) : (
               <div className="py-2 text-center">

@@ -64,7 +64,10 @@ export const kunjunganSchema = z.object({
   luka_berbau_infeksi: z.boolean(),
   pusing_muntah_lemas: z.boolean(),
   status_hasil: z.enum(["BAIK", "ADA_MASALAH"], { error: "Pilih hasil kunjungan" }),
-  catatan_kebidanan: z.string().trim().optional(),
+  hasil_anamnesis: z.string().trim().min(1, "Wajib diisi").max(1000, "Maksimal 1000 karakter"),
+  hasil_pemeriksaan: z.string().trim().min(1, "Wajib diisi").max(1000, "Maksimal 1000 karakter"),
+  tata_laksana: z.string().trim().min(1, "Wajib diisi").max(1000, "Maksimal 1000 karakter"),
+  catatan_kebidanan: z.string().trim().max(1000, "Maksimal 1000 karakter").optional(),
   konfirmasi_jadwal_kontrol: z.iso
     .date({ error: "Pilih tanggal" })
     .refine((t) => t >= hariIniWib(), "Jadwal kontrol tidak boleh tanggal yang sudah lewat"),

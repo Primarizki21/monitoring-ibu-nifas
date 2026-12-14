@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardPlus, LayoutDashboard, LogOut, Settings2 } from "lucide-react";
+import { ClipboardPlus, History, LayoutDashboard, LogOut, Settings2 } from "lucide-react";
 import { Logo } from "@/components/aset/logo";
 import { halamanAwal, type Profil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -32,10 +32,11 @@ function inisial(nama: string) {
 
 const BOLEH_KRS: Profil["role"][] = ["BIDAN_RS", "BIDAN_KOORDINATOR"];
 
-export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dashboard" | "admin" | "akun" }) {
+export function Header({ profil, aktif }: { profil: Profil; aktif: "krs" | "dashboard" | "admin" | "akun" | "riwayat" }) {
   const menu = [
     ...(BOLEH_KRS.includes(profil.role) ? [{ href: "/krs", label: "Pulangkan pasien", ikon: ClipboardPlus, kunci: "krs" }] : []),
     { href: "/dashboard", label: "Dashboard", ikon: LayoutDashboard, kunci: "dashboard" },
+    ...(profil.role !== "BIDAN_RS" ? [{ href: "/dashboard/riwayat", label: "Riwayat", ikon: History, kunci: "riwayat" }] : []),
     ...(profil.role === "SUPERADMIN_DINKES" ? [{ href: "/admin", label: "Master & akun", ikon: Settings2, kunci: "admin" }] : []),
   ];
 
