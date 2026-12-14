@@ -321,7 +321,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                         {errors.asal_faskes?.message && <p className="mt-1.5 text-sm font-medium text-bahaya">{errors.asal_faskes.message}</p>}
                       </fieldset>
                       {asalFaskes === "RS" ? (
-                        <Field label="Rumah sakit asal" wajib={asalFaskes === "RS"} error={errors.rs_asal_id?.message}>
+                        <Field label="Rumah sakit asal" wajib={asalFaskes === "RS"} hint="Klik kotak ini, ketik nama rumah sakit, lalu pilih dari daftar." error={errors.rs_asal_id?.message}>
                           <PilihCari
                             options={opsiRs}
                             value={rsAsalId}
@@ -400,7 +400,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       </select>
                     </Field>
                     {pilihAsal && asalFaskes === "PUSKESMAS" && jenisKontrol === "RS" && (
-                      <Field label="Rumah sakit tujuan kontrol" wajib error={errors.rs_kunjungan_ulang_id?.message}>
+                      <Field label="Rumah sakit tujuan kontrol" wajib hint="Klik kotak ini, ketik nama rumah sakit, lalu pilih dari daftar." error={errors.rs_kunjungan_ulang_id?.message}>
                         <PilihCari
                           options={opsiRs}
                           value={rsKontrolId}
