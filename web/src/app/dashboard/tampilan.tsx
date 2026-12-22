@@ -235,7 +235,7 @@ function FilterLipat(d: Tampil) {
 function HariIni(d: Tampil) {
   const sekarang = Date.now();
   const bidanKel = d.role === "BIDAN_KELURAHAN";
-  // Bidan kelurahan: hanya ibu yang menjadi gilirannya; ibu lain di puskesmas ditangani rekannya.
+  // Bidan kelurahan: hanya ibu yang ditugaskan kepadanya; ibu lain di puskesmas ditangani rekannya.
   const antrean = bidanKel ? d.antrean.filter((p) => p.bidan_kelurahan_id === d.idSaya) : d.antrean;
   const milikRekan = d.antrean.length - antrean.length;
   const mendesak = antrean.filter((p) => new Date(p.deadline_sla).getTime() - sekarang < 12 * JAM).length;

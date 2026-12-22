@@ -1,5 +1,5 @@
 // Tambah 4 ibu dummy untuk Puskesmas Mojo (Bidan Kelurahan aktifnya: haqy).
-// Penugasan bidan_kelurahan_id dilakukan trigger giliran per puskesmas, jadi
+// Penugasan bidan_kelurahan_id dilakukan trigger (bidan kelurahan ibu dulu, lalu giliran puskesmas), jadi
 // baris ini otomatis masuk ke akun BK Mojo yang aktif di production.
 // Dry-run:  node --env-file=.env.peserta-prod.local scripts/tambah-dummy-mojo.mjs
 // Eksekusi: node --env-file=.env.peserta-prod.local scripts/tambah-dummy-mojo.mjs --jalan
