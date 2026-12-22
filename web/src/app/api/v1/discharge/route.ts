@@ -141,8 +141,8 @@ export async function POST(req: NextRequest) {
       message: discharge.bidan_kelurahan_id
         ? "Data pemulangan ibu nifas berhasil disimpan. Tugas kunjungan sedang dikirim ke Bidan Kelurahan lewat WhatsApp."
         : jumlahKapusBikor
-        ? "Data pemulangan tersimpan, tetapi belum ada Bidan Kelurahan aktif di kelurahan ini. Kepala Puskesmas dan Bidan Koordinator sedang diberi tahu lewat WhatsApp."
-        : "Data pemulangan tersimpan, tetapi kelurahan ini belum punya Bidan Kelurahan maupun Kepala Puskesmas aktif. Segera hubungi admin Dinas Kesehatan agar ibu ini ditugaskan.",
+        ? "Data pemulangan tersimpan, tetapi puskesmas wilayah ini belum punya Bidan Kelurahan aktif. Kepala Puskesmas dan Bidan Koordinator sedang diberi tahu lewat WhatsApp."
+        : "Data pemulangan tersimpan, tetapi puskesmas wilayah ini belum punya Bidan Kelurahan maupun Kepala Puskesmas aktif. Segera hubungi admin Dinas Kesehatan agar ibu ini ditugaskan.",
       data: {
         discharge_id: discharge.id,
         deadline_sla: discharge.deadline_sla,
