@@ -62,7 +62,9 @@ export async function antrekanPenugasan(db: Db, d: DataAntreanPenugasan) {
   const faskesTujuan = d.faskes_kunjungan_ulang === "RS" ? (rsTujuan?.nama_rs ?? rs?.nama_rs) : puskesmas?.nama_puskesmas;
 
   const pesanTugas = waAssign01({
-    nama_puskesmas: puskesmas?.nama_puskesmas ?? "-",
+    // Tanpa bidan, Kepala Puskesmas harus tahu tugas ini belum ada yang memegang. Keterangannya
+    // menumpang parameter nama puskesmas agar template Meta yang sudah disetujui tidak berubah.
+    nama_puskesmas: `${puskesmas?.nama_puskesmas ?? "-"}${bidan ? "" : " (BELUM ADA BIDAN KELURAHAN AKTIF, mohon tunjuk petugas kunjungan)"}`,
     nama_faskes_asal: namaFaskesAsal,
     nama_ibu: d.nama_ibu,
     nik: d.nik,

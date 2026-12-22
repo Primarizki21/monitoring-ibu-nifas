@@ -585,6 +585,79 @@ test("Riwayat: Bidan RS diarahkan ke dashboard; Bikor, Kapus, Dinkes, dan Bidan 
   }
 });
 
+// Puskesmas Mojo dipakai karena akun uji hanya ada di Gundih, sehingga tidak ada bidan lain yang ikut.
+test("Penugasan: bidan kelurahan ibu dulu, lalu bidan lain se-puskesmas, lalu kosong", async () => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data: kel } = await admin.from("m_kelurahan").select("id, nama_kelurahan, puskesmas_id").in("nama_kelurahan", ["Mojo", "Airlangga", "Gubeng"]);
+  const idKel = (nama: string) => kel!.find((k) => k.nama_kelurahan === nama)!.id as string;
+  const { count } = await admin.from("users").select("id", { count: "exact", head: true }).eq("role", "BIDAN_KELURAHAN").eq("is_active", true).in("kelurahan_id", kel!.map((k) => k.id));
+  test.skip(!!count, "Puskesmas Mojo sudah punya bidan kelurahan di database ini");
+
+  const { data: rs } = await admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single();
+  const cap = Date.now();
+  const idBidan: string[] = [];
+  let n = 0;
+  let idTerakhir = "";
+  const buatBidan = async (kelurahan: string) => {
+    const email = `tugas${kelurahan.toLowerCase()}${idBidan.length}${cap}@uji.test`;
+    const { data, error } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+    expect(error).toBeNull();
+    const id = data.user!.id;
+    idBidan.push(id);
+    const { error: e } = await admin.from("users").insert({ id, email, nama_lengkap: `Bidan ${kelurahan} (UJI E2E)`, no_whatsapp: `+62811000088${idBidan.length}0`, role: "BIDAN_KELURAHAN", kelurahan_id: idKel(kelurahan) });
+    expect(e).toBeNull();
+    return id;
+  };
+  const pulangkan = async (kelurahan: string) => {
+    const { data, error } = await admin.from("tr_discharge").insert({
+      nik: `3576${String(cap).slice(-9)}${String(n++).padStart(3, "0")}`, nama_ibu: `Uji Penugasan ${n} (UJI E2E)`, kelurahan_id: idKel(kelurahan),
+      alamat_lengkap: "Jl. Uji Penugasan", no_whatsapp_ibu: "+6281200004444", diagnosis_sebelum_pulang: "Post partum normal",
+      diagnosis_perawatan: "Perawatan luka", rekomendasi_perawatan_rumah: "Jaga kebersihan luka", jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10),
+      faskes_kunjungan_ulang: "PUSKESMAS", rs_asal_id: rs!.rumah_sakit_id, bidan_rs_id: rs!.id, waktu_krs: new Date().toISOString(),
+    }).select("id, bidan_kelurahan_id").single();
+    expect(error).toBeNull();
+    idTerakhir = data!.id as string;
+    return data!.bidan_kelurahan_id as string | null;
+  };
+  const dinkes = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { error: errMasuk } = await dinkes.auth.signInWithPassword({ email: "dinkes@uji.test", password: process.env.AKUN_UJI_PASSWORD! });
+  expect(errMasuk).toBeNull();
+  const pindahkan = async (id: string, kelurahan: string) => {
+    const { data, error } = await dinkes.rpc("ubah_data_ibu", { p_id: id, p_alasan: "Uji pindah kelurahan", p_data: { kelurahan_id: idKel(kelurahan) } });
+    expect(error).toBeNull();
+    return (data as { bidan_kelurahan_id: string | null }).bidan_kelurahan_id;
+  };
+
+  try {
+    expect(await pulangkan("Mojo")).toBeNull();
+    const mojo = await buatBidan("Mojo");
+    const airlangga = await buatBidan("Airlangga");
+    // Selalu ke bidan kelurahannya sendiri, walau bidan lain belum pernah mendapat pasien.
+    for (let i = 0; i < 3; i++) expect(await pulangkan("Mojo")).toBe(mojo);
+    expect(await pulangkan("Airlangga")).toBe(airlangga);
+    // Gubeng belum punya bidan: bergiliran di antara bidan lain se-puskesmas.
+    expect([await pulangkan("Gubeng"), await pulangkan("Gubeng")].sort()).toEqual([mojo, airlangga].sort());
+    // Ubah kelurahan: ke bidan kelurahan baru; bila belum ada, bidan yang sekarang dipertahankan.
+    const ibu = idTerakhir;
+    expect(await pindahkan(ibu, "Mojo")).toBe(mojo);
+    expect(await pindahkan(ibu, "Gubeng")).toBe(mojo);
+    expect(await pindahkan(ibu, "Airlangga")).toBe(airlangga);
+    // Dua bidan di satu kelurahan: bergiliran di antara mereka saja.
+    const mojo2 = await buatBidan("Mojo");
+    expect([await pulangkan("Mojo"), await pulangkan("Mojo")].sort()).toEqual([mojo, mojo2].sort());
+    await admin.from("users").update({ is_active: false }).eq("id", mojo2);
+    // Bidan Mojo nonaktif: digantikan bidan lain, tidak menggantung.
+    await admin.from("users").update({ is_active: false }).eq("id", mojo);
+    expect(await pulangkan("Mojo")).toBe(airlangga);
+  } finally {
+    await admin.from("tr_discharge").delete().like("nama_ibu", "Uji Penugasan%");
+    for (const id of idBidan) {
+      await admin.from("users").delete().eq("id", id);
+      await admin.auth.admin.deleteUser(id);
+    }
+  }
+});
+
 test("Riwayat: bidan dengan aktivitas lebih lama dari 500 baris terbaru tetap tampil", async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const { data: bikelList } = await admin.from("users").select("id, nama_lengkap, kelurahan_id").eq("role", "BIDAN_KELURAHAN").limit(1);
