@@ -323,7 +323,7 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
 
 ### Langkah 4A: Protokol AI Review (Advisory)
 1. **Bukan gerbang merge**: sesuai §15.4, check `AI Review` bersifat advisory dan non-required; required checks tetap `quality` dan `container`. Verdict AI dibaca manusia, bukan syarat mutlak merge.
-2. **Perbaiki hanya yang relevan**: tangani `critical` atau bug fungsional yang berada dalam scope PR (perilaku yang diperkenalkan/diubah PR). Bug yang sudah ada sebelumnya di luar scope, celah test, dan deviasi yang disepakati dicatat eksplisit di seksi `Penyimpangan disengaja:` pada body PR (tambahkan tautan issue follow-up bila ada) agar AI Review menurunkannya menjadi info; tanpa seksi itu tetap dianggap warning.
+2. **Perbaiki hanya yang relevan**: tangani `critical` atau bug fungsional yang berada dalam scope PR (perilaku yang diperkenalkan/diubah PR). Bug pre-existing di luar scope diperlakukan sebagai info/follow-up; celah test penting untuk perilaku baru yang terbukti dari diff tetap warning. Deviasi PRD/AGENTS yang disepakati wajib ditulis eksplisit di seksi `Penyimpangan disengaja:` pada body PR (tautkan issue follow-up bila ada) agar diturunkan menjadi info; tanpa seksi itu deviasi tetap warning.
 3. **Jangan memperluas PR**: jangan menambah perilaku/domain baru, refactor, atau test spekulatif hanya untuk mengejar verdict `SIAP`. Aturan Batas Scope di Langkah 2 berlaku.
 4. **Batas iterasi**: maksimal 1-2 putaran perbaikan setelah AI Review. Setelah required checks hijau dan acceptance terbukti, hentikan iterasi; jangan menunggu AI Review hijau.
 5. **Bukan spesifikasi fitur**: saran AI Review bukan pengganti Acceptance/checklist di Langkah 2; jika mengubah scope, minta persetujuan user dulu.
