@@ -59,6 +59,10 @@ export function ModalForm({
   const kotorRef = useRef(false);
   const kirimRef = useRef<FormData | null>(null);
   const fokusSebelumRef = useRef<HTMLElement | null>(null);
+  const onSuccessRef = useRef(onSuccess);
+  const onCloseRef = useRef(onClose);
+  onSuccessRef.current = onSuccess;
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const form = formRef.current;
@@ -76,9 +80,9 @@ export function ModalForm({
       pulihkanIsian(formRef.current, kirimRef.current);
     }
     if (!state.ok) return;
-    onSuccess?.(state);
-    onClose();
-  }, [state, onSuccess, onClose]);
+    onSuccessRef.current?.(state);
+    onCloseRef.current();
+  }, [state]);
 
   useEffect(() => {
     if (konfirmasi) {
@@ -103,8 +107,8 @@ export function ModalForm({
     if (adaPerubahan()) {
       fokusSebelumKonfirmasiRef.current = document.activeElement as HTMLElement | null;
       setKonfirmasi(true);
-    } else onClose();
-  }, [adaPerubahan, onClose]);
+    } else onCloseRef.current();
+  }, [adaPerubahan]);
 
   useEffect(() => {
     function onKey(e: globalThis.KeyboardEvent) {
@@ -158,7 +162,18 @@ export function ModalForm({
         aria-label={judul}
         className="my-auto w-full max-w-[560px] rounded-[var(--radius-kaca)] border border-garis bg-white"
       >
-        <form ref={formRef} action={formAction} onSubmit={handleSubmit} onInput={() => { kotorRef.current = true; }} className="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <form
+          ref={formRef}
+          action={formAction}
+          onSubmit={handleSubmit}
+          onInput={() => {
+            queueMicrotask(() => {
+              const form = formRef.current;
+              if (form) kotorRef.current = serialisasi(form) !== awalRef.current;
+            });
+          }}
+          className="flex max-h-[calc(100dvh-2rem)] flex-col"
+        >
           <div className="flex items-start justify-between gap-4 border-b border-garis px-5 py-4 sm:px-6">
             <div className="min-w-0">
               <h2 className="font-display text-lg font-semibold text-selat-tua">{judul}</h2>

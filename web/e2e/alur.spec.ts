@@ -389,6 +389,14 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     await buangKetik.getByRole("button", { name: "Buang perubahan" }).click();
     await expect(modal).toBeHidden();
 
+    // Ketik lalu kembalikan ke nilai awal: Batal langsung menutup tanpa konfirmasi.
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    await comboPuskesmas.click();
+    await comboPuskesmas.fill("Gundih");
+    await comboPuskesmas.fill("");
+    await modal.getByRole("button", { name: "Batal" }).click();
+    await expect(modal).toBeHidden();
+
     // Konfirmasi buang perubahan lewat PilihCari; fokus awal di tombol Buang perubahan.
     await baris.getByRole("button", { name: "Edit akun" }).click();
     await comboPuskesmas.click();
