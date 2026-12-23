@@ -266,6 +266,12 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
     if (eAuth) {
       const { error: eRollback } = await db.from("users").update(sebelum).eq("id", id);
       if (eRollback) {
+        await catatAudit(profil, "ubah", "users", id, {
+          sebelum,
+          sesudah,
+          rollback_gagal: eRollback.message,
+          auth_gagal: eAuth.message,
+        });
         return { error: `${eAuth.message} Gagal mengembalikan data akun: ${eRollback.message}` };
       }
       return { error: eAuth.message };
@@ -338,7 +344,7 @@ export default async function AdminPage({
   const audit = auditHasil.data ?? [];
   const totalAudit = auditHasil.count ?? 0;
   const totalHalamanAudit = Math.max(1, Math.ceil(totalAudit / PER_HALAMAN_TINDAKAN));
-  if (halamanAudit > totalHalamanAudit) redirect(hrefHalamanAudit(totalHalamanAudit));
+  if (halamanAudit > totalHalamanAudit) redirect(hrefHalamanAudit(1));
   const aktorOptions = ((aktorHasil.data as string[] | null) ?? [])
     .filter(Boolean)
     .slice()

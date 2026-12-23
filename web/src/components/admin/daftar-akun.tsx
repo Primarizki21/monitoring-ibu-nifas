@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Field } from "@/components/form";
@@ -57,6 +57,38 @@ export function DaftarAkun({
   const [pesan, setPesan] = useState("");
   const router = useRouter();
   const pathname = usePathname();
+  const dialogAktifRef = useRef<HTMLDivElement>(null);
+  const pemicuAktifRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!konfirmasiAktif) return;
+    const dialog = dialogAktifRef.current;
+    dialog?.querySelector<HTMLElement>("button")?.focus();
+    function onKey(e: globalThis.KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setKonfirmasiAktif(null);
+        return;
+      }
+      if (e.key !== "Tab" || !dialog) return;
+      const elemen = [...dialog.querySelectorAll<HTMLElement>("button:not([disabled])")];
+      if (!elemen.length) return;
+      const awal = elemen[0];
+      const akhir = elemen[elemen.length - 1];
+      if (e.shiftKey && document.activeElement === awal) {
+        e.preventDefault();
+        akhir.focus();
+      } else if (!e.shiftKey && document.activeElement === akhir) {
+        e.preventDefault();
+        awal.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      pemicuAktifRef.current?.focus();
+    };
+  }, [konfirmasiAktif]);
 
   const opsiFaskes = useMemo(() => {
     const map = new Map<string, string>();
@@ -99,6 +131,11 @@ export function DaftarAkun({
     setFilterFaskes("");
     setFilterStatus("");
     setHalaman(1);
+  }
+
+  function bukaKonfirmasiAktif(u: PenggunaAdmin, aktif: boolean) {
+    pemicuAktifRef.current = document.activeElement as HTMLElement | null;
+    setKonfirmasiAktif({ id: u.id, nama: u.nama_lengkap, aktif });
   }
 
   function bersihkanPesanUrl() {
@@ -256,7 +293,7 @@ export function DaftarAkun({
                             </button>
                             <button
                               type="button"
-                              onClick={() => setKonfirmasiAktif({ id: u.id, nama: u.nama_lengkap, aktif: !u.is_active })}
+                              onClick={() => bukaKonfirmasiAktif(u, !u.is_active)}
                               disabled={u.id === profilId}
                               title={u.id === profilId ? "Akun sendiri tidak bisa dinonaktifkan" : undefined}
                               className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
@@ -299,7 +336,7 @@ export function DaftarAkun({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setKonfirmasiAktif({ id: u.id, nama: u.nama_lengkap, aktif: !u.is_active })}
+                        onClick={() => bukaKonfirmasiAktif(u, !u.is_active)}
                         disabled={u.id === profilId}
                         className="btn-secondary min-h-11 w-full justify-center text-xs disabled:cursor-not-allowed disabled:opacity-45"
                       >
@@ -396,7 +433,7 @@ export function DaftarAkun({
             if (e.target === e.currentTarget) setKonfirmasiAktif(null);
           }}
         >
-          <div role="dialog" aria-modal="true" aria-label={konfirmasiAktif.aktif ? "Aktifkan akun?" : "Nonaktifkan akun?"} className="w-full max-w-sm rounded-[var(--radius-kaca)] border border-garis bg-white p-6">
+          <div ref={dialogAktifRef} role="dialog" aria-modal="true" aria-label={konfirmasiAktif.aktif ? "Aktifkan akun?" : "Nonaktifkan akun?"} className="w-full max-w-sm rounded-[var(--radius-kaca)] border border-garis bg-white p-6">
             <h2 className="font-display text-lg font-semibold text-selat-tua">
               {konfirmasiAktif.aktif ? "Aktifkan akun?" : "Nonaktifkan akun?"}
             </h2>
@@ -408,7 +445,7 @@ export function DaftarAkun({
             <form action={aksiUbahAktif} className="mt-5 flex justify-end gap-2">
               <input type="hidden" name="id" value={konfirmasiAktif.id} />
               <input type="hidden" name="aktif" value={String(konfirmasiAktif.aktif)} />
-              <button type="button" autoFocus onClick={() => setKonfirmasiAktif(null)} className="btn-secondary min-h-11 px-4 py-2 text-sm">
+              <button type="button" onClick={() => setKonfirmasiAktif(null)} className="btn-secondary min-h-11 px-4 py-2 text-sm">
                 Batal
               </button>
               <button type="submit" className="btn-primary min-h-11 px-4 py-2 text-sm">

@@ -12,6 +12,7 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
   const searchParams = useSearchParams();
   const [cari, setCari] = useState(searchParams.get("aq") ?? "");
   const lewatiCariRef = useRef(false);
+  const ketikRef = useRef(0);
 
   function gantiParam(kunci: string, nilai: string) {
     const p = new URLSearchParams(searchParams.toString());
@@ -21,6 +22,13 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
     const qs = p.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
+
+  useEffect(() => {
+    const diUrl = searchParams.get("aq") ?? "";
+    if (diUrl === cari) return;
+    if (Date.now() - ketikRef.current < 600) return;
+    setCari(diUrl);
+  }, [searchParams, cari]);
 
   useEffect(() => {
     if (lewatiCariRef.current) {
@@ -54,7 +62,10 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta-redup" aria-hidden="true" />
         <input
           value={cari}
-          onChange={(e) => setCari(e.target.value)}
+          onChange={(e) => {
+            ketikRef.current = Date.now();
+            setCari(e.target.value);
+          }}
           placeholder="Cari nama admin"
           className="input min-h-11 py-2 pl-9 text-sm"
         />
