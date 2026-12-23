@@ -328,6 +328,26 @@ test("Dinkes: filter dan tab bekerja tanpa muat ulang halaman", async ({ page })
   expect(await page.evaluate(() => (window as unknown as { penanda?: number }).penanda)).toBe(1);
 });
 
+test("Admin: tab form, kartu mobile, dan tanpa horizontal scroll", async ({ page }) => {
+  await masuk(page, "dinkes@uji.test");
+  await page.goto("/admin");
+  await expect(page.getByRole("tab", { name: "Akun tenaga kesehatan" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Buat akun" })).toBeVisible();
+  for (const [tab, tombol] of [["Puskesmas", "Simpan Puskesmas"], ["Rumah sakit", "Simpan RS"], ["Kelurahan", "Simpan kelurahan"]]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByRole("button", { name: tombol })).toBeVisible();
+  }
+  for (const lebar of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    await expect(page.locator("table").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator("table").first()).toBeHidden();
+  await expect(page.getByRole("button", { name: "Edit akun" }).first()).toBeVisible();
+});
+
 test("Dinkes mengubah akun dan audit tercatat", async ({ page }) => {
   await masuk(page, "dinkes@uji.test");
   await page.goto("/admin");
