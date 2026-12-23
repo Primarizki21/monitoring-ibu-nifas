@@ -889,6 +889,34 @@ test("form master: isian pulih setelah server menolak perubahan tidak valid", as
   await kelurahan.getByRole("button", { name: "Berikutnya" }).click();
   await expect(kelurahan.getByText("21–32 dari 32")).toBeVisible();
 
+  // Search/filter/Hapus filter/reset halaman di ketiga tabel master.
+  await kelurahan.getByPlaceholder("Cari kelurahan, kecamatan, atau Puskesmas").fill("Gundih");
+  await expect(kelurahan.getByText("2 data", { exact: true })).toBeVisible();
+  await expect(kelurahan.getByText("1–2 dari 2")).toBeVisible();
+  await kelurahan.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(kelurahan.getByText("1–20 dari 32")).toBeVisible();
+
+  const puskesmasPanel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Puskesmas", exact: true }) });
+  await puskesmasPanel.getByPlaceholder("Cari nama, kecamatan, atau telepon").fill("Gundih");
+  await expect(puskesmasPanel.getByText("2 data", { exact: true })).toBeVisible();
+  await puskesmasPanel.getByLabel("Filter kecamatan").selectOption("Bubutan");
+  await expect(puskesmasPanel.getByText("2 data", { exact: true })).toBeVisible();
+  await puskesmasPanel.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(puskesmasPanel.getByText("16 data", { exact: true })).toBeVisible();
+
+  const rsPanel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Rumah sakit", exact: true }) });
+  await rsPanel.getByPlaceholder("Cari nama, tipe, kecamatan, atau alamat").fill("Soetomo");
+  await expect(rsPanel.getByText("1 data", { exact: true })).toBeVisible();
+  const opsiKecamatanRs = await rsPanel.getByLabel("Filter kecamatan").locator("option").nth(1).getAttribute("value");
+  if (opsiKecamatanRs) await rsPanel.getByLabel("Filter kecamatan").selectOption(opsiKecamatanRs);
+  await rsPanel.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(rsPanel.getByText("15 data", { exact: true })).toBeVisible();
+
+  const pilihanPuskesmas = await kelurahan.getByLabel("Filter puskesmas").locator("option", { hasText: "Gundih" }).first().getAttribute("value");
+  if (pilihanPuskesmas) await kelurahan.getByLabel("Filter puskesmas").selectOption(pilihanPuskesmas);
+  await kelurahan.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(kelurahan.getByText("32 data", { exact: true })).toBeVisible();
+
   // Simpan perubahan master lewat modal dan lihat hasil revalidate.
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const { data: puskesmas } = await admin.from("m_puskesmas").select("id, no_telp_operasional").order("nama_puskesmas").limit(1).single();
