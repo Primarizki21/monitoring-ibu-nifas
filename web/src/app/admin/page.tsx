@@ -258,7 +258,6 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
   if (id === profil.id && a.role !== "SUPERADMIN_DINKES") return { error: "Role akun sendiri tidak bisa diubah." };
 
   const db = await createClient();
-  const admin = createAdminClient();
   const { data: sebelum } = await db
     .from("users")
     .select("nama_lengkap, email, no_whatsapp, role, puskesmas_id, rumah_sakit_id, kelurahan_id")
@@ -281,6 +280,7 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
   if (eUpdate) return { error: eUpdate.message };
 
   if (emailBerubah || sandi) {
+    const admin = createAdminClient();
     const { error: eAuth } = await admin.auth.admin.updateUserById(id, {
       ...(emailBerubah ? { email: sesudah.email, email_confirm: true } : {}),
       ...(sandi ? { password: sandi } : {}),
@@ -298,16 +298,6 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
       }
       return { error: eAuth.message };
     }
-  }
-
-  const pindahBidan = sebelum.role === "BIDAN_KELURAHAN" && (sesudah.role !== "BIDAN_KELURAHAN" || sesudah.kelurahan_id !== sebelum.kelurahan_id);
-  if (pindahBidan) {
-    const { error: eLepas } = await admin
-      .from("tr_discharge")
-      .update({ bidan_kelurahan_id: null })
-      .eq("bidan_kelurahan_id", id)
-      .in("status_kunjungan", ["PENDING", "NOT_VISITED"]);
-    if (eLepas) return { error: `Gagal melepaskan pasien dari bidan lama: ${eLepas.message}` };
   }
 
   const profilBerubah = JSON.stringify(sebelum) !== JSON.stringify(sesudah);
