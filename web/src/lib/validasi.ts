@@ -123,9 +123,13 @@ function aturanFaskes(v: z.infer<typeof adminAkunDasar>, ctx: z.RefinementCtx) {
 export const adminAkunSchema = adminAkunDasar
   .extend({
     email: z.string().trim().email("Email tidak valid"),
-    password: z.string().min(8, "Kata sandi minimal 8 karakter"),
+    password: z.string().refine((v) => v.trim().length >= 8, "Kata sandi minimal 8 karakter"),
   })
   .superRefine(aturanFaskes);
 
-// Email tidak diubah dari halaman admin: mengganti email Auth butuh alur verifikasi tersendiri.
-export const adminAkunEditSchema = adminAkunDasar.superRefine(aturanFaskes);
+export const adminAkunEditSchema = adminAkunDasar
+  .extend({
+    email: z.string().trim().email("Email tidak valid"),
+    password: z.string().refine((v) => v.trim().length >= 8, "Kata sandi minimal 8 karakter").optional().or(z.literal("")),
+  })
+  .superRefine(aturanFaskes);

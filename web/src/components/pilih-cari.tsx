@@ -51,10 +51,23 @@ export function PilihCari({
   // agar PilihCari lain bernama sama di halaman yang sama tidak ikut berubah.
   const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (value === undefined) return;
+    if (inputRef.current === document.activeElement) return;
+    const opsi = options.find((o) => o.value === value);
+    setInternal(value);
+    setKueri(opsi?.label ?? "");
+  }, [value, options]);
+  useEffect(() => {
     if (!name) return;
     function pulihkan(e: Event) {
       const detail = (e as CustomEvent<{ nama: string; nilai: string }>).detail;
       if (detail.nama !== name) return;
+      if (detail.nilai === "") {
+        setInternal("");
+        onChange?.("");
+        setKueri("");
+        return;
+      }
       const opsi = options.find((o) => o.value === detail.nilai);
       if (!opsi) return;
       setInternal(opsi.value);
@@ -142,7 +155,9 @@ export function PilihCari({
             } else if (e.key === "Enter" && buka && daftar[aktif]) {
               e.preventDefault();
               pilih(daftar[aktif].value, daftar[aktif].label);
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Escape" && buka) {
+              e.preventDefault();
+              e.stopPropagation();
               tutup();
             }
           }}

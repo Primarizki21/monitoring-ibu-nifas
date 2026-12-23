@@ -27,6 +27,12 @@ async function pilihCari(page: Page, label: string, teks: string) {
   await page.locator('[role="option"]', { hasText: teks }).first().click();
 }
 
+async function migrasiAktorTersedia() {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { error } = await admin.rpc("aktor_admin_unik");
+  return !(error?.code === "PGRST202" || /Could not find the function/i.test(error?.message ?? ""));
+}
+
 // Template WA yang sudah masuk antrean untuk pasien uji (diisi di latar belakang lewat after()).
 async function templateWa(nama = NAMA) {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
@@ -322,15 +328,35 @@ test("Dinkes: filter dan tab bekerja tanpa muat ulang halaman", async ({ page })
   expect(await page.evaluate(() => (window as unknown as { penanda?: number }).penanda)).toBe(1);
 });
 
+test("Admin: tab form, kartu mobile, dan tanpa horizontal scroll", async ({ page }) => {
+  await masuk(page, "dinkes@uji.test");
+  await page.goto("/admin");
+  await expect(page.getByRole("tab", { name: "Akun tenaga kesehatan" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Buat akun" })).toBeVisible();
+  for (const [tab, tombol] of [["Puskesmas", "Simpan Puskesmas"], ["Rumah sakit", "Simpan RS"], ["Kelurahan", "Simpan kelurahan"]]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByRole("button", { name: tombol })).toBeVisible();
+  }
+  for (const lebar of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    await expect(page.locator("table").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator("table").first()).toBeHidden();
+  await expect(page.getByRole("button", { name: "Edit akun" }).first()).toBeVisible();
+});
+
 test("Dinkes mengubah akun dan audit tercatat", async ({ page }) => {
   await masuk(page, "dinkes@uji.test");
   await page.goto("/admin");
 
   const tabelAkun = page.locator("table").first();
-  await tabelAkun.getByRole("row", { name: /Admin Dinkes/ }).getByText("Ubah akun").click();
-  const baris = tabelAkun.getByRole("row", { name: /Admin Dinkes/ });
-  await baris.getByLabel("Nama").fill("Admin Dinkes (UJI E2E)");
-  await baris.getByRole("button", { name: "Simpan akun" }).click();
+  await tabelAkun.getByRole("row", { name: /Admin Dinkes/ }).getByRole("button", { name: "Edit akun" }).click();
+  const modal = page.getByRole("dialog", { name: "Edit akun" });
+  await modal.getByLabel("Nama lengkap").fill("Admin Dinkes (UJI E2E)");
+  await modal.getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
 
   const audit = page.locator("table").nth(1);
@@ -340,10 +366,355 @@ test("Dinkes mengubah akun dan audit tercatat", async ({ page }) => {
   // Kembalikan nama akun uji agar run berikutnya konsisten.
   await page.goto("/admin");
   const barisUbah = page.locator("table").first().getByRole("row", { name: /Admin Dinkes \(UJI E2E\)/ });
-  await barisUbah.getByText("Ubah akun").click();
-  await barisUbah.getByLabel("Nama").fill("Admin Dinkes");
-  await barisUbah.getByRole("button", { name: "Simpan akun" }).click();
+  await barisUbah.getByRole("button", { name: "Edit akun" }).click();
+  const modalUbah = page.getByRole("dialog", { name: "Edit akun" });
+  await modalUbah.getByLabel("Nama lengkap").fill("Admin Dinkes");
+  await modalUbah.getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+});
+
+test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const suf = Date.now().toString().slice(-6);
+  const emailAwal = `admin-${suf}@uji.test`;
+  const emailBaru = `admin-baru-${suf}@uji.test`;
+  const namaAwal = `Akun Uji ${suf} (UJI E2E)`;
+  const sandiAwal = process.env.AKUN_UJI_PASSWORD!;
+  const sandiBaru = `SandiBaru${suf}!`;
+  const { data: rs } = await admin.from("m_rumah_sakit").select("id").limit(1).single();
+  const { data: authUser, error: eAuthUser } = await admin.auth.admin.createUser({ email: emailAwal, password: sandiAwal, email_confirm: true });
+  expect(eAuthUser).toBeNull();
+  const id = authUser!.user!.id;
+  const { error: eInsert } = await admin.from("users").insert({
+    id, nama_lengkap: namaAwal, email: emailAwal, no_whatsapp: `+62812${suf}`, role: "BIDAN_RS", rumah_sakit_id: rs!.id, is_active: true,
+  });
+  expect(eInsert).toBeNull();
+
+  try {
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    await page.getByPlaceholder("Cari nama, email, atau WhatsApp").fill(emailAwal);
+    const baris = page.locator("table").first().getByRole("row", { name: new RegExp(`Akun Uji ${suf}`) });
+    await expect(baris).toBeVisible();
+
+    // Ketik kueri PilihCari lalu blur tanpa memilih: nilainya kembali awal, Batal menutup langsung.
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    const modal = page.getByRole("dialog", { name: "Edit akun" });
+    const comboPuskesmas = modal.locator('input[role="combobox"]').first();
+    await comboPuskesmas.click();
+    await comboPuskesmas.fill("Gundih");
+    await modal.getByLabel("Nama lengkap").click();
+    await modal.getByRole("button", { name: "Batal" }).click();
+    await expect(modal).toBeHidden();
+
+    // Konfirmasi buang perubahan lewat PilihCari; fokus awal di tombol Buang perubahan.
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    await comboPuskesmas.click();
+    await comboPuskesmas.fill("Gundih");
+    await page.locator('[role="option"]', { hasText: "Puskesmas Gundih" }).first().click();
+    await page.keyboard.press("Escape");
+    const buang = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+    await expect(buang).toBeVisible();
+    await expect(buang.getByRole("button", { name: "Buang perubahan" })).toBeFocused();
+    await buang.getByRole("button", { name: "Lanjut mengedit" }).click();
+    await expect(modal).toBeVisible();
+    await expect(comboPuskesmas).toBeFocused();
+    await modal.getByRole("button", { name: "Batal" }).click();
+    await buang.getByRole("button", { name: "Buang perubahan" }).click();
+    await expect(modal).toBeHidden();
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    await expect(modal.locator('input[name="puskesmas_id"]')).toHaveValue("");
+
+    // Auth gagal (email duplikat) -> seluruh baris users dikembalikan, termasuk pilihan PilihCari.
+    const comboUlang = modal.locator('input[role="combobox"]').first();
+    await comboUlang.click();
+    await comboUlang.fill("Gundih");
+    await page.locator('[role="option"]', { hasText: "Puskesmas Gundih" }).first().click();
+    await expect(comboUlang).toHaveValue("Puskesmas Gundih");
+    await page.mouse.click(5, 5);
+    const buangLuar = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+    await expect(buangLuar).toBeVisible();
+    await buangLuar.getByRole("button", { name: "Lanjut mengedit" }).click();
+    await expect(modal).toBeVisible();
+    await modal.getByLabel("Nama lengkap").fill("Nama Gagal (UJI E2E)");
+    await modal.getByLabel("Email").fill("dinkes@uji.test");
+    await modal.getByLabel("Kata sandi baru").fill(sandiBaru);
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal.getByRole("alert")).toBeVisible();
+    await expect(comboUlang).toHaveValue("Puskesmas Gundih");
+    await expect(modal.getByLabel("Kata sandi baru")).toHaveValue(sandiBaru);
+    await expect(modal.locator('input[name="puskesmas_id"]')).not.toHaveValue("");
+    const { data: setelahGagal } = await admin.from("users").select("nama_lengkap, email, puskesmas_id").eq("id", id).single();
+    expect(setelahGagal?.nama_lengkap).toBe(namaAwal);
+    expect(setelahGagal?.email).toBe(emailAwal);
+    expect(setelahGagal?.puskesmas_id).toBeNull();
+
+    // Submit ulang dengan pesan error yang sama tetap memulihkan isian form.
+    const responseKedua = page.waitForResponse((r) => r.request().method() === "POST");
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await responseKedua;
+    await expect(modal.getByRole("alert")).toBeVisible();
+    await expect(modal.getByLabel("Nama lengkap")).toHaveValue("Nama Gagal (UJI E2E)");
+    await expect(modal.getByLabel("Kata sandi baru")).toHaveValue(sandiBaru);
+    await expect(comboUlang).toHaveValue("Puskesmas Gundih");
+
+    // Perbaiki email lalu simpan ulang: sandi yang diisi saat error tetap terpakai.
+    await modal.getByLabel("Email").fill(emailBaru);
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    const { data: sesudah } = await admin.from("users").select("email").eq("id", id).single();
+    expect(sesudah?.email).toBe(emailBaru);
+    const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    const { data: signIn, error: eSign } = await anon.auth.signInWithPassword({ email: emailBaru, password: sandiBaru });
+    expect(eSign).toBeNull();
+    expect(signIn.user?.id).toBe(id);
+    const { data: audit } = await admin.from("log_audit_admin").select("aksi").eq("target_id", id);
+    expect(audit?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "ubah"]);
+
+    // Reset sandi saja: whitespace ditolak; reset valid mencatat ubah + reset_sandi.
+    await page.getByPlaceholder("Cari nama, email, atau WhatsApp").fill(emailBaru);
+    const barisBaru = page.locator("table").first().locator("tbody tr").filter({ hasText: emailBaru });
+    await barisBaru.getByRole("button", { name: "Edit akun" }).click();
+    await modal.getByLabel("Kata sandi baru").fill("        ");
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal.getByRole("alert")).toContainText("Kata sandi minimal 8 karakter");
+    await modal.getByLabel("Kata sandi baru").fill(`SandiReset${suf}!`);
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    const { data: auditReset } = await admin.from("log_audit_admin").select("aksi").eq("target_id", id);
+    expect(auditReset?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "reset_sandi", "ubah", "ubah"]);
+  } finally {
+    await admin.from("log_audit_admin").delete().eq("target_id", id);
+    await admin.from("users").delete().eq("id", id);
+    await admin.auth.admin.deleteUser(id);
+  }
+});
+
+test("Akun: pagination klien 20 baris", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const suf = Date.now().toString().slice(-6);
+  const ids: string[] = [];
+  const { data: kel } = await admin.from("m_kelurahan").select("id, nama_kelurahan").limit(1).single();
+  try {
+    for (let i = 0; i < 21; i++) {
+      const email = `pagin-${suf}-${i}@uji.test`;
+      const { data, error } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+      expect(error).toBeNull();
+      const id = data!.user!.id;
+      ids.push(id);
+      const { error: eInsert } = await admin.from("users").insert({
+        id, nama_lengkap: `Pagin ${suf} ${String(i).padStart(2, "0")}`, email, no_whatsapp: `+62813${suf.slice(-4)}${String(i).padStart(2, "0")}`, role: "BIDAN_KELURAHAN", kelurahan_id: kel!.id, is_active: true,
+      });
+      expect(eInsert).toBeNull();
+    }
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Akun tenaga kesehatan" }) });
+    await panel.getByPlaceholder("Cari nama, email, atau WhatsApp").fill(`Pagin ${suf}`);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByRole("button", { name: "Berikutnya" }).click();
+    await expect(panel.getByText("21–21 dari 21")).toBeVisible();
+
+    // Filter Role reset ke halaman 1; gabung dengan Faskes dan Status (AND).
+    await panel.getByLabel("Filter role").selectOption("BIDAN_KELURAHAN");
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    const filterFaskes = panel.getByLabel("Filter faskes");
+    await filterFaskes.click();
+    await filterFaskes.fill(kel!.nama_kelurahan);
+    await page.getByRole("option", { name: kel!.nama_kelurahan, exact: true }).click();
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByLabel("Filter status").selectOption("aktif");
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByRole("button", { name: "Edit akun" }).first().click();
+    const modalEdit = page.getByRole("dialog", { name: "Edit akun" });
+    await modalEdit.getByLabel("Nama lengkap").fill(`Pagin ${suf} Edit`);
+    await modalEdit.getByRole("button", { name: "Simpan" }).click();
+    await expect(modalEdit).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    await panel.getByRole("button", { name: "Nonaktifkan" }).first().click();
+    const dialogNonaktif = page.getByRole("dialog", { name: "Nonaktifkan akun?" });
+    await expect(dialogNonaktif).toBeVisible();
+    await dialogNonaktif.getByRole("button", { name: "Nonaktifkan" }).click();
+    await expect(page.getByRole("status")).toContainText("Akun dinonaktifkan.");
+    await expect(page.getByRole("status")).toHaveCount(1);
+    await expect(page.getByRole("dialog", { name: "Nonaktifkan akun?" })).toBeHidden();
+    const { data: statusAkun } = await admin.from("users").select("is_active").like("email", `pagin-${suf}-%`);
+    expect(statusAkun?.filter((u) => !u.is_active)).toHaveLength(1);
+  } finally {
+    for (const id of ids) {
+      await admin.from("users").delete().eq("id", id);
+      await admin.auth.admin.deleteUser(id);
+    }
+  }
+});
+
+test("Admin: ubah role ke Bidan Kelurahan menugaskan pasien tanpa bidan", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const suf = Date.now().toString().slice(-6);
+  const email = `role-${suf}@uji.test`;
+  const namaPasien = `Pasien Tugas ${suf} (UJI E2E)`;
+  const { data: kel } = await admin.from("m_kelurahan").select("id, nama_kelurahan, puskesmas_id").neq("nama_kelurahan", "Gundih").limit(1).single();
+  const { data: rs } = await admin.from("m_rumah_sakit").select("id").limit(1).single();
+  const { data: bidanRs } = await admin.from("users").select("id").eq("email", "bidan.rs@uji.test").single();
+  const { data: authUser, error: eAuth } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+  expect(eAuth).toBeNull();
+  const id = authUser!.user!.id;
+  let pasienId: string | null = null;
+
+  try {
+    const { data: pasien, error: ePasien } = await admin.from("tr_discharge").insert({
+      nik: `3579${suf}${String(Date.now()).slice(-6)}`, nama_ibu: namaPasien, alamat_lengkap: "Jl. Uji Tugas No. 3",
+      kelurahan_id: kel!.id, puskesmas_id: kel!.puskesmas_id, no_whatsapp_ibu: "+6281200003333", diagnosis_sebelum_pulang: "Post partum normal",
+      diagnosis_perawatan: "Perawatan luka perineum", rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+      jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10), faskes_kunjungan_ulang: "PUSKESMAS",
+      rs_asal_id: rs!.id, bidan_rs_id: bidanRs!.id, waktu_krs: new Date().toISOString(),
+    }).select("id").single();
+    expect(ePasien).toBeNull();
+    pasienId = pasien!.id;
+    await admin.from("tr_discharge").update({ bidan_kelurahan_id: null }).eq("id", pasienId);
+    const { error: eUser } = await admin.from("users").insert({
+      id, nama_lengkap: `Akun Role ${suf} (UJI E2E)`, email, no_whatsapp: `+62812${suf}`, role: "BIDAN_RS", rumah_sakit_id: rs!.id, is_active: true,
+    });
+    expect(eUser).toBeNull();
+
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    await page.getByPlaceholder("Cari nama, email, atau WhatsApp").fill(email);
+    const baris = page.locator("table").first().getByRole("row", { name: new RegExp(`Akun Role ${suf}`) });
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    const modal = page.getByRole("dialog", { name: "Edit akun" });
+    await modal.locator('select[name="role"]').selectOption("BIDAN_KELURAHAN");
+    const comboKel = modal.locator('input[role="combobox"]').nth(2);
+    await comboKel.click();
+    await comboKel.fill(kel!.nama_kelurahan);
+    await page.locator('[role="option"]').filter({ hasText: new RegExp(`^${kel!.nama_kelurahan}`) }).first().click();
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    const { data: setelah } = await admin.from("tr_discharge").select("bidan_kelurahan_id").eq("id", pasienId!).single();
+    expect(setelah?.bidan_kelurahan_id).toBe(id);
+  } finally {
+    if (pasienId) await admin.from("tr_discharge").delete().eq("id", pasienId);
+    await admin.from("log_audit_admin").delete().eq("target_id", id);
+    await admin.from("users").delete().eq("id", id);
+    await admin.auth.admin.deleteUser(id);
+  }
+});
+
+test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const aktor = `Admin Uji ${Date.now().toString().slice(-6)}`;
+  const { error: eLog } = await admin.from("log_audit_admin").insert(
+    Array.from({ length: 21 }, (_, i) => ({ aktor_nama: aktor, aktor_role: "SUPERADMIN_DINKES", aksi: "tambah", target_tabel: "users", detail: { uji: i } })),
+  );
+  expect(eLog).toBeNull();
+
+  try {
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tindakan admin" }) });
+    await panel.getByPlaceholder("Cari nama admin").fill(aktor);
+    await expect(page).toHaveURL(/aq=/);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByRole("link", { name: "Berikutnya" }).click();
+    await expect(page).toHaveURL(/apage=2/);
+    await expect(panel.getByText("21–21 dari 21")).toBeVisible();
+    await page.goto(`/admin?aq=${encodeURIComponent(aktor)}&apage=99`);
+    await expect(page).not.toHaveURL(/apage=99/);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByRole("button", { name: "Hapus filter" }).click();
+    await expect(page).not.toHaveURL(/aq=|apage=/);
+
+    // Filter Admin (combobox), Target, dan kombinasi AND.
+    const filterAdmin = panel.getByLabel("Filter admin");
+    await filterAdmin.click();
+    await filterAdmin.fill(aktor);
+    await page.getByRole("option", { name: aktor, exact: true }).click();
+    await expect(page).toHaveURL(/aaktor=/);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByLabel("Filter target").selectOption("users");
+    await expect(page).toHaveURL(/atarget=users/);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByLabel("Filter tindakan").selectOption("ubah");
+    await expect(page).toHaveURL(/aaksi=ubah/);
+    await expect(panel.getByText("Tidak ada tindakan yang cocok.").first()).toBeVisible();
+    await panel.getByRole("button", { name: "Hapus filter" }).click();
+    await expect(page).not.toHaveURL(/aq=|aaktor=|aaksi=|atarget=|apage=/);
+
+    // Dua filter diganti berurutan cepat sebelum navigasi selesai: keduanya tetap tersimpan.
+    await panel.getByLabel("Filter target").selectOption("users");
+    await panel.getByLabel("Filter tindakan").selectOption("ubah");
+    await expect(page).toHaveURL(/atarget=users/);
+    await expect(page).toHaveURL(/aaksi=ubah/);
+    await panel.getByRole("button", { name: "Hapus filter" }).click();
+    await expect(page).not.toHaveURL(/atarget=|aaksi=/);
+
+    // Ketik aq lalu ganti filter sebelum debounce selesai: keduanya tetap tergabung AND.
+    await panel.getByPlaceholder("Cari nama admin").fill(aktor);
+    await panel.getByLabel("Filter target").selectOption("users");
+    await expect(page).toHaveURL(/atarget=users/);
+    await expect(page).toHaveURL(/aq=/);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByRole("button", { name: "Hapus filter" }).click();
+    await expect(page).not.toHaveURL(/atarget=|aq=/);
+
+    // aq hanya wildcard tidak boleh dianggap filter aktif.
+    await page.goto("/admin?aq=%25");
+    await expect(panel.getByPlaceholder("Cari nama admin")).toHaveValue("");
+    await expect(panel.getByRole("button", { name: "Hapus filter" })).toHaveCount(0);
+  } finally {
+    await admin.from("log_audit_admin").delete().eq("aktor_nama", aktor);
+  }
+});
+
+test("Tindakan admin: alert dan fallback bila migrasi RPC belum diterapkan", async ({ page }) => {
+  test.skip(await migrasiAktorTersedia(), "RPC aktor_admin_unik sudah tersedia; jalur fallback hanya untuk DB belum termigrasi.");
+  await masuk(page, "dinkes@uji.test");
+  await page.goto("/admin");
+  const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tindakan admin" }) });
+  await expect(panel.getByRole("alert")).toContainText("Daftar admin untuk filter belum tersedia");
+  await expect(panel.getByLabel("Filter admin")).toBeVisible();
+});
+
+test("RPC aktor_admin_unik menolak role non-Superadmin", async () => {
+  test.skip(!(await migrasiAktorTersedia()), "Migrasi aktor_admin_unik belum diterapkan di database ini.");
+  const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { error: eLogin } = await anon.auth.signInWithPassword({ email: "bidan.rs@uji.test", password: process.env.AKUN_UJI_PASSWORD! });
+  expect(eLogin).toBeNull();
+  const { error } = await anon.rpc("aktor_admin_unik");
+  expect(error).not.toBeNull();
+  expect(error?.message ?? "").toMatch(/Superadmin|permission|42501/i);
+  const tamu = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { error: errorTamu } = await tamu.rpc("aktor_admin_unik");
+  expect(errorTamu).not.toBeNull();
+});
+
+test("Tindakan admin: filter Admin memakai distinct SQL, bukan 1000 baris pertama", async ({ page }) => {
+  test.skip(!(await migrasiAktorTersedia()), "Migrasi aktor_admin_unik belum diterapkan di database ini.");
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const prefix = `UJI-DISTINCT-${Date.now().toString().slice(-6)}-`;
+  const aktorTerakhir = `${prefix}1000`;
+  const { error: eLog } = await admin.from("log_audit_admin").insert(
+    Array.from({ length: 1001 }, (_, i) => ({
+      aktor_nama: `${prefix}${String(i).padStart(4, "0")}`,
+      aktor_role: "SUPERADMIN_DINKES",
+      aksi: "tambah",
+      target_tabel: "users",
+    })),
+  );
+  expect(eLog).toBeNull();
+  try {
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    const filterAdmin = page.getByLabel("Filter admin");
+    await filterAdmin.click();
+    await filterAdmin.fill("1000");
+    await expect(page.getByRole("option", { name: aktorTerakhir, exact: true })).toBeVisible();
+  } finally {
+    await admin.from("log_audit_admin").delete().like("aktor_nama", `${prefix}%`);
+  }
 });
 
 test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelurahan yang login", async ({ page, request }) => {
@@ -500,18 +871,74 @@ test("form buat akun: sandi terkirim saat sukses dan akun baru bisa masuk", asyn
 test("form master: isian pulih setelah server menolak perubahan tidak valid", async ({ page }) => {
   await masuk(page, "dinkes@uji.test");
   await page.goto("/admin/master");
-  await page.getByText("Ubah", { exact: true }).first().click();
-  const form = page.locator("form").filter({ has: page.locator('input[name="nama_puskesmas"]') }).first();
-  await form.locator('input[name="nama_puskesmas"]').fill("A");
-  await form.locator('input[name="kecamatan"]').fill("Kecamatan Uji E2E");
-  await form.locator('input[name="no_telp_operasional"]').fill("0811222333");
-  await form.getByRole("button", { name: "Simpan" }).click();
-  await expect(page).toHaveURL(/\/admin\/master\?error=/);
-  await page.getByText("Ubah", { exact: true }).first().click();
-  const formSesudah = page.locator("form").filter({ has: page.locator('input[name="nama_puskesmas"]') }).first();
-  await expect(formSesudah.locator('input[name="nama_puskesmas"]')).toHaveValue("A");
-  await expect(formSesudah.locator('input[name="kecamatan"]')).toHaveValue("Kecamatan Uji E2E");
-  await expect(formSesudah.locator('input[name="no_telp_operasional"]')).toHaveValue("0811222333");
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  const modal = page.getByRole("dialog", { name: "Edit Puskesmas" });
+  await modal.locator('input[name="nama_puskesmas"]').fill("A");
+  await modal.locator('input[name="kecamatan"]').fill("Kecamatan Uji E2E");
+  await modal.locator('input[name="no_telp_operasional"]').fill("0811222333");
+  await modal.getByRole("button", { name: "Simpan" }).click();
+  await expect(modal.getByRole("alert")).toBeVisible();
+  await expect(modal.locator('input[name="nama_puskesmas"]')).toHaveValue("A");
+  await expect(modal.locator('input[name="kecamatan"]')).toHaveValue("Kecamatan Uji E2E");
+  await expect(modal.locator('input[name="no_telp_operasional"]')).toHaveValue("0811222333");
+
+  // Modalnya dirty: Batal memicu modal konfirmasi nested.
+  await modal.getByRole("button", { name: "Batal" }).click();
+  const buang = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+  await expect(buang).toBeVisible();
+  await expect(buang.getByRole("button", { name: "Buang perubahan" })).toBeFocused();
+  await buang.getByRole("button", { name: "Buang perubahan" }).click();
+  await expect(modal).toBeHidden();
+
+  // Pagination klien tabel master: 32 kelurahan -> 20 + 12.
+  const kelurahan = page.locator("section").filter({ has: page.getByRole("heading", { name: "Kelurahan", exact: true }) });
+  await expect(kelurahan.getByText("1–20 dari 32")).toBeVisible();
+  await kelurahan.getByRole("button", { name: "Berikutnya" }).click();
+  await expect(kelurahan.getByText("21–32 dari 32")).toBeVisible();
+
+  // Search/filter/Hapus filter/reset halaman di ketiga tabel master.
+  await kelurahan.getByPlaceholder("Cari kelurahan, kecamatan, atau Puskesmas").fill("Gundih");
+  await expect(kelurahan.getByText("2 data", { exact: true })).toBeVisible();
+  await expect(kelurahan.getByText("1–2 dari 2")).toBeVisible();
+  await kelurahan.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(kelurahan.getByText("1–20 dari 32")).toBeVisible();
+
+  const puskesmasPanel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Puskesmas", exact: true }) });
+  await puskesmasPanel.getByPlaceholder("Cari nama, kecamatan, atau telepon").fill("Gundih");
+  await expect(puskesmasPanel.getByText("2 data", { exact: true })).toBeVisible();
+  await puskesmasPanel.getByLabel("Filter kecamatan").selectOption("Bubutan");
+  await expect(puskesmasPanel.getByText("2 data", { exact: true })).toBeVisible();
+  await puskesmasPanel.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(puskesmasPanel.getByText("16 data", { exact: true })).toBeVisible();
+
+  const rsPanel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Rumah sakit", exact: true }) });
+  await rsPanel.getByPlaceholder("Cari nama, tipe, kecamatan, atau alamat").fill("Soetomo");
+  await expect(rsPanel.getByText("1 data", { exact: true })).toBeVisible();
+  const opsiKecamatanRs = await rsPanel.getByLabel("Filter kecamatan").locator("option").nth(1).getAttribute("value");
+  if (opsiKecamatanRs) await rsPanel.getByLabel("Filter kecamatan").selectOption(opsiKecamatanRs);
+  await rsPanel.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(rsPanel.getByText("15 data", { exact: true })).toBeVisible();
+
+  const pilihanPuskesmas = await kelurahan.getByLabel("Filter puskesmas").locator("option", { hasText: "Gundih" }).first().getAttribute("value");
+  if (pilihanPuskesmas) await kelurahan.getByLabel("Filter puskesmas").selectOption(pilihanPuskesmas);
+  await kelurahan.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(kelurahan.getByText("32 data", { exact: true })).toBeVisible();
+
+  // Simpan perubahan master lewat modal dan lihat hasil revalidate.
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data: puskesmas } = await admin.from("m_puskesmas").select("id, no_telp_operasional").order("nama_puskesmas").limit(1).single();
+  try {
+    await page.goto("/admin/master");
+    await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+    const modalEdit = page.getByRole("dialog", { name: "Edit Puskesmas" });
+    await modalEdit.locator('input[name="no_telp_operasional"]').fill("0811999888");
+    await modalEdit.getByRole("button", { name: "Simpan" }).click();
+    await expect(modalEdit).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Puskesmas diperbarui.");
+    await expect(page.locator("table").first().getByText("0811999888")).toBeVisible();
+  } finally {
+    await admin.from("m_puskesmas").update({ no_telp_operasional: puskesmas!.no_telp_operasional }).eq("id", puskesmas!.id);
+  }
 });
 
 test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1000 karakter", async ({ request }) => {
