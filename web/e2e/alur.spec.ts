@@ -509,6 +509,7 @@ test("Akun: pagination klien 20 baris", async ({ page }) => {
     await expect(dialogNonaktif).toBeVisible();
     await dialogNonaktif.getByRole("button", { name: "Nonaktifkan" }).click();
     await expect(page.getByRole("status")).toContainText("Akun dinonaktifkan.");
+    await expect(page.getByRole("dialog", { name: "Nonaktifkan akun?" })).toBeHidden();
     const { data: statusAkun } = await admin.from("users").select("is_active").like("email", `pagin-${suf}-%`);
     expect(statusAkun?.filter((u) => !u.is_active)).toHaveLength(1);
   } finally {
@@ -575,6 +576,11 @@ test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ pag
     await expect(panel.getByText("1–20 dari 21")).toBeVisible();
     await panel.getByRole("button", { name: "Hapus filter" }).click();
     await expect(page).not.toHaveURL(/atarget=|aq=/);
+
+    // aq hanya wildcard tidak boleh dianggap filter aktif.
+    await page.goto("/admin?aq=%25");
+    await expect(panel.getByPlaceholder("Cari nama admin")).toHaveValue("");
+    await expect(panel.getByRole("button", { name: "Hapus filter" })).toHaveCount(0);
   } finally {
     await admin.from("log_audit_admin").delete().eq("aktor_nama", aktor);
   }

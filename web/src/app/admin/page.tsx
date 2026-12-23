@@ -304,7 +304,7 @@ export default async function AdminPage({
   if (profil.role !== "SUPERADMIN_DINKES") redirect("/dashboard");
 
   const q = await searchParams;
-  const aq = (q.aq ?? "").trim().slice(0, 100).replace(/[%_]/g, " ");
+  const aq = (q.aq ?? "").trim().slice(0, 100).replace(/[%_]/g, " ").trim();
   const aaktor = (q.aaktor ?? "").trim().slice(0, 150);
   const aaksi = (q.aaksi ?? "").trim().slice(0, 40);
   const atarget = (q.atarget ?? "").trim().slice(0, 60);

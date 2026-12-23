@@ -7,7 +7,7 @@ import { PilihCari } from "@/components/pilih-cari";
 import { LABEL_AKSI, LABEL_TARGET } from "@/lib/admin-labels";
 
 function rapikanAq(nilai: string) {
-  return nilai.trim().slice(0, 100).replace(/[%_]/g, " ");
+  return nilai.trim().slice(0, 100).replace(/[%_]/g, " ").trim();
 }
 
 export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
@@ -33,7 +33,9 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
     window.clearTimeout(timerRef.current ?? undefined);
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
-      gantiParam("aq", rapikanAq(nilai));
+      const rapi = rapikanAq(nilai);
+      if (rapi === "" && nilai !== "") setCari("");
+      gantiParam("aq", rapi);
     }, 300);
   }
 

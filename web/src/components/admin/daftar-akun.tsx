@@ -442,7 +442,7 @@ export function DaftarAkun({
                 ? `${konfirmasiAktif.nama} bisa login dan mengakses data kembali.`
                 : `${konfirmasiAktif.nama} tidak bisa login sampai diaktifkan kembali.`}
             </p>
-            <form action={aksiUbahAktif} className="mt-5 flex justify-end gap-2">
+            <form action={aksiUbahAktif} onSubmit={() => setKonfirmasiAktif(null)} className="mt-5 flex justify-end gap-2">
               <input type="hidden" name="id" value={konfirmasiAktif.id} />
               <input type="hidden" name="aktif" value={String(konfirmasiAktif.aktif)} />
               <button type="button" onClick={() => setKonfirmasiAktif(null)} className="btn-secondary min-h-11 px-4 py-2 text-sm">
