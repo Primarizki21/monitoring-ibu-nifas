@@ -656,6 +656,9 @@ test("RPC aktor_admin_unik menolak role non-Superadmin", async () => {
   const { error } = await anon.rpc("aktor_admin_unik");
   expect(error).not.toBeNull();
   expect(error?.message ?? "").toMatch(/Superadmin|permission|42501/i);
+  const tamu = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { error: errorTamu } = await tamu.rpc("aktor_admin_unik");
+  expect(errorTamu).not.toBeNull();
 });
 
 test("Tindakan admin: filter Admin memakai distinct SQL, bukan 1000 baris pertama", async ({ page }) => {

@@ -48,4 +48,5 @@ begin
 end;
 $$;
 
+revoke execute on function public.aktor_admin_unik() from public, anon;
 grant execute on function public.aktor_admin_unik() to authenticated;

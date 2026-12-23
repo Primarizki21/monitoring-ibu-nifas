@@ -91,13 +91,13 @@ export function DaftarAkun({
   }, [konfirmasiAktif]);
 
   const opsiFaskes = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const u of pengguna) {
-      const f = faskesInfo(u, master);
-      if (f.kunci && !map.has(f.kunci)) map.set(f.kunci, f.label);
-    }
-    return [...map.entries()].map(([value, label]) => ({ value, label }));
-  }, [pengguna, master]);
+    return [
+      ...master.puskesmas.map((p) => ({ value: `p:${p.id}`, label: p.nama_puskesmas })),
+      ...master.rs.map((r) => ({ value: `rs:${r.id}`, label: r.nama_rs })),
+      ...master.kelurahan.map((k) => ({ value: `k:${k.id}`, label: k.nama_kelurahan })),
+      { value: "kota", label: "Kota Surabaya" },
+    ];
+  }, [master]);
 
   const terurut = useMemo(
     () => [...pengguna].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
@@ -271,11 +271,11 @@ export function DaftarAkun({
                     const f = faskesInfo(u, master);
                     return (
                       <tr key={u.id} className="transition-colors hover:bg-kapas/50">
-                        <td className="px-1.5 py-1.5 font-semibold leading-tight">{u.nama_lengkap}</td>
+                        <td className="truncate px-1.5 py-1.5 font-semibold" title={u.nama_lengkap}>{u.nama_lengkap}</td>
                         <td className="truncate px-1.5 py-1.5 text-tinta-redup" title={u.email}>{u.email}</td>
                         <td className="px-1.5 py-1.5 whitespace-nowrap text-right tabular-nums">{u.no_whatsapp}</td>
-                        <td className="px-1.5 py-1.5 leading-tight" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
-                        <td className="px-1.5 py-1.5 leading-tight" title={f.label}>{f.label}</td>
+                        <td className="truncate px-1.5 py-1.5" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
+                        <td className="truncate px-1.5 py-1.5" title={f.label}>{f.label}</td>
                         <td className="px-1.5 py-1.5">
                           <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
                             {u.is_active ? "Aktif" : "Nonaktif"}
