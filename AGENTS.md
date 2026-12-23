@@ -283,6 +283,9 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - Repositori telah diindeks penuh menggunakan **CodeGraph** (`.codegraph/`) dan **Graphify** (`graphify-out/`).
    - **Sebelum melakukan pencarian teks luas (`grep`/`find`) atau membaca file satu per satu**, utamakan menggunakan CodeGraph via MCP `codegraph_explore` atau CLI `codegraph explore "<query>"` untuk mendapatkan definisi simbol, rantai pemanggil, dan estimasi *blast radius*.
    - Gunakan Graphify (`graphify query "<pertanyaan>"` atau membaca `graphify-out/GRAPH_REPORT.md`) untuk memahami arsitektur makro, klaster komunitas modul, dan relasi sistem.
+6. **`docs/DESIGN.md` (Wajib sebelum menyentuh UI/frontend)**:
+   - Setiap tugas yang mengubah halaman, komponen, gaya, atau mockup/SVG wajib membaca `docs/DESIGN.md` terlebih dahulu.
+   - Jangan membuat token warna, tipografi, komponen tabel/toolbar/modal/pagination, atau pola layout baru di luar pedoman tersebut. Komponen yang sudah ada dipakai ulang; penyimpangan hanya boleh bila dijustifikasi dan dicatat di dokumen tugas.
 
 ### Langkah 2: Dekomposisi & Inisialisasi To-Do List
 1. **Dekomposisi Low-Level Objektif**:
@@ -367,6 +370,14 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - Buat ID penomoran terpisah (`w:numId`) untuk setiap kelompok sub-bab agar nomor selalu mulai dari 1 secara deterministik.
 2. **Bolding Istilah Kunci**:
    - Setiap poin istilah klinis/teknis utama wajib ditebalkan di awal kalimat run (contoh: `**Zero Medical Hallucination**: penjelasan...`).
+
+---
+
+## 14B. Design Guidelines (UI/Frontend)
+
+- `docs/DESIGN.md` adalah pedoman wajib untuk semua pekerjaan UI/frontend: token warna/tipografi, komponen reusable (panel, toolbar tabel, tabel, modal, pagination, tombol, tab form), pola halaman admin, aturan responsif, dan checklist selesai.
+- Agen **WAJIB membaca `docs/DESIGN.md`** sebelum mengubah UI, membuat komponen, atau membuat draft SVG. Jangan menciptakan token/komponen/pola layout baru di luar pedoman; pakai komponen yang sudah ditetapkan dan catat penyimpangan bila terpaksa.
+- Draft desain direview dalam bentuk SVG di `docs/assets/` sebelum implementasi ke kode.
 
 ---
 

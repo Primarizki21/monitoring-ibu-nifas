@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1040" viewBox="0 0 1440 1040" role="img" aria-label="Draft halaman admin desktop">
+  <rect width="1440" height="1040" fill="#f3f6f5"/>
+  <g font-family="'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif" fill="#0e2a2f">
+    <!-- header -->
+    <rect x="0" y="0" width="1440" height="56" fill="#ffffff"/>
+    <line x1="0" y1="56" x2="1440" y2="56" stroke="#dce5e3"/>
+    <text x="120" y="34" font-size="18" font-weight="700" fill="#064a40">SI-NIFA</text>
+    <text x="210" y="34" font-size="13" fill="#3d5359">Surabaya</text>
+    <text x="1320" y="34" font-size="13" fill="#3d5359" text-anchor="end">Dinkes Kota Surabaya</text>
+
+    <!-- title row -->
+    <text x="120" y="108" font-size="28" font-weight="700" fill="#064a40">Master faskes &amp; akun</text>
+    <text x="120" y="134" font-size="14" fill="#3d5359">6 kecamatan, 15 Puskesmas, 15 RS, 47 akun tenaga kesehatan. Waktu dalam WIB.</text>
+    <rect x="1110" y="82" width="210" height="42" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1215" y="108" font-size="13" font-weight="600" fill="#064a40" text-anchor="middle">Kelola master faskes</text>
+
+    <!-- tambah section -->
+    <rect x="120" y="160" width="1200" height="280" rx="20" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="144" y="196" font-size="18" font-weight="700" fill="#0a6b5d">Tambah data &amp; akun</text>
+    <text x="144" y="218" font-size="12" fill="#3d5359">Pilih salah satu form. Tab aktif terlihat jelas; section mengikuti tinggi form yang dipilih.</text>
+    <!-- tabs -->
+    <rect x="144" y="232" width="210" height="38" rx="10" fill="#e3f2ee" stroke="#0a6b5d" stroke-width="1.5"/>
+    <text x="249" y="256" font-size="13" font-weight="700" fill="#064a40" text-anchor="middle">Akun tenaga kesehatan</text>
+    <rect x="362" y="232" width="128" height="38" rx="10" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="426" y="256" font-size="13" fill="#3d5359" text-anchor="middle">Puskesmas</text>
+    <rect x="498" y="232" width="140" height="38" rx="10" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="568" y="256" font-size="13" fill="#3d5359" text-anchor="middle">Rumah sakit</text>
+    <rect x="646" y="232" width="128" height="38" rx="10" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="710" y="256" font-size="13" fill="#3d5359" text-anchor="middle">Kelurahan</text>
+
+    <!-- form row 1 -->
+    <text x="144" y="294" font-size="12" font-weight="600" fill="#3d5359">Nama lengkap *</text>
+    <rect x="144" y="302" width="240" height="36" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="396" y="294" font-size="12" font-weight="600" fill="#3d5359">Email *</text>
+    <rect x="396" y="302" width="260" height="36" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="668" y="294" font-size="12" font-weight="600" fill="#3d5359">WhatsApp *</text>
+    <rect x="668" y="302" width="180" height="36" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="860" y="294" font-size="12" font-weight="600" fill="#3d5359">Role *</text>
+    <rect x="860" y="302" width="200" height="36" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1072" y="294" font-size="12" font-weight="600" fill="#3d5359">Kata sandi awal *</text>
+    <rect x="1072" y="302" width="224" height="36" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+
+    <!-- form row 2 -->
+    <text x="144" y="356" font-size="12" font-weight="600" fill="#3d5359">Puskesmas</text>
+    <rect x="144" y="364" width="280" height="36" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="158" y="388" font-size="12" fill="#3d5359">Pilih Puskesmas...</text>
+    <text x="436" y="356" font-size="12" font-weight="600" fill="#3d5359">RS</text>
+    <rect x="436" y="364" width="280" height="36" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="450" y="388" font-size="12" fill="#3d5359">Pilih RS...</text>
+    <text x="728" y="356" font-size="12" font-weight="600" fill="#3d5359">Kelurahan</text>
+    <rect x="728" y="364" width="280" height="36" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="742" y="388" font-size="12" fill="#3d5359">Pilih kelurahan...</text>
+    <rect x="1072" y="364" width="224" height="42" rx="12" fill="#0a6b5d"/>
+    <text x="1184" y="390" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Buat akun</text>
+
+    <!-- akun table -->
+    <rect x="120" y="460" width="1200" height="560" rx="20" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="144" y="498" font-size="18" font-weight="700" fill="#0a6b5d">Akun tenaga kesehatan</text>
+    <text x="144" y="520" font-size="12" fill="#3d5359">Akun nonaktif tidak bisa login. Akun sendiri tidak bisa dinonaktifkan. Urut terbaru lebih dulu.</text>
+
+    <!-- toolbar -->
+    <rect x="144" y="538" width="320" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <circle cx="166" cy="558" r="6" fill="none" stroke="#3d5359" stroke-width="1.5"/>
+    <line x1="170" y1="563" x2="176" y2="569" stroke="#3d5359" stroke-width="1.5"/>
+    <text x="186" y="563" font-size="12" fill="#3d5359">Cari nama, email, atau WhatsApp</text>
+    <rect x="476" y="538" width="140" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="490" y="563" font-size="12" fill="#3d5359">Role: Semua</text>
+    <rect x="628" y="538" width="230" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="642" y="563" font-size="12" fill="#3d5359">Faskes: Semua</text>
+    <rect x="870" y="538" width="140" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="884" y="563" font-size="12" fill="#3d5359">Status: Semua</text>
+    <text x="1296" y="563" font-size="12" font-weight="600" fill="#3d5359" text-anchor="end">47 akun</text>
+
+    <!-- table head -->
+    <text x="144" y="614" font-size="12" font-weight="600" fill="#3d5359">Nama</text>
+    <text x="294" y="614" font-size="12" font-weight="600" fill="#3d5359">Email</text>
+    <text x="490" y="614" font-size="12" font-weight="600" fill="#3d5359">WhatsApp</text>
+    <text x="598" y="614" font-size="12" font-weight="600" fill="#3d5359">Role</text>
+    <text x="728" y="614" font-size="12" font-weight="600" fill="#3d5359">Faskes</text>
+    <text x="878" y="614" font-size="12" font-weight="600" fill="#3d5359">Status</text>
+    <text x="958" y="614" font-size="12" font-weight="600" fill="#3d5359">Dibuat</text>
+    <text x="1296" y="614" font-size="12" font-weight="600" fill="#3d5359" text-anchor="end">Aksi</text>
+    <line x1="144" y1="626" x2="1296" y2="626" stroke="#dce5e3"/>
+
+    <!-- row 1 -->
+    <text x="144" y="662" font-size="13" font-weight="600">Siti Rahma</text>
+    <text x="294" y="662" font-size="12" fill="#3d5359">siti.rahma@puskesmas.sby.go.id</text>
+    <text x="490" y="662" font-size="12">081234567890</text>
+    <text x="598" y="662" font-size="12">Bidan Kelurahan</text>
+    <text x="728" y="662" font-size="12">Kel. Ketabang</text>
+    <rect x="878" y="647" width="58" height="24" rx="12" fill="#e3f3ea"/>
+    <text x="907" y="663" font-size="11" font-weight="600" fill="#1d7a4c" text-anchor="middle">Aktif</text>
+    <text x="958" y="662" font-size="12" fill="#3d5359">23/12/26 09.14</text>
+    <rect x="1060" y="646" width="106" height="28" rx="9" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1113" y="664" font-size="11" font-weight="600" fill="#064a40" text-anchor="middle">Edit akun</text>
+    <rect x="1174" y="646" width="122" height="28" rx="9" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1235" y="664" font-size="11" font-weight="600" fill="#3d5359" text-anchor="middle">Nonaktifkan</text>
+    <line x1="144" y1="686" x2="1296" y2="686" stroke="#edf2f0"/>
+
+    <!-- row 2 -->
+    <text x="144" y="720" font-size="13" font-weight="600">dr. Andi Pratama</text>
+    <text x="294" y="720" font-size="12" fill="#3d5359">andi.pratama@dinkes.sby.go.id</text>
+    <text x="490" y="720" font-size="12">081298765432</text>
+    <text x="598" y="720" font-size="12">Kepala Puskesmas</text>
+    <text x="728" y="720" font-size="12">Puskesmas Ketabang</text>
+    <rect x="878" y="705" width="58" height="24" rx="12" fill="#e3f3ea"/>
+    <text x="907" y="721" font-size="11" font-weight="600" fill="#1d7a4c" text-anchor="middle">Aktif</text>
+    <text x="958" y="720" font-size="12" fill="#3d5359">22/12/26 16.02</text>
+    <rect x="1060" y="704" width="106" height="28" rx="9" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1113" y="722" font-size="11" font-weight="600" fill="#064a40" text-anchor="middle">Edit akun</text>
+    <rect x="1174" y="704" width="122" height="28" rx="9" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1235" y="722" font-size="11" font-weight="600" fill="#3d5359" text-anchor="middle">Nonaktifkan</text>
+    <line x1="144" y1="744" x2="1296" y2="744" stroke="#edf2f0"/>
+
+    <!-- row 3 -->
+    <text x="144" y="778" font-size="13" font-weight="600">Rina Kartika</text>
+    <text x="294" y="778" font-size="12" fill="#3d5359">rina.kartika@rsud.sby.go.id</text>
+    <text x="490" y="778" font-size="12">081312345678</text>
+    <text x="598" y="778" font-size="12">Bidan RS</text>
+    <text x="728" y="778" font-size="12">RSUD Soetomo</text>
+    <rect x="874" y="763" width="76" height="24" rx="12" fill="#eef1f1"/>
+    <text x="912" y="779" font-size="11" font-weight="600" fill="#3d5359" text-anchor="middle">Nonaktif</text>
+    <text x="958" y="778" font-size="12" fill="#3d5359">20/12/26 11.40</text>
+    <rect x="1060" y="762" width="106" height="28" rx="9" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1113" y="780" font-size="11" font-weight="600" fill="#064a40" text-anchor="middle">Edit akun</text>
+    <rect x="1174" y="762" width="122" height="28" rx="9" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1235" y="780" font-size="11" font-weight="600" fill="#3d5359" text-anchor="middle">Aktifkan</text>
+    <line x1="144" y1="802" x2="1296" y2="802" stroke="#edf2f0"/>
+
+    <!-- row 4 -->
+    <text x="144" y="836" font-size="13" font-weight="600">Dewi Larasati</text>
+    <text x="294" y="836" font-size="12" fill="#3d5359">dewi.larasati@puskesmas.sby…</text>
+    <text x="490" y="836" font-size="12">081355566677</text>
+    <text x="598" y="836" font-size="12">Bidan Koordinator</text>
+    <text x="728" y="836" font-size="12">Puskesmas Gubeng</text>
+    <rect x="878" y="821" width="58" height="24" rx="12" fill="#e3f3ea"/>
+    <text x="907" y="837" font-size="11" font-weight="600" fill="#1d7a4c" text-anchor="middle">Aktif</text>
+    <text x="958" y="836" font-size="12" fill="#3d5359">19/12/26 08.05</text>
+    <rect x="1060" y="820" width="106" height="28" rx="9" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1113" y="838" font-size="11" font-weight="600" fill="#064a40" text-anchor="middle">Edit akun</text>
+    <rect x="1174" y="820" width="122" height="28" rx="9" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1235" y="838" font-size="11" font-weight="600" fill="#3d5359" text-anchor="middle">Nonaktifkan</text>
+    <line x1="144" y1="860" x2="1296" y2="860" stroke="#dce5e3"/>
+
+    <text x="144" y="906" font-size="12" fill="#3d5359">1-20 dari 47</text>
+    <rect x="1040" y="884" width="116" height="34" rx="10" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1098" y="906" font-size="12" fill="#a8b4b2" text-anchor="middle">Sebelumnya</text>
+    <rect x="1164" y="884" width="132" height="34" rx="10" fill="#ffffff" stroke="#dce5e3"/>
+    <text x="1230" y="906" font-size="12" font-weight="600" fill="#064a40" text-anchor="middle">Berikutnya</text>
+    <text x="144" y="992" font-size="11" fill="#3d5359">Contoh data untuk review layout. Tidak ada horizontal scroll pada 1024-1440px.</text>
+  </g>
+</svg>
