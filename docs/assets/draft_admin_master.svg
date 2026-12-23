@@ -3,15 +3,15 @@
   <g font-family="'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif" fill="#0e2a2f">
     <rect x="0" y="0" width="1440" height="56" fill="#ffffff"/>
     <line x1="0" y1="56" x2="1440" y2="56" stroke="#dce5e3"/>
-    <text x="120" y="34" font-size="18" font-weight="700" fill="#064a40">SI-NIFA</text>
+    <text x="120" y="34" font-size="18" font-weight="600" fill="#064a40">SI-NIFA</text>
 
     <text x="120" y="96" font-size="12" font-weight="600" fill="#0a6b5d">Kembali ke master &amp; akun</text>
-    <text x="120" y="134" font-size="28" font-weight="700" fill="#064a40">Kelola master faskes</text>
+    <text x="120" y="134" font-size="24" font-weight="600" fill="#064a40">Kelola master faskes</text>
     <text x="120" y="160" font-size="14" fill="#3d5359">Ubah nama, wilayah, kontak, dan puskesmas pembina. Komponen toolbar, pagination, dan modal sama dengan halaman admin.</text>
 
     <!-- PUSKESMAS -->
     <rect x="120" y="188" width="1200" height="340" rx="20" fill="#ffffff" stroke="#dce5e3"/>
-    <text x="144" y="226" font-size="18" font-weight="700" fill="#0a6b5d">Puskesmas</text>
+    <text x="144" y="226" font-size="18" font-weight="600" fill="#0a6b5d">Puskesmas</text>
     <rect x="144" y="244" width="300" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
     <text x="160" y="269" font-size="12" fill="#3d5359">Cari nama atau kecamatan</text>
     <rect x="456" y="244" width="180" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
@@ -42,7 +42,7 @@
 
     <!-- RS -->
     <rect x="120" y="548" width="1200" height="340" rx="20" fill="#ffffff" stroke="#dce5e3"/>
-    <text x="144" y="586" font-size="18" font-weight="700" fill="#0a6b5d">Rumah sakit</text>
+    <text x="144" y="586" font-size="18" font-weight="600" fill="#0a6b5d">Rumah sakit</text>
     <rect x="144" y="604" width="320" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
     <text x="160" y="629" font-size="12" fill="#3d5359">Cari nama, tipe, atau kecamatan</text>
     <rect x="476" y="604" width="170" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
@@ -78,7 +78,7 @@
 
     <!-- KELURAHAN -->
     <rect x="120" y="908" width="1200" height="340" rx="20" fill="#ffffff" stroke="#dce5e3"/>
-    <text x="144" y="946" font-size="18" font-weight="700" fill="#0a6b5d">Kelurahan</text>
+    <text x="144" y="946" font-size="18" font-weight="600" fill="#0a6b5d">Kelurahan</text>
     <rect x="144" y="964" width="300" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>
     <text x="160" y="989" font-size="12" fill="#3d5359">Cari kelurahan atau kecamatan</text>
     <rect x="456" y="964" width="230" height="40" rx="12" fill="#ffffff" stroke="#dce5e3"/>

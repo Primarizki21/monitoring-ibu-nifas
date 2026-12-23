@@ -4,19 +4,19 @@
     <!-- header -->
     <rect x="0" y="0" width="1440" height="56" fill="#ffffff"/>
     <line x1="0" y1="56" x2="1440" y2="56" stroke="#dce5e3"/>
-    <text x="120" y="34" font-size="18" font-weight="700" fill="#064a40">SI-NIFA</text>
+    <text x="120" y="34" font-size="18" font-weight="600" fill="#064a40">SI-NIFA</text>
     <text x="210" y="34" font-size="13" fill="#3d5359">Surabaya</text>
     <text x="1320" y="34" font-size="13" fill="#3d5359" text-anchor="end">Dinkes Kota Surabaya</text>
 
     <!-- title row -->
-    <text x="120" y="108" font-size="28" font-weight="700" fill="#064a40">Master faskes &amp; akun</text>
+    <text x="120" y="108" font-size="24" font-weight="600" fill="#064a40">Master faskes &amp; akun</text>
     <text x="120" y="134" font-size="14" fill="#3d5359">6 kecamatan, 15 Puskesmas, 15 RS, 47 akun tenaga kesehatan. Waktu dalam WIB.</text>
     <rect x="1110" y="82" width="210" height="42" rx="12" fill="#ffffff" stroke="#dce5e3"/>
     <text x="1215" y="108" font-size="13" font-weight="600" fill="#064a40" text-anchor="middle">Kelola master faskes</text>
 
     <!-- tambah section -->
     <rect x="120" y="160" width="1200" height="280" rx="20" fill="#ffffff" stroke="#dce5e3"/>
-    <text x="144" y="196" font-size="18" font-weight="700" fill="#0a6b5d">Tambah data &amp; akun</text>
+    <text x="144" y="196" font-size="18" font-weight="600" fill="#0a6b5d">Tambah data &amp; akun</text>
     <text x="144" y="218" font-size="12" fill="#3d5359">Pilih salah satu form. Tab aktif terlihat jelas; section mengikuti tinggi form yang dipilih.</text>
     <!-- tabs -->
     <rect x="144" y="232" width="210" height="38" rx="10" fill="#e3f2ee" stroke="#0a6b5d" stroke-width="1.5"/>
@@ -55,7 +55,7 @@
 
     <!-- akun table -->
     <rect x="120" y="460" width="1200" height="560" rx="20" fill="#ffffff" stroke="#dce5e3"/>
-    <text x="144" y="498" font-size="18" font-weight="700" fill="#0a6b5d">Akun tenaga kesehatan</text>
+    <text x="144" y="498" font-size="18" font-weight="600" fill="#0a6b5d">Akun tenaga kesehatan</text>
     <text x="144" y="520" font-size="12" fill="#3d5359">Akun nonaktif tidak bisa login. Akun sendiri tidak bisa dinonaktifkan. Urut terbaru lebih dulu.</text>
 
     <!-- toolbar -->

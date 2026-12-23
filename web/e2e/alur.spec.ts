@@ -549,6 +549,14 @@ test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ pag
     await expect(panel.getByText("Tidak ada tindakan yang cocok.").first()).toBeVisible();
     await panel.getByRole("button", { name: "Hapus filter" }).click();
     await expect(page).not.toHaveURL(/aq=|aaktor=|aaksi=|atarget=|apage=/);
+
+    // Dua filter diganti berurutan cepat sebelum navigasi selesai: keduanya tetap tersimpan.
+    await panel.getByLabel("Filter target").selectOption("users");
+    await panel.getByLabel("Filter tindakan").selectOption("ubah");
+    await expect(page).toHaveURL(/atarget=users/);
+    await expect(page).toHaveURL(/aaksi=ubah/);
+    await panel.getByRole("button", { name: "Hapus filter" }).click();
+    await expect(page).not.toHaveURL(/atarget=|aaksi=/);
   } finally {
     await admin.from("log_audit_admin").delete().eq("aktor_nama", aktor);
   }

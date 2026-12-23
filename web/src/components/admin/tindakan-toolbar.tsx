@@ -6,49 +6,49 @@ import { Search } from "lucide-react";
 import { PilihCari } from "@/components/pilih-cari";
 import { LABEL_AKSI, LABEL_TARGET } from "@/lib/admin-labels";
 
+function rapikanAq(nilai: string) {
+  return nilai.trim().slice(0, 100).replace(/[%_]/g, " ");
+}
+
 export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const aqAwal = (searchParams.get("aq") ?? "").trim().slice(0, 100).replace(/[%_]/g, " ");
-  const [cari, setCari] = useState(aqAwal);
-  const lewatiCariRef = useRef(false);
-  const ketikRef = useRef(0);
+  const [cari, setCari] = useState(rapikanAq(searchParams.get("aq") ?? ""));
+  const timerRef = useRef<number | null>(null);
+  const paramsRef = useRef(new URLSearchParams(searchParams.toString()));
 
   function gantiParam(kunci: string, nilai: string) {
-    const p = new URLSearchParams(searchParams.toString());
+    const p = new URLSearchParams(paramsRef.current.toString());
     if (nilai) p.set(kunci, nilai);
     else p.delete(kunci);
     p.delete("apage");
+    paramsRef.current = p;
     const qs = p.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
-  useEffect(() => {
-    const diUrl = (searchParams.get("aq") ?? "").trim().slice(0, 100).replace(/[%_]/g, " ");
-    if (diUrl === cari) return;
-    if (Date.now() - ketikRef.current < 600) return;
-    setCari(diUrl);
-  }, [searchParams, cari]);
+  function jadwalkanCari(nilai: string) {
+    window.clearTimeout(timerRef.current ?? undefined);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      gantiParam("aq", rapikanAq(nilai));
+    }, 300);
+  }
 
   useEffect(() => {
-    if (lewatiCariRef.current) {
-      lewatiCariRef.current = false;
-      return;
-    }
-    if (cari === (searchParams.get("aq") ?? "")) return;
-    const t = setTimeout(() => {
-      const p = new URLSearchParams(searchParams.toString());
-      if (cari) p.set("aq", cari);
-      else p.delete("aq");
-      if (p.toString() !== searchParams.toString()) {
-        p.delete("apage");
-        const qs = p.toString();
-        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-      }
-    }, 300);
-    return () => clearTimeout(t);
-  }, [cari, pathname, router, searchParams]);
+    paramsRef.current = new URLSearchParams(searchParams.toString());
+    setCari(rapikanAq(searchParams.get("aq") ?? ""));
+    window.clearTimeout(timerRef.current ?? undefined);
+    timerRef.current = null;
+  }, [searchParams]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(timerRef.current ?? undefined);
+    },
+    [],
+  );
 
   const opsiAdmin = useMemo(() => aktorOptions.map((nama) => ({ value: nama, label: nama })), [aktorOptions]);
   const aaktor = searchParams.get("aaktor") ?? "";
@@ -64,8 +64,8 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
         <input
           value={cari}
           onChange={(e) => {
-            ketikRef.current = Date.now();
             setCari(e.target.value);
+            jadwalkanCari(e.target.value);
           }}
           placeholder="Cari nama admin"
           className="input min-h-11 py-2 pl-9 text-sm"
@@ -118,10 +118,12 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
         <button
           type="button"
           onClick={() => {
-            lewatiCariRef.current = true;
+            window.clearTimeout(timerRef.current ?? undefined);
+            timerRef.current = null;
             setCari("");
-            const p = new URLSearchParams(searchParams.toString());
+            const p = new URLSearchParams(paramsRef.current.toString());
             ["aq", "aaktor", "aaksi", "atarget", "apage"].forEach((k) => p.delete(k));
+            paramsRef.current = p;
             const qs = p.toString();
             router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
           }}
