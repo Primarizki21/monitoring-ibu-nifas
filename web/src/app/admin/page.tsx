@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { ShieldCheck } from "lucide-react";
@@ -32,12 +33,33 @@ function teks(formData: FormData, kunci: string) {
   return nilai || undefined;
 }
 
-function gagal(pesan: string): never {
-  redirect(`/admin?error=${encodeURIComponent(pesan)}&f=${Date.now()}`);
+async function alihkan(pesanKey: "ok" | "error", pesan: string): Promise<never> {
+  const p = new URLSearchParams();
+  const ref = (await headers()).get("referer");
+  if (ref) {
+    try {
+      const u = new URL(ref);
+      if (u.pathname === "/admin") {
+        for (const k of ["aq", "aaktor", "aaksi", "atarget", "apage"]) {
+          const v = u.searchParams.get(k);
+          if (v) p.set(k, v);
+        }
+      }
+    } catch {
+      // Referer tidak valid: kembali ke /admin tanpa filter.
+    }
+  }
+  p.set(pesanKey, pesan);
+  p.set("f", String(Date.now()));
+  redirect(`/admin?${p}`);
 }
 
-function berhasil(pesan: string): never {
-  redirect(`/admin?ok=${encodeURIComponent(pesan)}&f=${Date.now()}`);
+function gagal(pesan: string): Promise<never> {
+  return alihkan("error", pesan);
+}
+
+function berhasil(pesan: string): Promise<never> {
+  return alihkan("ok", pesan);
 }
 
 async function pastikanDinkes() {
@@ -54,15 +76,15 @@ async function tambahPuskesmas(formData: FormData) {
     kecamatan: teks(formData, "kecamatan"),
     no_telp_operasional: teks(formData, "no_telp_operasional"),
   });
-  if (!hasil.success) gagal(hasil.error.issues[0]?.message ?? "Data Puskesmas tidak valid.");
+  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data Puskesmas tidak valid.");
 
   const db = await createClient();
   const { data, error } = await db.from("m_puskesmas").insert(hasil.data).select("id").single();
-  if (error) gagal(error.message);
+  if (error) return gagal(error.message);
   await catatAudit(profil, "tambah", "m_puskesmas", data.id, { nama_puskesmas: hasil.data.nama_puskesmas });
   revalidateTag("master_data");
   revalidatePath("/admin");
-  berhasil("Puskesmas ditambahkan.");
+  return berhasil("Puskesmas ditambahkan.");
 }
 
 async function tambahRs(formData: FormData) {
@@ -74,15 +96,15 @@ async function tambahRs(formData: FormData) {
     kecamatan: teks(formData, "kecamatan"),
     alamat_rs: teks(formData, "alamat_rs"),
   });
-  if (!hasil.success) gagal(hasil.error.issues[0]?.message ?? "Data RS tidak valid.");
+  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data RS tidak valid.");
 
   const db = await createClient();
   const { data, error } = await db.from("m_rumah_sakit").insert(hasil.data).select("id").single();
-  if (error) gagal(error.message);
+  if (error) return gagal(error.message);
   await catatAudit(profil, "tambah", "m_rumah_sakit", data.id, { nama_rs: hasil.data.nama_rs });
   revalidateTag("master_data");
   revalidatePath("/admin");
-  berhasil("Rumah sakit ditambahkan.");
+  return berhasil("Rumah sakit ditambahkan.");
 }
 
 async function tambahKelurahan(formData: FormData) {
@@ -93,15 +115,15 @@ async function tambahKelurahan(formData: FormData) {
     nama_kelurahan: teks(formData, "nama_kelurahan"),
     kecamatan: teks(formData, "kecamatan"),
   });
-  if (!hasil.success) gagal(hasil.error.issues[0]?.message ?? "Data kelurahan tidak valid.");
+  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data kelurahan tidak valid.");
 
   const db = await createClient();
   const { data, error } = await db.from("m_kelurahan").insert(hasil.data).select("id").single();
-  if (error) gagal(error.message);
+  if (error) return gagal(error.message);
   await catatAudit(profil, "tambah", "m_kelurahan", data.id, { nama_kelurahan: hasil.data.nama_kelurahan });
   revalidateTag("master_data");
   revalidatePath("/admin");
-  berhasil("Kelurahan ditambahkan.");
+  return berhasil("Kelurahan ditambahkan.");
 }
 
 // Audit B4: pasien yang dipulangkan saat puskesmasnya belum punya bidan kelurahan aktif ikut
@@ -137,7 +159,7 @@ async function tambahAkun(formData: FormData) {
     rumah_sakit_id: teks(formData, "rumah_sakit_id"),
     kelurahan_id: teks(formData, "kelurahan_id"),
   });
-  if (!hasil.success) gagal(hasil.error.issues[0]?.message ?? "Data akun tidak valid.");
+  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data akun tidak valid.");
 
   const a = hasil.data;
   const admin = createAdminClient();
@@ -146,7 +168,7 @@ async function tambahAkun(formData: FormData) {
     password: a.password,
     email_confirm: true,
   });
-  if (eAuth || !auth.user) gagal(eAuth?.message ?? "Gagal membuat akun Auth.");
+  if (eAuth || !auth.user) return gagal(eAuth?.message ?? "Gagal membuat akun Auth.");
 
   const { error: eUser } = await admin.from("users").insert({
     id: auth.user.id,
@@ -162,12 +184,12 @@ async function tambahAkun(formData: FormData) {
   if (eUser) {
     // Jangan tinggalkan akun Auth tanpa profil publik.
     await admin.auth.admin.deleteUser(auth.user.id);
-    gagal(eUser.message);
+    return gagal(eUser.message);
   }
   await catatAudit(profil, "tambah", "users", auth.user.id, { nama_lengkap: a.nama_lengkap, email: a.email, role: a.role });
   const ditugaskan = a.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(auth.user.id, a.kelurahan_id) : 0;
   revalidatePath("/admin");
-  berhasil(`Akun tenaga kesehatan dibuat.${infoTugas(ditugaskan)}`);
+  return berhasil(`Akun tenaga kesehatan dibuat.${infoTugas(ditugaskan)}`);
 }
 
 async function ubahAktif(formData: FormData) {
@@ -175,16 +197,16 @@ async function ubahAktif(formData: FormData) {
   const profil = await pastikanDinkes();
   const id = String(formData.get("id") ?? "");
   const aktif = String(formData.get("aktif") ?? "") === "true";
-  if (!UUID.test(id)) gagal("ID akun tidak valid.");
-  if (id === profil.id) gagal("Akun sendiri tidak bisa dinonaktifkan.");
+  if (!UUID.test(id)) return gagal("ID akun tidak valid.");
+  if (id === profil.id) return gagal("Akun sendiri tidak bisa dinonaktifkan.");
 
   const db = await createClient();
   const { data: akun, error } = await db.from("users").update({ is_active: aktif }).eq("id", id).select("role, kelurahan_id").maybeSingle();
-  if (error) gagal(error.message);
+  if (error) return gagal(error.message);
   await catatAudit(profil, aktif ? "aktifkan" : "nonaktifkan", "users", id);
   const ditugaskan = aktif && akun?.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(id, akun.kelurahan_id) : 0;
   revalidatePath("/admin");
-  berhasil(aktif ? `Akun diaktifkan.${infoTugas(ditugaskan)}` : "Akun dinonaktifkan.");
+  return berhasil(aktif ? `Akun diaktifkan.${infoTugas(ditugaskan)}` : "Akun dinonaktifkan.");
 }
 
 // Pesan yang ditolak Meta karena nomor pengirim masih nomor uji (131030). Setelah WA_PHONE_NUMBER_ID
@@ -196,7 +218,7 @@ async function kirimUlangWaGagal() {
   "use server";
   const profil = await pastikanDinkes();
   const pengirim = await cekNomorPengirim();
-  if (pengirim.status !== "ok") gagal("Nomor pengirim WhatsApp belum nomor bisnis asli. Perbaiki WA_PHONE_NUMBER_ID di Vercel lalu redeploy.");
+  if (pengirim.status !== "ok") return gagal("Nomor pengirim WhatsApp belum nomor bisnis asli. Perbaiki WA_PHONE_NUMBER_ID di Vercel lalu redeploy.");
 
   const admin = createAdminClient();
   const { data, error } = await admin
@@ -206,10 +228,10 @@ async function kirimUlangWaGagal() {
     .in("kode_error", KODE_BISA_KIRIM_ULANG)
     .gte("created_at", batasKirimUlang())
     .select("id");
-  if (error) gagal(error.message);
+  if (error) return gagal(error.message);
   await catatAudit(profil, "kirim_ulang_wa", "log_notifikasi_wa", null, { jumlah: data?.length ?? 0 });
   revalidatePath("/admin");
-  berhasil(`${data?.length ?? 0} pesan WhatsApp dimasukkan lagi ke antrean dan akan terkirim dalam beberapa menit.`);
+  return berhasil(`${data?.length ?? 0} pesan WhatsApp dimasukkan lagi ke antrean dan akan terkirim dalam beberapa menit.`);
 }
 
 type AkunRingkas = Pick<PenggunaAdmin, "nama_lengkap" | "email" | "no_whatsapp" | "role" | "puskesmas_id" | "rumah_sakit_id" | "kelurahan_id">;
@@ -304,7 +326,7 @@ export default async function AdminPage({
   if (profil.role !== "SUPERADMIN_DINKES") redirect("/dashboard");
 
   const q = await searchParams;
-  const aq = (q.aq ?? "").trim().slice(0, 100).replace(/[%_]/g, " ").trim();
+  const aq = (q.aq ?? "").trim().slice(0, 100).replace(/[\\%_]/g, " ").trim();
   const aaktor = (q.aaktor ?? "").trim().slice(0, 150);
   const aaksi = (q.aaksi ?? "").trim().slice(0, 40);
   const atarget = (q.atarget ?? "").trim().slice(0, 60);
@@ -440,6 +462,11 @@ export default async function AdminPage({
                 Daftar admin untuk filter belum tersedia ({aktorHasil.error.message}). Terapkan migrasi database terbaru atau periksa izin database.
               </p>
             )}
+            {auditHasil.error && (
+              <p role="alert" className="rounded-xl bg-bahaya-50 px-3 py-2.5 text-sm font-semibold text-bahaya">
+                Gagal memuat tindakan admin: {auditHasil.error.message}
+              </p>
+            )}
             <TindakanToolbar aktorOptions={aktorOptions} />
 
             <div className="hidden overflow-hidden lg:block">
@@ -455,7 +482,9 @@ export default async function AdminPage({
                 <tbody className="divide-y divide-garis/70">
                   {audit.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-8 text-center text-sm text-tinta-redup">Tidak ada tindakan yang cocok.</td>
+                      <td colSpan={4} className="px-3 py-8 text-center text-sm text-tinta-redup">
+                        {auditHasil.error ? "Gagal memuat tindakan admin." : "Tidak ada tindakan yang cocok."}
+                      </td>
                     </tr>
                   ) : (
                     audit.map((a) => (
@@ -473,7 +502,9 @@ export default async function AdminPage({
 
             <div className="space-y-3 lg:hidden">
               {audit.length === 0 ? (
-                <p className="rounded-xl border border-garis bg-kapas px-4 py-6 text-center text-sm text-tinta-redup">Tidak ada tindakan yang cocok.</p>
+                <p className="rounded-xl border border-garis bg-kapas px-4 py-6 text-center text-sm text-tinta-redup">
+                  {auditHasil.error ? "Gagal memuat tindakan admin." : "Tidak ada tindakan yang cocok."}
+                </p>
               ) : (
                 audit.map((a) => (
                   <article key={a.id} className="rounded-2xl border border-garis bg-white p-4 text-sm">

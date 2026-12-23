@@ -7,7 +7,7 @@ import { PilihCari } from "@/components/pilih-cari";
 import { LABEL_AKSI, LABEL_TARGET } from "@/lib/admin-labels";
 
 function rapikanAq(nilai: string) {
-  return nilai.trim().slice(0, 100).replace(/[%_]/g, " ").trim();
+  return nilai.trim().slice(0, 100).replace(/[\\%_]/g, " ").trim();
 }
 
 export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {

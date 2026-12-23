@@ -520,6 +520,59 @@ test("Akun: pagination klien 20 baris", async ({ page }) => {
   }
 });
 
+test("Admin: ubah role ke Bidan Kelurahan menugaskan pasien tanpa bidan", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const suf = Date.now().toString().slice(-6);
+  const email = `role-${suf}@uji.test`;
+  const namaPasien = `Pasien Tugas ${suf} (UJI E2E)`;
+  const { data: kel } = await admin.from("m_kelurahan").select("id, nama_kelurahan, puskesmas_id").neq("nama_kelurahan", "Gundih").limit(1).single();
+  const { data: rs } = await admin.from("m_rumah_sakit").select("id").limit(1).single();
+  const { data: bidanRs } = await admin.from("users").select("id").eq("email", "bidan.rs@uji.test").single();
+  const { data: authUser, error: eAuth } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+  expect(eAuth).toBeNull();
+  const id = authUser!.user!.id;
+  let pasienId: string | null = null;
+
+  try {
+    const { data: pasien, error: ePasien } = await admin.from("tr_discharge").insert({
+      nik: `3579${suf}${String(Date.now()).slice(-6)}`, nama_ibu: namaPasien, alamat_lengkap: "Jl. Uji Tugas No. 3",
+      kelurahan_id: kel!.id, puskesmas_id: kel!.puskesmas_id, no_whatsapp_ibu: "+6281200003333", diagnosis_sebelum_pulang: "Post partum normal",
+      diagnosis_perawatan: "Perawatan luka perineum", rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+      jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10), faskes_kunjungan_ulang: "PUSKESMAS",
+      rs_asal_id: rs!.id, bidan_rs_id: bidanRs!.id, waktu_krs: new Date().toISOString(),
+    }).select("id").single();
+    expect(ePasien).toBeNull();
+    pasienId = pasien!.id;
+    await admin.from("tr_discharge").update({ bidan_kelurahan_id: null }).eq("id", pasienId);
+    const { error: eUser } = await admin.from("users").insert({
+      id, nama_lengkap: `Akun Role ${suf} (UJI E2E)`, email, no_whatsapp: `+62812${suf}`, role: "BIDAN_RS", rumah_sakit_id: rs!.id, is_active: true,
+    });
+    expect(eUser).toBeNull();
+
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    await page.getByPlaceholder("Cari nama, email, atau WhatsApp").fill(email);
+    const baris = page.locator("table").first().getByRole("row", { name: new RegExp(`Akun Role ${suf}`) });
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    const modal = page.getByRole("dialog", { name: "Edit akun" });
+    await modal.locator('select[name="role"]').selectOption("BIDAN_KELURAHAN");
+    const comboKel = modal.locator('input[role="combobox"]').nth(2);
+    await comboKel.click();
+    await comboKel.fill(kel!.nama_kelurahan);
+    await page.locator('[role="option"]').filter({ hasText: new RegExp(`^${kel!.nama_kelurahan}`) }).first().click();
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    const { data: setelah } = await admin.from("tr_discharge").select("bidan_kelurahan_id").eq("id", pasienId!).single();
+    expect(setelah?.bidan_kelurahan_id).toBe(id);
+  } finally {
+    if (pasienId) await admin.from("tr_discharge").delete().eq("id", pasienId);
+    await admin.from("log_audit_admin").delete().eq("target_id", id);
+    await admin.from("users").delete().eq("id", id);
+    await admin.auth.admin.deleteUser(id);
+  }
+});
+
 test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const aktor = `Admin Uji ${Date.now().toString().slice(-6)}`;
