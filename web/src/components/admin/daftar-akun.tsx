@@ -193,27 +193,27 @@ export function DaftarAkun({
         ) : (
           <>
             <div className="hidden overflow-hidden lg:block">
-              <table className="w-full table-fixed text-left text-[13px]">
+              <table className="w-full table-fixed text-left text-xs">
                 <colgroup>
-                  <col style={{ width: "13%" }} />
-                  <col style={{ width: "18%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "11%" }} />
                   <col style={{ width: "11%" }} />
                   <col style={{ width: "12%" }} />
-                  <col style={{ width: "12%" }} />
-                  <col style={{ width: "8%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "17%" }} />
+                  <col style={{ width: "7%" }} />
+                  <col style={{ width: "11%" }} />
+                  <col style={{ width: "19%" }} />
                 </colgroup>
                 <thead className="border-y border-garis text-xs text-tinta-redup">
                   <tr>
-                    <th className="px-2 py-2.5 font-semibold">Nama</th>
-                    <th className="px-2 py-2.5 font-semibold">Email</th>
-                    <th className="px-2 py-2.5 font-semibold">WhatsApp</th>
-                    <th className="px-2 py-2.5 font-semibold">Role</th>
-                    <th className="px-2 py-2.5 font-semibold">Faskes</th>
-                    <th className="px-2 py-2.5 font-semibold">Status</th>
-                    <th className="px-2 py-2.5 font-semibold">Dibuat</th>
-                    <th className="px-2 py-2.5 text-right font-semibold">Aksi</th>
+                    <th className="px-1.5 py-2.5 font-semibold">Nama</th>
+                    <th className="px-1.5 py-2.5 font-semibold">Email</th>
+                    <th className="px-1.5 py-2.5 font-semibold">WhatsApp</th>
+                    <th className="px-1.5 py-2.5 font-semibold">Role</th>
+                    <th className="px-1.5 py-2.5 font-semibold">Faskes</th>
+                    <th className="px-1.5 py-2.5 font-semibold">Status</th>
+                    <th className="px-1.5 py-2.5 font-semibold">Dibuat</th>
+                    <th className="px-1.5 py-2.5 text-right font-semibold">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-garis/70">
@@ -221,23 +221,23 @@ export function DaftarAkun({
                     const f = faskesInfo(u, master);
                     return (
                       <tr key={u.id} className="transition-colors hover:bg-kapas/50">
-                        <td className="truncate px-2 py-3 font-semibold" title={u.nama_lengkap}>{u.nama_lengkap}</td>
-                        <td className="truncate px-2 py-3 text-tinta-redup" title={u.email}>{u.email}</td>
-                        <td className="truncate px-2 py-3 tabular-nums">{u.no_whatsapp}</td>
-                        <td className="truncate px-2 py-3" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
-                        <td className="truncate px-2 py-3" title={f.label}>{f.label}</td>
-                        <td className="px-2 py-3">
-                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
+                        <td className="px-1.5 py-3 font-semibold leading-tight">{u.nama_lengkap}</td>
+                        <td className="truncate px-1.5 py-3 text-tinta-redup" title={u.email}>{u.email}</td>
+                        <td className="px-1.5 py-3 whitespace-nowrap tabular-nums">{u.no_whatsapp}</td>
+                        <td className="px-1.5 py-3 leading-tight" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
+                        <td className="px-1.5 py-3 leading-tight" title={f.label}>{f.label}</td>
+                        <td className="px-1.5 py-3">
+                          <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
                             {u.is_active ? "Aktif" : "Nonaktif"}
                           </span>
                         </td>
-                        <td className="truncate px-2 py-3 tabular-nums text-tinta-redup">{WAKTU.format(new Date(u.created_at))}</td>
-                        <td className="px-2 py-3">
+                        <td className="truncate px-1.5 py-3 whitespace-nowrap tabular-nums text-tinta-redup">{WAKTU.format(new Date(u.created_at))}</td>
+                        <td className="px-1.5 py-3">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => setDipilih(u)}
-                              className="min-h-8 rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-selat-tua hover:bg-selat-50"
+                              className="min-h-8 whitespace-nowrap rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-selat-tua hover:bg-selat-50"
                             >
                               Edit akun
                             </button>
@@ -248,7 +248,7 @@ export function DaftarAkun({
                                 type="submit"
                                 disabled={u.id === profilId}
                                 title={u.id === profilId ? "Akun sendiri tidak bisa dinonaktifkan" : undefined}
-                                className="min-h-8 rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
+                                className="min-h-8 whitespace-nowrap rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
                               >
                                 {u.is_active ? "Nonaktifkan" : "Aktifkan"}
                               </button>

@@ -129,7 +129,7 @@ export function ModalForm({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-tinta/45 p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/45 p-4 sm:p-6"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) mintaTutup();
       }}
@@ -140,9 +140,9 @@ export function ModalForm({
         role="dialog"
         aria-modal="true"
         aria-label={judul}
-        className="mx-auto my-2 w-full max-w-[560px] rounded-[var(--radius-kaca)] border border-garis bg-white sm:my-8"
+        className="my-auto w-full max-w-[560px] rounded-[var(--radius-kaca)] border border-garis bg-white"
       >
-        <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="flex max-h-[calc(100vh-2rem)] flex-col">
+        <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-garis px-5 py-4 sm:px-6">
             <div className="min-w-0">
               <h2 className="font-display text-xl font-bold text-selat-tua">{judul}</h2>
