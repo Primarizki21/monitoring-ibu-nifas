@@ -381,7 +381,7 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
   const namaAwal = `Akun Uji ${suf} (UJI E2E)`;
   const sandiAwal = process.env.AKUN_UJI_PASSWORD!;
   const sandiBaru = `SandiBaru${suf}!`;
-  const { data: rs } = await admin.from("m_rumah_sakit").select("id").limit(1).single();
+  const { data: rs } = await admin.from("m_rumah_sakit").select("id, nama_rs").limit(1).single();
   const { data: authUser, error: eAuthUser } = await admin.auth.admin.createUser({ email: emailAwal, password: sandiAwal, email_confirm: true });
   expect(eAuthUser).toBeNull();
   const id = authUser!.user!.id;
@@ -527,11 +527,18 @@ test("Akun: pagination klien 20 baris", async ({ page }) => {
     await expect(panel.getByText("1–20 dari 21")).toBeVisible();
     await panel.getByLabel("Filter status").selectOption("aktif");
     await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByRole("button", { name: "Edit akun" }).first().click();
+    const modalEdit = page.getByRole("dialog", { name: "Edit akun" });
+    await modalEdit.getByLabel("Nama lengkap").fill(`Pagin ${suf} Edit`);
+    await modalEdit.getByRole("button", { name: "Simpan" }).click();
+    await expect(modalEdit).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
     await panel.getByRole("button", { name: "Nonaktifkan" }).first().click();
     const dialogNonaktif = page.getByRole("dialog", { name: "Nonaktifkan akun?" });
     await expect(dialogNonaktif).toBeVisible();
     await dialogNonaktif.getByRole("button", { name: "Nonaktifkan" }).click();
     await expect(page.getByRole("status")).toContainText("Akun dinonaktifkan.");
+    await expect(page.getByRole("status")).toHaveCount(1);
     await expect(page.getByRole("dialog", { name: "Nonaktifkan akun?" })).toBeHidden();
     const { data: statusAkun } = await admin.from("users").select("is_active").like("email", `pagin-${suf}-%`);
     expect(statusAkun?.filter((u) => !u.is_active)).toHaveLength(1);
@@ -549,7 +556,7 @@ test("Admin: ubah role ke Bidan Kelurahan menugaskan pasien tanpa bidan", async 
   const email = `role-${suf}@uji.test`;
   const namaPasien = `Pasien Tugas ${suf} (UJI E2E)`;
   const { data: kel } = await admin.from("m_kelurahan").select("id, nama_kelurahan, puskesmas_id").neq("nama_kelurahan", "Gundih").limit(1).single();
-  const { data: rs } = await admin.from("m_rumah_sakit").select("id").limit(1).single();
+  const { data: rs } = await admin.from("m_rumah_sakit").select("id, nama_rs").limit(1).single();
   const { data: bidanRs } = await admin.from("users").select("id").eq("email", "bidan.rs@uji.test").single();
   const { data: authUser, error: eAuth } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
   expect(eAuth).toBeNull();
@@ -588,6 +595,20 @@ test("Admin: ubah role ke Bidan Kelurahan menugaskan pasien tanpa bidan", async 
     await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
     const { data: setelah } = await admin.from("tr_discharge").select("bidan_kelurahan_id").eq("id", pasienId!).single();
     expect(setelah?.bidan_kelurahan_id).toBe(id);
+
+    // Turunkan role: pasien pending yang ditugaskan dilepas kembali.
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    const modalLagi = page.getByRole("dialog", { name: "Edit akun" });
+    await modalLagi.locator('select[name="role"]').selectOption("BIDAN_RS");
+    const comboRs = modalLagi.locator('input[role="combobox"]').nth(1);
+    await comboRs.click();
+    await comboRs.fill(rs!.nama_rs);
+    await page.locator('[role="option"]').filter({ hasText: new RegExp(`^${rs!.nama_rs}`) }).first().click();
+    await modalLagi.getByRole("button", { name: "Simpan" }).click();
+    await expect(modalLagi).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    const { data: setelahTurun } = await admin.from("tr_discharge").select("bidan_kelurahan_id").eq("id", pasienId!).single();
+    expect(setelahTurun?.bidan_kelurahan_id).toBeNull();
   } finally {
     if (pasienId) await admin.from("tr_discharge").delete().eq("id", pasienId);
     await admin.from("log_audit_admin").delete().eq("target_id", id);

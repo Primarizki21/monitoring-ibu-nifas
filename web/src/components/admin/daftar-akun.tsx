@@ -38,12 +38,14 @@ export function DaftarAkun({
   pengguna,
   master,
   profilId,
+  pesanServer,
   aksiUbahAkun,
   aksiUbahAktif,
 }: {
   pengguna: PenggunaAdmin[];
   master: MasterFaskes;
   profilId: string;
+  pesanServer?: string;
   aksiUbahAkun: (state: ActionState, formData: FormData) => Promise<ActionState>;
   aksiUbahAktif: (formData: FormData) => Promise<void>;
 }) {
@@ -59,6 +61,10 @@ export function DaftarAkun({
   const pathname = usePathname();
   const dialogAktifRef = useRef<HTMLDivElement>(null);
   const pemicuAktifRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (pesanServer) setPesan("");
+  }, [pesanServer]);
 
   useEffect(() => {
     if (!konfirmasiAktif) return;
