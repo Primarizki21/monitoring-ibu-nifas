@@ -21,7 +21,6 @@ function pulihkanIsian(form: HTMLFormElement, data: FormData) {
   for (const [nama, nilai] of data.entries()) {
     if (typeof nilai !== "string") continue;
     form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(`[name="${CSS.escape(nama)}"]`).forEach((el) => {
-      if (el instanceof HTMLInputElement && (el.type === "password" || el.hasAttribute("data-sandi") || el.autocomplete.includes("password"))) return;
       el.value = nilai;
       if (el instanceof HTMLInputElement && el.type === "hidden") {
         el.dispatchEvent(new CustomEvent("sinifa:pilih-terpulihkan", { bubbles: true, detail: { nama, nilai } }));

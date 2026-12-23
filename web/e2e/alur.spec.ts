@@ -438,9 +438,11 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     await expect(modal).toBeVisible();
     await modal.getByLabel("Nama lengkap").fill("Nama Gagal (UJI E2E)");
     await modal.getByLabel("Email").fill("dinkes@uji.test");
+    await modal.getByLabel("Kata sandi baru").fill(sandiBaru);
     await modal.getByRole("button", { name: "Simpan" }).click();
     await expect(modal.getByRole("alert")).toBeVisible();
     await expect(comboUlang).toHaveValue("Puskesmas Gundih");
+    await expect(modal.getByLabel("Kata sandi baru")).toHaveValue(sandiBaru);
     await expect(modal.locator('input[name="puskesmas_id"]')).not.toHaveValue("");
     const { data: setelahGagal } = await admin.from("users").select("nama_lengkap, email, puskesmas_id").eq("id", id).single();
     expect(setelahGagal?.nama_lengkap).toBe(namaAwal);
@@ -453,24 +455,11 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     await responseKedua;
     await expect(modal.getByRole("alert")).toBeVisible();
     await expect(modal.getByLabel("Nama lengkap")).toHaveValue("Nama Gagal (UJI E2E)");
+    await expect(modal.getByLabel("Kata sandi baru")).toHaveValue(sandiBaru);
     await expect(comboUlang).toHaveValue("Puskesmas Gundih");
 
-    await modal.getByRole("button", { name: "Batal" }).click();
-    await buang.getByRole("button", { name: "Buang perubahan" }).click();
-
-    // Reset sandi saja tetap mencatat ubah + reset_sandi.
-    await baris.getByRole("button", { name: "Edit akun" }).click();
-    await modal.getByLabel("Kata sandi baru").fill(`SandiReset${suf}!`);
-    await modal.getByRole("button", { name: "Simpan" }).click();
-    await expect(modal).toBeHidden();
-    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
-    const { data: auditReset } = await admin.from("log_audit_admin").select("aksi").eq("target_id", id);
-    expect(auditReset?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "ubah"]);
-
-    // Edit email + reset sandi; audit mencatat ubah dan reset_sandi terpisah.
-    await baris.getByRole("button", { name: "Edit akun" }).click();
+    // Perbaiki email lalu simpan ulang: sandi yang diisi saat error tetap terpakai.
     await modal.getByLabel("Email").fill(emailBaru);
-    await modal.getByLabel("Kata sandi baru").fill(sandiBaru);
     await modal.getByRole("button", { name: "Simpan" }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
@@ -481,7 +470,21 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     expect(eSign).toBeNull();
     expect(signIn.user?.id).toBe(id);
     const { data: audit } = await admin.from("log_audit_admin").select("aksi").eq("target_id", id);
-    expect(audit?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "reset_sandi", "ubah", "ubah"]);
+    expect(audit?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "ubah"]);
+
+    // Reset sandi saja: whitespace ditolak; reset valid mencatat ubah + reset_sandi.
+    await page.getByPlaceholder("Cari nama, email, atau WhatsApp").fill(emailBaru);
+    const barisBaru = page.locator("table").first().locator("tbody tr").filter({ hasText: emailBaru });
+    await barisBaru.getByRole("button", { name: "Edit akun" }).click();
+    await modal.getByLabel("Kata sandi baru").fill("        ");
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal.getByRole("alert")).toContainText("Kata sandi minimal 8 karakter");
+    await modal.getByLabel("Kata sandi baru").fill(`SandiReset${suf}!`);
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    const { data: auditReset } = await admin.from("log_audit_admin").select("aksi").eq("target_id", id);
+    expect(auditReset?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "reset_sandi", "ubah", "ubah"]);
   } finally {
     await admin.from("log_audit_admin").delete().eq("target_id", id);
     await admin.from("users").delete().eq("id", id);

@@ -150,8 +150,8 @@ function TabelPuskesmas({
               {baris.map((p) => (
                 <tr key={p.id} className="hover:bg-kapas/50">
                   <td className="truncate px-2 py-1.5 font-semibold" title={p.nama_puskesmas}>{p.nama_puskesmas}</td>
-                  <td className="truncate px-2 py-1.5">{p.kecamatan}</td>
-                  <td className="truncate px-2 py-1.5 text-right tabular-nums">{p.no_telp_operasional ?? "-"}</td>
+                  <td className="truncate px-2 py-1.5" title={p.kecamatan}>{p.kecamatan}</td>
+                  <td className="truncate px-2 py-1.5 text-right tabular-nums" title={p.no_telp_operasional ?? "-"}>{p.no_telp_operasional ?? "-"}</td>
                   <td className="px-2 py-1.5 text-right">
                     <button type="button" onClick={() => setDipilih(p)} className="min-h-11 rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
                   </td>
@@ -275,8 +275,8 @@ function TabelRs({
               {baris.map((r) => (
                 <tr key={r.id} className="hover:bg-kapas/50">
                   <td className="truncate px-2 py-1.5 font-semibold" title={r.nama_rs}>{r.nama_rs}</td>
-                  <td className="truncate px-2 py-1.5">{r.tipe_rs ?? "-"}</td>
-                  <td className="truncate px-2 py-1.5">{r.kecamatan ?? "-"}</td>
+                  <td className="truncate px-2 py-1.5" title={r.tipe_rs ?? "-"}>{r.tipe_rs ?? "-"}</td>
+                  <td className="truncate px-2 py-1.5" title={r.kecamatan ?? "-"}>{r.kecamatan ?? "-"}</td>
                   <td className="truncate px-2 py-1.5 text-tinta-redup" title={r.alamat_rs ?? undefined}>{r.alamat_rs ?? "-"}</td>
                   <td className="px-2 py-1.5 text-right">
                     <button type="button" onClick={() => setDipilih(r)} className="min-h-11 rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
@@ -397,8 +397,8 @@ function TabelKelurahan({
             <tbody className="divide-y divide-garis/70">
               {baris.map((k) => (
                 <tr key={k.id} className="hover:bg-kapas/50">
-                  <td className="truncate px-2 py-1.5 font-semibold">{k.nama_kelurahan}</td>
-                  <td className="truncate px-2 py-1.5">{k.kecamatan}</td>
+                  <td className="truncate px-2 py-1.5 font-semibold" title={k.nama_kelurahan}>{k.nama_kelurahan}</td>
+                  <td className="truncate px-2 py-1.5" title={k.kecamatan}>{k.kecamatan}</td>
                   <td className="truncate px-2 py-1.5" title={namaPuskesmas.get(k.puskesmas_id) ?? "-"}>{namaPuskesmas.get(k.puskesmas_id) ?? "-"}</td>
                   <td className="px-2 py-1.5 text-right">
                     <button type="button" onClick={() => setDipilih(k)} className="min-h-11 rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-selat-tua hover:bg-selat-50">Edit</button>

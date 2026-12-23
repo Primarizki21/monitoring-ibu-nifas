@@ -281,7 +281,7 @@ export function DaftarAkun({
                             {u.is_active ? "Aktif" : "Nonaktif"}
                           </span>
                         </td>
-                        <td className="truncate px-1.5 py-1.5 whitespace-nowrap text-right tabular-nums text-tinta-redup">{WAKTU.format(new Date(u.created_at))}</td>
+                        <td className="truncate px-1.5 py-1.5 whitespace-nowrap text-right tabular-nums text-tinta-redup" title={WAKTU.format(new Date(u.created_at))}>{WAKTU.format(new Date(u.created_at))}</td>
                         <td className="px-1.5 py-1.5">
                           <div className="flex items-center justify-end gap-1.5">
                             <button

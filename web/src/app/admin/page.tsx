@@ -489,10 +489,10 @@ export default async function AdminPage({
                   ) : (
                     audit.map((a) => (
                       <tr key={a.id} className="hover:bg-kapas/50">
-                        <td className="truncate px-2 py-3 text-right tabular-nums text-tinta-redup">{WAKTU_AUDIT.format(new Date(a.created_at))}</td>
-                        <td className="truncate px-2 py-3" title={a.aktor_nama}>{a.aktor_nama}</td>
-                        <td className="truncate px-2 py-3">{LABEL_AKSI[a.aksi] ?? a.aksi}</td>
-                        <td className="truncate px-2 py-3">{LABEL_TARGET[a.target_tabel] ?? a.target_tabel}</td>
+                        <td className="truncate px-2 py-4 text-right tabular-nums text-tinta-redup" title={WAKTU_AUDIT.format(new Date(a.created_at))}>{WAKTU_AUDIT.format(new Date(a.created_at))}</td>
+                        <td className="truncate px-2 py-4" title={a.aktor_nama}>{a.aktor_nama}</td>
+                        <td className="truncate px-2 py-4" title={LABEL_AKSI[a.aksi] ?? a.aksi}>{LABEL_AKSI[a.aksi] ?? a.aksi}</td>
+                        <td className="truncate px-2 py-4" title={LABEL_TARGET[a.target_tabel] ?? a.target_tabel}>{LABEL_TARGET[a.target_tabel] ?? a.target_tabel}</td>
                       </tr>
                     ))
                   )}
