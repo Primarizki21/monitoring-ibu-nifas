@@ -142,8 +142,9 @@ Tidak ada horizontal scroll di halaman.
   Indeks yang ada: `log_audit_admin (created_at desc)`, `(aktor_id)`, dan indeks GIN trigram
   `aktor_nama` untuk pencarian teks `ilike` (migrasi `20261223043113_indeks_cari_tindakan_admin.sql`).
   Perubahan skema lewat migrasi.
-- Perubahan email: `auth.admin.updateUserById` + update `users.email`; bila salah satu gagal,
-  kembalikan email Auth ke nilai lama dan tampilkan error.
+- Perubahan email/sandi: update `users` lalu Auth; bila update Auth gagal, kembalikan seluruh
+  baris `users` ke nilai sebelumnya (`sebelum`) sehingga tidak ada perubahan profil tanpa audit.
+  Tampilkan error ke pengguna.
 
 ## 5. Checklist sebelum menyatakan UI selesai
 

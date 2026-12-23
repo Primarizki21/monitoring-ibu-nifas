@@ -264,7 +264,10 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
       ...(sandi ? { password: sandi } : {}),
     });
     if (eAuth) {
-      if (emailBerubah) await db.from("users").update({ email: sebelum.email }).eq("id", id);
+      const { error: eRollback } = await db.from("users").update(sebelum).eq("id", id);
+      if (eRollback) {
+        return { error: `${eAuth.message} Gagal mengembalikan data akun: ${eRollback.message}` };
+      }
       return { error: eAuth.message };
     }
   }

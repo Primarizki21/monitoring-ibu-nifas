@@ -221,23 +221,23 @@ export function DaftarAkun({
                     const f = faskesInfo(u, master);
                     return (
                       <tr key={u.id} className="transition-colors hover:bg-kapas/50">
-                        <td className="px-1.5 py-3 font-semibold leading-tight">{u.nama_lengkap}</td>
-                        <td className="truncate px-1.5 py-3 text-tinta-redup" title={u.email}>{u.email}</td>
-                        <td className="px-1.5 py-3 whitespace-nowrap tabular-nums">{u.no_whatsapp}</td>
-                        <td className="px-1.5 py-3 leading-tight" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
-                        <td className="px-1.5 py-3 leading-tight" title={f.label}>{f.label}</td>
-                        <td className="px-1.5 py-3">
+                        <td className="px-1.5 py-1.5 font-semibold leading-tight">{u.nama_lengkap}</td>
+                        <td className="truncate px-1.5 py-1.5 text-tinta-redup" title={u.email}>{u.email}</td>
+                        <td className="px-1.5 py-1.5 whitespace-nowrap tabular-nums">{u.no_whatsapp}</td>
+                        <td className="px-1.5 py-1.5 leading-tight" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
+                        <td className="px-1.5 py-1.5 leading-tight" title={f.label}>{f.label}</td>
+                        <td className="px-1.5 py-1.5">
                           <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
                             {u.is_active ? "Aktif" : "Nonaktif"}
                           </span>
                         </td>
-                        <td className="truncate px-1.5 py-3 whitespace-nowrap tabular-nums text-tinta-redup">{WAKTU.format(new Date(u.created_at))}</td>
-                        <td className="px-1.5 py-3">
+                        <td className="truncate px-1.5 py-1.5 whitespace-nowrap tabular-nums text-tinta-redup">{WAKTU.format(new Date(u.created_at))}</td>
+                        <td className="px-1.5 py-1.5">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => setDipilih(u)}
-                              className="min-h-8 whitespace-nowrap rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-selat-tua hover:bg-selat-50"
+                              className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-selat-tua hover:bg-selat-50"
                             >
                               Edit akun
                             </button>
@@ -248,7 +248,7 @@ export function DaftarAkun({
                                 type="submit"
                                 disabled={u.id === profilId}
                                 title={u.id === profilId ? "Akun sendiri tidak bisa dinonaktifkan" : undefined}
-                                className="min-h-8 whitespace-nowrap rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
+                                className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
                               >
                                 {u.is_active ? "Nonaktifkan" : "Aktifkan"}
                               </button>

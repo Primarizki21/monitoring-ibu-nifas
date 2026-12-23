@@ -347,6 +347,105 @@ test("Dinkes mengubah akun dan audit tercatat", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
 });
 
+test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const suf = Date.now().toString().slice(-6);
+  const emailAwal = `admin-${suf}@uji.test`;
+  const emailBaru = `admin-baru-${suf}@uji.test`;
+  const namaAwal = `Akun Uji ${suf} (UJI E2E)`;
+  const sandiAwal = process.env.AKUN_UJI_PASSWORD!;
+  const sandiBaru = `SandiBaru${suf}!`;
+  const { data: rs } = await admin.from("m_rumah_sakit").select("id").limit(1).single();
+  const { data: authUser, error: eAuthUser } = await admin.auth.admin.createUser({ email: emailAwal, password: sandiAwal, email_confirm: true });
+  expect(eAuthUser).toBeNull();
+  const id = authUser!.user!.id;
+  const { error: eInsert } = await admin.from("users").insert({
+    id, nama_lengkap: namaAwal, email: emailAwal, no_whatsapp: `+62812${suf}`, role: "BIDAN_RS", rumah_sakit_id: rs!.id, is_active: true,
+  });
+  expect(eInsert).toBeNull();
+
+  try {
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    await page.getByPlaceholder("Cari nama, email, atau WhatsApp").fill(emailAwal);
+    const baris = page.locator("table").first().getByRole("row", { name: new RegExp(`Akun Uji ${suf}`) });
+    await expect(baris).toBeVisible();
+
+    // Konfirmasi buang perubahan memakai modal nested; fokus awal di tombol Buang perubahan.
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    const modal = page.getByRole("dialog", { name: "Edit akun" });
+    await modal.getByLabel("Nama lengkap").fill("Nama Dibatalkan (UJI E2E)");
+    await page.keyboard.press("Escape");
+    const buang = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+    await expect(buang).toBeVisible();
+    await expect(buang.getByRole("button", { name: "Buang perubahan" })).toBeFocused();
+    await buang.getByRole("button", { name: "Lanjut mengedit" }).click();
+    await expect(modal).toBeVisible();
+    await modal.getByRole("button", { name: "Batal" }).click();
+    await buang.getByRole("button", { name: "Buang perubahan" }).click();
+    await expect(modal).toBeHidden();
+
+    // Auth gagal (email duplikat) -> seluruh baris users dikembalikan, bukan hanya email.
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    await modal.getByLabel("Nama lengkap").fill("Nama Gagal (UJI E2E)");
+    await modal.getByLabel("Email").fill("dinkes@uji.test");
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal.getByRole("alert")).toBeVisible();
+    const { data: setelahGagal } = await admin.from("users").select("nama_lengkap, email").eq("id", id).single();
+    expect(setelahGagal?.nama_lengkap).toBe(namaAwal);
+    expect(setelahGagal?.email).toBe(emailAwal);
+    await modal.getByRole("button", { name: "Batal" }).click();
+    await buang.getByRole("button", { name: "Buang perubahan" }).click();
+
+    // Edit email + reset sandi; audit mencatat ubah dan reset_sandi terpisah.
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    await modal.getByLabel("Email").fill(emailBaru);
+    await modal.getByLabel("Kata sandi baru").fill(sandiBaru);
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    const { data: sesudah } = await admin.from("users").select("email").eq("id", id).single();
+    expect(sesudah?.email).toBe(emailBaru);
+    const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    const { data: signIn, error: eSign } = await anon.auth.signInWithPassword({ email: emailBaru, password: sandiBaru });
+    expect(eSign).toBeNull();
+    expect(signIn.user?.id).toBe(id);
+    const { data: audit } = await admin.from("log_audit_admin").select("aksi").eq("target_id", id);
+    expect(audit?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "ubah"]);
+  } finally {
+    await admin.from("log_audit_admin").delete().eq("target_id", id);
+    await admin.from("users").delete().eq("id", id);
+    await admin.auth.admin.deleteUser(id);
+  }
+});
+
+test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const aktor = `Admin Uji ${Date.now().toString().slice(-6)}`;
+  const { error: eLog } = await admin.from("log_audit_admin").insert(
+    Array.from({ length: 21 }, (_, i) => ({ aktor_nama: aktor, aktor_role: "SUPERADMIN_DINKES", aksi: "tambah", target_tabel: "users", detail: { uji: i } })),
+  );
+  expect(eLog).toBeNull();
+
+  try {
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tindakan admin" }) });
+    await panel.getByPlaceholder("Cari nama admin").fill(aktor);
+    await expect(page).toHaveURL(/aq=/);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByRole("link", { name: "Berikutnya" }).click();
+    await expect(page).toHaveURL(/apage=2/);
+    await expect(panel.getByText("21–21 dari 21")).toBeVisible();
+    await panel.getByLabel("Filter tindakan").selectOption("ubah");
+    await expect(page).toHaveURL(/aaksi=ubah/);
+    await expect(panel.getByText("Tidak ada tindakan yang cocok.").first()).toBeVisible();
+    await panel.getByRole("button", { name: "Hapus filter" }).click();
+    await expect(page).not.toHaveURL(/aq=|aaksi=|apage=/);
+  } finally {
+    await admin.from("log_audit_admin").delete().eq("aktor_nama", aktor);
+  }
+});
+
 test("tautan kedaluwarsa: ditolak tanpa login, tetap bisa dilaporkan bidan kelurahan yang login", async ({ page, request }) => {
   // Pasien uji yang pulang 10 hari lalu: tautan WA (7 hari) sudah kedaluwarsa.
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });

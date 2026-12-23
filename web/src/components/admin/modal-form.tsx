@@ -48,6 +48,7 @@ export function ModalForm({
   const formRef = useRef<HTMLFormElement>(null);
   const wadahRef = useRef<HTMLDivElement>(null);
   const konfirmasiRef = useRef<HTMLDivElement>(null);
+  const konfirmasiUtamaRef = useRef<HTMLButtonElement>(null);
   const awalRef = useRef("");
   const kirimRef = useRef<FormData | null>(null);
   const gagalSebelumRef = useRef<string | undefined>(undefined);
@@ -76,7 +77,7 @@ export function ModalForm({
 
   useEffect(() => {
     if (!konfirmasi) return;
-    konfirmasiRef.current?.querySelector<HTMLElement>("button")?.focus();
+    konfirmasiUtamaRef.current?.focus();
   }, [konfirmasi]);
 
   const adaPerubahan = useCallback(() => {
@@ -205,6 +206,7 @@ export function ModalForm({
                 Lanjut mengedit
               </button>
               <button
+                ref={konfirmasiUtamaRef}
                 type="button"
                 onClick={onClose}
                 className="inline-flex min-h-11 items-center justify-center rounded-xl bg-bahaya px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-bahaya/90"
