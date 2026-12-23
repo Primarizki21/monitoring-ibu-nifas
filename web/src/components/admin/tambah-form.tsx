@@ -51,7 +51,7 @@ export function TambahForm({
               aria-selected={aktif}
               aria-controls={`panel-${t.kunci}`}
               onClick={() => setTab(t.kunci)}
-              className={`min-h-10 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
+              className={`min-h-11 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
                 aktif
                   ? "border-selat bg-selat-50 text-selat-tua"
                   : "border-garis bg-white text-tinta-redup hover:border-selat/40 hover:text-tinta"

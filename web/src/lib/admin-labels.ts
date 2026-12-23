@@ -22,6 +22,7 @@ export const LABEL_TARGET: Record<string, string> = {
   m_rumah_sakit: "RS",
   m_kelurahan: "Kelurahan",
   users: "Akun",
+  log_notifikasi_wa: "WhatsApp",
 };
 
 export type PenggunaAdmin = {

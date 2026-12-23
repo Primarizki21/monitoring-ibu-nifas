@@ -43,12 +43,12 @@ function Toolbar({
           value={cari}
           onChange={(e) => setCari(e.target.value)}
           placeholder={placeholder}
-          className="input min-h-10 py-2 pl-9 text-sm"
+          className="input min-h-11 py-2 pl-9 text-sm"
         />
       </label>
       {children}
       {adaFilter && (
-        <button type="button" onClick={hapusFilter} className="min-h-10 rounded-xl px-2 text-xs font-semibold text-selat underline">
+        <button type="button" onClick={hapusFilter} className="min-h-11 rounded-xl px-2 text-xs font-semibold text-selat underline">
           Hapus filter
         </button>
       )}
@@ -129,7 +129,7 @@ function TabelPuskesmas({
         >
           <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
             Kecamatan
-            <select aria-label="Filter kecamatan" value={kecamatan} onChange={(e) => { setKecamatan(e.target.value); setHalaman(1); }} className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal">
+            <select aria-label="Filter kecamatan" value={kecamatan} onChange={(e) => { setKecamatan(e.target.value); setHalaman(1); }} className="input min-h-11 w-auto py-2 pr-8 text-sm font-normal">
               <option value="">Semua kecamatan</option>
               {opsiKecamatan.map((k) => <option key={k} value={k}>{k}</option>)}
             </select>
@@ -246,14 +246,14 @@ function TabelRs({
         >
           <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
             Tipe
-            <select aria-label="Filter tipe" value={tipe} onChange={(e) => { setTipe(e.target.value); setHalaman(1); }} className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal">
+            <select aria-label="Filter tipe" value={tipe} onChange={(e) => { setTipe(e.target.value); setHalaman(1); }} className="input min-h-11 w-auto py-2 pr-8 text-sm font-normal">
               <option value="">Semua tipe</option>
               {opsiTipe.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </label>
           <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
             Kecamatan
-            <select aria-label="Filter kecamatan" value={kecamatan} onChange={(e) => { setKecamatan(e.target.value); setHalaman(1); }} className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal">
+            <select aria-label="Filter kecamatan" value={kecamatan} onChange={(e) => { setKecamatan(e.target.value); setHalaman(1); }} className="input min-h-11 w-auto py-2 pr-8 text-sm font-normal">
               <option value="">Semua kecamatan</option>
               {opsiKecamatan.map((k) => <option key={k} value={k}>{k}</option>)}
             </select>
@@ -377,7 +377,7 @@ function TabelKelurahan({
         >
           <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
             Puskesmas
-            <select aria-label="Filter puskesmas" value={filterPuskesmas} onChange={(e) => { setFilterPuskesmas(e.target.value); setHalaman(1); }} className="input min-h-10 w-auto max-w-56 py-2 pr-8 text-sm font-normal">
+            <select aria-label="Filter puskesmas" value={filterPuskesmas} onChange={(e) => { setFilterPuskesmas(e.target.value); setHalaman(1); }} className="input min-h-11 w-auto max-w-56 py-2 pr-8 text-sm font-normal">
               <option value="">Semua Puskesmas</option>
               {puskesmas.map((p) => <option key={p.id} value={p.id}>{p.nama_puskesmas}</option>)}
             </select>

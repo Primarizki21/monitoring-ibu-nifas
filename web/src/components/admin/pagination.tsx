@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const KELAS_TOMBOL =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-garis bg-white px-3.5 text-xs font-semibold text-selat-tua transition-colors hover:bg-selat-50 disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-garis bg-white px-3.5 text-xs font-semibold text-selat-tua transition-colors hover:bg-selat-50 disabled:cursor-not-allowed disabled:opacity-45";
 
 export function Pagination({
   halaman,

@@ -429,6 +429,11 @@ export default async function AdminPage({
           <h2 className="font-display text-lg font-semibold text-selat">Tindakan admin</h2>
           <p className="mt-1 text-sm text-tinta-redup">Perubahan terbaru master faskes dan akun. Waktu dalam WIB.</p>
           <div className="mt-4 space-y-4">
+            {aktorHasil.error && (
+              <p role="alert" className="rounded-xl bg-bahaya-50 px-3 py-2.5 text-sm font-semibold text-bahaya">
+                Daftar admin untuk filter belum tersedia karena fungsi database belum dimigrasi. Terapkan migrasi terbaru agar daftar admin lengkap.
+              </p>
+            )}
             <TindakanToolbar aktorOptions={aktorOptions} />
 
             <div className="hidden overflow-hidden lg:block">

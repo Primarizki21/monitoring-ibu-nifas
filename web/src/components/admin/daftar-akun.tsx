@@ -136,7 +136,7 @@ export function DaftarAkun({
                 resetHalaman();
               }}
               placeholder="Cari nama, email, atau WhatsApp"
-              className="input min-h-10 py-2 pl-9 text-sm"
+              className="input min-h-11 py-2 pl-9 text-sm"
             />
           </label>
           <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
@@ -148,7 +148,7 @@ export function DaftarAkun({
                 setFilterRole(e.target.value);
                 resetHalaman();
               }}
-              className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal"
+              className="input min-h-11 w-auto py-2 pr-8 text-sm font-normal"
             >
               <option value="">Semua role</option>
               {Object.entries(LABEL_ROLE).map(([nilai, label]) => (
@@ -170,7 +170,7 @@ export function DaftarAkun({
                 kosongLabel="Semua faskes"
                 placeholder="Semua faskes"
                 ariaLabel="Filter faskes"
-                className="input min-h-10 py-2 text-sm font-normal"
+                className="input min-h-11 py-2 text-sm font-normal"
               />
             </div>
           </div>
@@ -183,7 +183,7 @@ export function DaftarAkun({
                 setFilterStatus(e.target.value);
                 resetHalaman();
               }}
-              className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal"
+              className="input min-h-11 w-auto py-2 pr-8 text-sm font-normal"
             >
               <option value="">Semua status</option>
               <option value="aktif">Aktif</option>
@@ -191,7 +191,7 @@ export function DaftarAkun({
             </select>
           </label>
           {adaFilter && (
-            <button type="button" onClick={hapusFilter} className="min-h-10 rounded-xl px-2 text-xs font-semibold text-selat underline">
+            <button type="button" onClick={hapusFilter} className="min-h-11 rounded-xl px-2 text-xs font-semibold text-selat underline">
               Hapus filter
             </button>
           )}

@@ -51,6 +51,13 @@ export function PilihCari({
   // agar PilihCari lain bernama sama di halaman yang sama tidak ikut berubah.
   const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (value === undefined) return;
+    if (inputRef.current === document.activeElement) return;
+    const opsi = options.find((o) => o.value === value);
+    setInternal(value);
+    setKueri(opsi?.label ?? "");
+  }, [value, options]);
+  useEffect(() => {
     if (!name) return;
     function pulihkan(e: Event) {
       const detail = (e as CustomEvent<{ nama: string; nilai: string }>).detail;

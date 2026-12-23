@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
+import { PilihCari } from "@/components/pilih-cari";
 import { LABEL_AKSI, LABEL_TARGET } from "@/lib/admin-labels";
 
 export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
@@ -40,6 +41,7 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
     return () => clearTimeout(t);
   }, [cari, pathname, router, searchParams]);
 
+  const opsiAdmin = useMemo(() => aktorOptions.map((nama) => ({ value: nama, label: nama })), [aktorOptions]);
   const aaktor = searchParams.get("aaktor") ?? "";
   const aaksi = searchParams.get("aaksi") ?? "";
   const atarget = searchParams.get("atarget") ?? "";
@@ -54,30 +56,31 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
           value={cari}
           onChange={(e) => setCari(e.target.value)}
           placeholder="Cari nama admin"
-          className="input min-h-10 py-2 pl-9 text-sm"
+          className="input min-h-11 py-2 pl-9 text-sm"
         />
       </label>
-      <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
-        Admin
-        <select
-          aria-label="Filter admin"
-          value={aaktor}
-          onChange={(e) => gantiParam("aaktor", e.target.value)}
-          className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal"
-        >
-          <option value="">Semua admin</option>
-          {aktorOptions.map((nama) => (
-            <option key={nama} value={nama}>{nama}</option>
-          ))}
-        </select>
-      </label>
+      <div className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
+        <span>Admin</span>
+        <div className="w-52">
+          <PilihCari
+            options={opsiAdmin}
+            value={aaktor}
+            onChange={(v) => gantiParam("aaktor", v)}
+            allowEmpty
+            kosongLabel="Semua admin"
+            placeholder="Semua admin"
+            ariaLabel="Filter admin"
+            className="input min-h-11 py-2 text-sm font-normal"
+          />
+        </div>
+      </div>
       <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
         Tindakan
         <select
           aria-label="Filter tindakan"
           value={aaksi}
           onChange={(e) => gantiParam("aaksi", e.target.value)}
-          className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal"
+          className="input min-h-11 w-auto py-2 pr-8 text-sm font-normal"
         >
           <option value="">Semua tindakan</option>
           {Object.entries(LABEL_AKSI).map(([nilai, label]) => (
@@ -91,7 +94,7 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
           aria-label="Filter target"
           value={atarget}
           onChange={(e) => gantiParam("atarget", e.target.value)}
-          className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal"
+          className="input min-h-11 w-auto py-2 pr-8 text-sm font-normal"
         >
           <option value="">Semua target</option>
           {Object.entries(LABEL_TARGET).map(([nilai, label]) => (
@@ -110,7 +113,7 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
             const qs = p.toString();
             router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
           }}
-          className="min-h-10 rounded-xl px-2 text-xs font-semibold text-selat underline"
+          className="min-h-11 rounded-xl px-2 text-xs font-semibold text-selat underline"
         >
           Hapus filter
         </button>
