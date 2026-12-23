@@ -302,7 +302,7 @@ export default async function AdminPage({
   const aaktor = (q.aaktor ?? "").trim().slice(0, 150);
   const aaksi = (q.aaksi ?? "").trim().slice(0, 40);
   const atarget = (q.atarget ?? "").trim().slice(0, 60);
-  const halamanAudit = Math.max(1, Number.parseInt(q.apage ?? "1", 10) || 1);
+  const halamanAudit = Math.min(10000, Math.max(1, Number.parseInt(q.apage ?? "1", 10) || 1));
 
   const db = await createClient();
   let auditQuery = db

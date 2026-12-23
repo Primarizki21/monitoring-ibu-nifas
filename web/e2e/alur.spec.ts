@@ -395,6 +395,12 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     await comboUlang.click();
     await comboUlang.fill("Gundih");
     await page.locator('[role="option"]', { hasText: "Puskesmas Gundih" }).first().click();
+    await expect(comboUlang).toHaveValue("Puskesmas Gundih");
+    await page.mouse.click(5, 5);
+    const buangLuar = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+    await expect(buangLuar).toBeVisible();
+    await buangLuar.getByRole("button", { name: "Lanjut mengedit" }).click();
+    await expect(modal).toBeVisible();
     await modal.getByLabel("Nama lengkap").fill("Nama Gagal (UJI E2E)");
     await modal.getByLabel("Email").fill("dinkes@uji.test");
     await modal.getByRole("button", { name: "Simpan" }).click();
@@ -442,7 +448,7 @@ test("Akun: pagination klien 20 baris", async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const suf = Date.now().toString().slice(-6);
   const ids: string[] = [];
-  const { data: kel } = await admin.from("m_kelurahan").select("id").limit(1).single();
+  const { data: kel } = await admin.from("m_kelurahan").select("id, nama_kelurahan").limit(1).single();
   try {
     for (let i = 0; i < 21; i++) {
       const email = `pagin-${suf}-${i}@uji.test`;
@@ -462,8 +468,19 @@ test("Akun: pagination klien 20 baris", async ({ page }) => {
     await expect(panel.getByText("1–20 dari 21")).toBeVisible();
     await panel.getByRole("button", { name: "Berikutnya" }).click();
     await expect(panel.getByText("21–21 dari 21")).toBeVisible();
-    await panel.getByRole("button", { name: "Sebelumnya" }).click();
+
+    // Filter Role reset ke halaman 1; gabung dengan Faskes dan Status (AND).
+    await panel.getByLabel("Filter role").selectOption("BIDAN_KELURAHAN");
     await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    const filterFaskes = panel.getByLabel("Filter faskes");
+    await filterFaskes.click();
+    await filterFaskes.fill(kel!.nama_kelurahan);
+    await page.getByRole("option", { name: kel!.nama_kelurahan, exact: true }).click();
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByLabel("Filter status").selectOption("aktif");
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByLabel("Filter status").selectOption("nonaktif");
+    await expect(panel.getByText("0 akun", { exact: true })).toBeVisible();
   } finally {
     for (const id of ids) {
       await admin.from("users").delete().eq("id", id);

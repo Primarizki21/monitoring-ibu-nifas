@@ -24,19 +24,28 @@ begin
 end $$;
 
 -- Daftar admin untuk filter tindakan: distinct di SQL, dikirim sebagai satu jsonb
--- agar tidak terpotong batas 1000 baris PostgREST.
+-- agar tidak terpotong batas 1000 baris PostgREST. Hanya Superadmin Dinkes yang boleh memanggil.
 create or replace function public.aktor_admin_unik()
 returns jsonb
-language sql
+language plpgsql
 stable
 set search_path = public
 as $$
-    select coalesce(jsonb_agg(nama order by nama), '[]'::jsonb)
-    from (
-        select distinct l.aktor_nama::text as nama
-        from log_audit_admin l
-        where l.aktor_nama <> ''
-    ) s;
+begin
+    if not exists (
+        select 1 from profil_saya() p where p.role = 'SUPERADMIN_DINKES'
+    ) then
+        raise exception 'Hanya Superadmin Dinkes yang boleh membaca daftar admin' using errcode = '42501';
+    end if;
+    return (
+        select coalesce(jsonb_agg(nama order by nama), '[]'::jsonb)
+        from (
+            select distinct l.aktor_nama::text as nama
+            from log_audit_admin l
+            where l.aktor_nama <> ''
+        ) s
+    );
+end;
 $$;
 
 grant execute on function public.aktor_admin_unik() to authenticated;
