@@ -371,10 +371,13 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     const baris = page.locator("table").first().getByRole("row", { name: new RegExp(`Akun Uji ${suf}`) });
     await expect(baris).toBeVisible();
 
-    // Konfirmasi buang perubahan memakai modal nested; fokus awal di tombol Buang perubahan.
+    // Konfirmasi buang perubahan lewat PilihCari; fokus awal di tombol Buang perubahan.
     await baris.getByRole("button", { name: "Edit akun" }).click();
     const modal = page.getByRole("dialog", { name: "Edit akun" });
-    await modal.getByLabel("Nama lengkap").fill("Nama Dibatalkan (UJI E2E)");
+    const comboPuskesmas = modal.locator('input[role="combobox"]').first();
+    await comboPuskesmas.click();
+    await comboPuskesmas.fill("Gundih");
+    await page.locator('[role="option"]', { hasText: "Puskesmas Gundih" }).first().click();
     await page.keyboard.press("Escape");
     const buang = page.getByRole("alertdialog", { name: "Buang perubahan?" });
     await expect(buang).toBeVisible();
@@ -384,16 +387,24 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     await modal.getByRole("button", { name: "Batal" }).click();
     await buang.getByRole("button", { name: "Buang perubahan" }).click();
     await expect(modal).toBeHidden();
-
-    // Auth gagal (email duplikat) -> seluruh baris users dikembalikan, bukan hanya email.
     await baris.getByRole("button", { name: "Edit akun" }).click();
+    await expect(modal.locator('input[name="puskesmas_id"]')).toHaveValue("");
+
+    // Auth gagal (email duplikat) -> seluruh baris users dikembalikan, termasuk pilihan PilihCari.
+    const comboUlang = modal.locator('input[role="combobox"]').first();
+    await comboUlang.click();
+    await comboUlang.fill("Gundih");
+    await page.locator('[role="option"]', { hasText: "Puskesmas Gundih" }).first().click();
     await modal.getByLabel("Nama lengkap").fill("Nama Gagal (UJI E2E)");
     await modal.getByLabel("Email").fill("dinkes@uji.test");
     await modal.getByRole("button", { name: "Simpan" }).click();
     await expect(modal.getByRole("alert")).toBeVisible();
-    const { data: setelahGagal } = await admin.from("users").select("nama_lengkap, email").eq("id", id).single();
+    await expect(comboUlang).toHaveValue("Puskesmas Gundih");
+    await expect(modal.locator('input[name="puskesmas_id"]')).not.toHaveValue("");
+    const { data: setelahGagal } = await admin.from("users").select("nama_lengkap, email, puskesmas_id").eq("id", id).single();
     expect(setelahGagal?.nama_lengkap).toBe(namaAwal);
     expect(setelahGagal?.email).toBe(emailAwal);
+    expect(setelahGagal?.puskesmas_id).toBeNull();
     await modal.getByRole("button", { name: "Batal" }).click();
     await buang.getByRole("button", { name: "Buang perubahan" }).click();
 
@@ -436,6 +447,9 @@ test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ pag
     await panel.getByRole("link", { name: "Berikutnya" }).click();
     await expect(page).toHaveURL(/apage=2/);
     await expect(panel.getByText("21–21 dari 21")).toBeVisible();
+    await page.goto(`/admin?aq=${encodeURIComponent(aktor)}&apage=99`);
+    await expect(page).not.toHaveURL(/apage=99/);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
     await panel.getByLabel("Filter tindakan").selectOption("ubah");
     await expect(page).toHaveURL(/aaksi=ubah/);
     await expect(panel.getByText("Tidak ada tindakan yang cocok.").first()).toBeVisible();
@@ -443,6 +457,28 @@ test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ pag
     await expect(page).not.toHaveURL(/aq=|aaksi=|apage=/);
   } finally {
     await admin.from("log_audit_admin").delete().eq("aktor_nama", aktor);
+  }
+});
+
+test("Tindakan admin: filter Admin memakai distinct SQL, bukan 1000 baris pertama", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const prefix = `UJI-DISTINCT-${Date.now().toString().slice(-6)}-`;
+  const aktorTerakhir = `${prefix}1000`;
+  const { error: eLog } = await admin.from("log_audit_admin").insert(
+    Array.from({ length: 1001 }, (_, i) => ({
+      aktor_nama: `${prefix}${String(i).padStart(4, "0")}`,
+      aktor_role: "SUPERADMIN_DINKES",
+      aksi: "tambah",
+      target_tabel: "users",
+    })),
+  );
+  expect(eLog).toBeNull();
+  try {
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    await expect(page.getByLabel("Filter admin").locator(`option[value="${aktorTerakhir}"]`)).toHaveCount(1);
+  } finally {
+    await admin.from("log_audit_admin").delete().like("aktor_nama", `${prefix}%`);
   }
 });
 

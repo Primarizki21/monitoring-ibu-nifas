@@ -117,7 +117,7 @@ function TabelPuskesmas({
 
   return (
     <section className="rounded-[var(--radius-kaca)] border border-garis bg-white p-5 sm:p-6">
-      <h2 className="font-display text-lg font-bold text-selat">Puskesmas</h2>
+      <h2 className="font-display text-lg font-semibold text-selat">Puskesmas</h2>
       <div className="mt-4 space-y-4">
         <Toolbar
           cari={cari}
@@ -137,7 +137,7 @@ function TabelPuskesmas({
         </Toolbar>
 
         <div className="hidden overflow-hidden lg:block">
-          <table className="w-full table-fixed text-left text-[13px]">
+          <table className="w-full table-fixed text-left text-xs">
             <thead className="border-y border-garis text-xs text-tinta-redup">
               <tr>
                 <th className="w-[38%] px-2 py-2.5 font-semibold">Nama</th>
@@ -153,7 +153,7 @@ function TabelPuskesmas({
                   <td className="truncate px-2 py-1.5">{p.kecamatan}</td>
                   <td className="truncate px-2 py-1.5 tabular-nums">{p.no_telp_operasional ?? "-"}</td>
                   <td className="px-2 py-1.5 text-right">
-                    <button type="button" onClick={() => setDipilih(p)} className="min-h-11 rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
+                    <button type="button" onClick={() => setDipilih(p)} className="min-h-11 rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
                   </td>
                 </tr>
               ))}
@@ -234,7 +234,7 @@ function TabelRs({
 
   return (
     <section className="rounded-[var(--radius-kaca)] border border-garis bg-white p-5 sm:p-6">
-      <h2 className="font-display text-lg font-bold text-selat">Rumah sakit</h2>
+      <h2 className="font-display text-lg font-semibold text-selat">Rumah sakit</h2>
       <div className="mt-4 space-y-4">
         <Toolbar
           cari={cari}
@@ -261,7 +261,7 @@ function TabelRs({
         </Toolbar>
 
         <div className="hidden overflow-hidden lg:block">
-          <table className="w-full table-fixed text-left text-[13px]">
+          <table className="w-full table-fixed text-left text-xs">
             <thead className="border-y border-garis text-xs text-tinta-redup">
               <tr>
                 <th className="w-[27%] px-2 py-2.5 font-semibold">Nama</th>
@@ -279,7 +279,7 @@ function TabelRs({
                   <td className="truncate px-2 py-1.5">{r.kecamatan ?? "-"}</td>
                   <td className="truncate px-2 py-1.5 text-tinta-redup" title={r.alamat_rs ?? undefined}>{r.alamat_rs ?? "-"}</td>
                   <td className="px-2 py-1.5 text-right">
-                    <button type="button" onClick={() => setDipilih(r)} className="min-h-11 rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
+                    <button type="button" onClick={() => setDipilih(r)} className="min-h-11 rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
                   </td>
                 </tr>
               ))}
@@ -365,7 +365,7 @@ function TabelKelurahan({
 
   return (
     <section className="rounded-[var(--radius-kaca)] border border-garis bg-white p-5 sm:p-6">
-      <h2 className="font-display text-lg font-bold text-selat">Kelurahan</h2>
+      <h2 className="font-display text-lg font-semibold text-selat">Kelurahan</h2>
       <div className="mt-4 space-y-4">
         <Toolbar
           cari={cari}
@@ -385,7 +385,7 @@ function TabelKelurahan({
         </Toolbar>
 
         <div className="hidden overflow-hidden lg:block">
-          <table className="w-full table-fixed text-left text-[13px]">
+          <table className="w-full table-fixed text-left text-xs">
             <thead className="border-y border-garis text-xs text-tinta-redup">
               <tr>
                 <th className="w-[34%] px-2 py-2.5 font-semibold">Kelurahan</th>
@@ -401,7 +401,7 @@ function TabelKelurahan({
                   <td className="truncate px-2 py-1.5">{k.kecamatan}</td>
                   <td className="truncate px-2 py-1.5" title={namaPuskesmas.get(k.puskesmas_id) ?? "-"}>{namaPuskesmas.get(k.puskesmas_id) ?? "-"}</td>
                   <td className="px-2 py-1.5 text-right">
-                    <button type="button" onClick={() => setDipilih(k)} className="min-h-11 rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
+                    <button type="button" onClick={() => setDipilih(k)} className="min-h-11 rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
                   </td>
                 </tr>
               ))}

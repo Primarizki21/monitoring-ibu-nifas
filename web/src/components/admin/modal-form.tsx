@@ -146,7 +146,7 @@ export function ModalForm({
         <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-garis px-5 py-4 sm:px-6">
             <div className="min-w-0">
-              <h2 className="font-display text-xl font-bold text-selat-tua">{judul}</h2>
+              <h2 className="font-display text-lg font-semibold text-selat-tua">{judul}</h2>
               {subjudul && <p className="mt-0.5 text-xs text-tinta-redup">{subjudul}</p>}
             </div>
             <button
@@ -193,7 +193,7 @@ export function ModalForm({
           className="fixed inset-0 z-[60] grid place-items-center bg-tinta/45 p-4"
         >
           <div className="w-full max-w-sm rounded-[var(--radius-kaca)] border border-garis bg-white p-6">
-            <h2 className="font-display text-xl font-bold text-selat-tua">Buang perubahan?</h2>
+            <h2 className="font-display text-lg font-semibold text-selat-tua">Buang perubahan?</h2>
             <p className="mt-2 text-sm text-tinta-redup">
               Perubahan pada form ini belum disimpan. Jika dibuang, semua perubahan akan hilang.
             </p>

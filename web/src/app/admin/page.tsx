@@ -324,7 +324,7 @@ export default async function AdminPage({
       .order("created_at", { ascending: false })
       .returns<PenggunaAdmin[]>(),
     auditQuery.returns<AuditAdmin[]>(),
-    db.from("log_audit_admin").select("aktor_nama").order("aktor_nama").limit(1000),
+    db.rpc("aktor_admin_unik"),
     bacaStatusCron(db),
     cekNomorPengirim(),
     createAdminClient()
@@ -337,7 +337,12 @@ export default async function AdminPage({
   const pengguna = data ?? [];
   const audit = auditHasil.data ?? [];
   const totalAudit = auditHasil.count ?? 0;
-  const aktorOptions = [...new Set((aktorHasil.data ?? []).map((a) => a.aktor_nama).filter(Boolean))].sort((a, b) => a.localeCompare(b, "id"));
+  const totalHalamanAudit = Math.max(1, Math.ceil(totalAudit / PER_HALAMAN_TINDAKAN));
+  if (halamanAudit > totalHalamanAudit) redirect(hrefHalamanAudit(totalHalamanAudit));
+  const aktorOptions = ((aktorHasil.data as string[] | null) ?? [])
+    .filter(Boolean)
+    .slice()
+    .sort((a, b) => a.localeCompare(b, "id"));
   if (aaktor && !aktorOptions.includes(aaktor)) aktorOptions.unshift(aaktor);
 
   function hrefHalamanAudit(halaman: number) {
@@ -357,7 +362,7 @@ export default async function AdminPage({
       <main className="mx-auto max-w-6xl space-y-4 px-3 pb-12 pt-6 sm:px-4">
         <header className="px-1">
           <p className="text-sm font-medium text-selat-muda">Dinas Kesehatan Kota Surabaya</p>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-selat-tua sm:text-3xl">Master faskes &amp; akun</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-selat-tua">Master faskes &amp; akun</h1>
           <p className="mt-1 max-w-[70ch] text-sm text-tinta-redup">
             {master.puskesmas.length} Puskesmas, {master.kelurahan.length} kelurahan, {master.rs.length} RS, {pengguna.length} akun tenaga kesehatan. Waktu dalam WIB.
           </p>
@@ -415,13 +420,13 @@ export default async function AdminPage({
         />
 
         <section className="rounded-[var(--radius-kaca)] border border-garis bg-white p-5 sm:p-6">
-          <h2 className="font-display text-lg font-bold text-selat">Tindakan admin</h2>
+          <h2 className="font-display text-lg font-semibold text-selat">Tindakan admin</h2>
           <p className="mt-1 text-sm text-tinta-redup">Perubahan terbaru master faskes dan akun. Waktu dalam WIB.</p>
           <div className="mt-4 space-y-4">
             <TindakanToolbar aktorOptions={aktorOptions} />
 
             <div className="hidden overflow-hidden lg:block">
-              <table className="w-full table-fixed text-left text-[13px]">
+              <table className="w-full table-fixed text-left text-xs">
                 <thead className="border-y border-garis text-xs text-tinta-redup">
                   <tr>
                     <th className="w-[24%] px-2 py-2.5 font-semibold">Waktu</th>

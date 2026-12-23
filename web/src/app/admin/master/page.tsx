@@ -130,7 +130,7 @@ export default async function MasterPage() {
 
         <header className="px-1">
           <p className="text-sm font-medium text-selat-muda">Dinas Kesehatan Kota Surabaya</p>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-selat-tua sm:text-3xl">Kelola master faskes</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-selat-tua">Kelola master faskes</h1>
           <p className="mt-1 max-w-[70ch] text-sm text-tinta-redup">Ubah nama, wilayah, kontak, dan puskesmas pembina. Perubahan langsung dipakai form KRS dan filter dashboard.</p>
         </header>
 

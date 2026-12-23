@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Field } from "@/components/form";
 import { InputSandi } from "@/components/input-sandi";
@@ -53,6 +54,8 @@ export function DaftarAkun({
   const [halaman, setHalaman] = useState(1);
   const [dipilih, setDipilih] = useState<PenggunaAdmin | null>(null);
   const [pesan, setPesan] = useState("");
+  const router = useRouter();
+  const pathname = usePathname();
 
   const opsiFaskes = useMemo(() => {
     const map = new Map<string, string>();
@@ -97,10 +100,19 @@ export function DaftarAkun({
     setHalaman(1);
   }
 
+  function bersihkanPesanUrl() {
+    const p = new URLSearchParams(window.location.search);
+    if (!p.has("ok") && !p.has("error")) return;
+    p.delete("ok");
+    p.delete("error");
+    const qs = p.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
   return (
     <section className="rounded-[var(--radius-kaca)] border border-garis bg-white">
       <div className="p-5 sm:p-6">
-        <h2 className="font-display text-lg font-bold text-selat">Akun tenaga kesehatan</h2>
+        <h2 className="font-display text-lg font-semibold text-selat">Akun tenaga kesehatan</h2>
         <p className="mt-1 text-sm text-tinta-redup">
           Akun nonaktif tidak bisa login. Akun sendiri tidak bisa dinonaktifkan. Urut terbaru lebih dulu.
         </p>
@@ -227,7 +239,7 @@ export function DaftarAkun({
                         <td className="px-1.5 py-1.5 leading-tight" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
                         <td className="px-1.5 py-1.5 leading-tight" title={f.label}>{f.label}</td>
                         <td className="px-1.5 py-1.5">
-                          <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
+                          <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
                             {u.is_active ? "Aktif" : "Nonaktif"}
                           </span>
                         </td>
@@ -237,18 +249,18 @@ export function DaftarAkun({
                             <button
                               type="button"
                               onClick={() => setDipilih(u)}
-                              className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-selat-tua hover:bg-selat-50"
+                              className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-selat-tua hover:bg-selat-50"
                             >
                               Edit akun
                             </button>
-                            <form action={aksiUbahAktif}>
+                            <form action={aksiUbahAktif} onSubmit={() => setPesan("")}>
                               <input type="hidden" name="id" value={u.id} />
                               <input type="hidden" name="aktif" value={String(!u.is_active)} />
                               <button
                                 type="submit"
                                 disabled={u.id === profilId}
                                 title={u.id === profilId ? "Akun sendiri tidak bisa dinonaktifkan" : undefined}
-                                className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2.5 py-1 text-[11px] font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
+                                className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
                               >
                                 {u.is_active ? "Nonaktifkan" : "Aktifkan"}
                               </button>
@@ -269,7 +281,7 @@ export function DaftarAkun({
                   <article key={u.id} className="rounded-2xl border border-garis bg-white p-4">
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="font-semibold text-tinta">{u.nama_lengkap}</h3>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
+                      <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
                         {u.is_active ? "Aktif" : "Nonaktif"}
                       </span>
                     </div>
@@ -287,7 +299,7 @@ export function DaftarAkun({
                       >
                         Edit akun
                       </button>
-                      <form action={aksiUbahAktif}>
+                      <form action={aksiUbahAktif} onSubmit={() => setPesan("")}>
                         <input type="hidden" name="id" value={u.id} />
                         <input type="hidden" name="aktif" value={String(!u.is_active)} />
                         <button
@@ -316,7 +328,10 @@ export function DaftarAkun({
           subjudul={`${dipilih.nama_lengkap} - ${LABEL_ROLE[dipilih.role]}`}
           action={aksiUbahAkun}
           onClose={() => setDipilih(null)}
-          onSuccess={(s) => setPesan(s.pesan ?? "Akun diperbarui.")}
+          onSuccess={(s) => {
+            setPesan(s.pesan ?? "Akun diperbarui.");
+            bersihkanPesanUrl();
+          }}
         >
           <input type="hidden" name="id" value={dipilih.id} />
           <Field label="Nama lengkap" wajib>

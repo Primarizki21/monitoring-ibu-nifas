@@ -34,7 +34,7 @@ export function TambahForm({
 
   return (
     <section className="rounded-[var(--radius-kaca)] border border-garis bg-white p-5 sm:p-6">
-      <h2 className="font-display text-lg font-bold text-selat">Tambah data &amp; akun</h2>
+      <h2 className="font-display text-lg font-semibold text-selat">Tambah data &amp; akun</h2>
       <p className="mt-1 text-sm text-tinta-redup">
         Pilih salah satu form. Hanya form yang dipilih yang ditampilkan.
       </p>
