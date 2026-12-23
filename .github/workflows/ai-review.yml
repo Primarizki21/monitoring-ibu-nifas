@@ -196,7 +196,7 @@ jobs:
             echo "Untuk ## Celah test, isi hanya celah test yang terbukti dari materi; jika tidak ada atau file test tidak terlampir, tulis 'Tidak ada yang terbukti'."
             echo
             echo "Status mergeable PR (dari GitHub): $MERGEABLE"
-            echo "Review parsial (konteks terpotong: diff besar, file biner, atau lampiran melebihi kuota): $PARTIAL (file yang tidak sempat direview wajib disebutkan)"
+            echo "Review parsial (patch terpotong karena diff > 200 KB): $PARTIAL. File yang tidak terlampir utuh tercantum di bawah; jangan jadikan ketiadaannya sebagai warning."
             echo "File berubah yang tidak terlampir utuh:"
             cat "$RUNNER_TEMP/skipped-files.txt"
             echo
