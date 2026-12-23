@@ -479,8 +479,13 @@ test("Akun: pagination klien 20 baris", async ({ page }) => {
     await expect(panel.getByText("1–20 dari 21")).toBeVisible();
     await panel.getByLabel("Filter status").selectOption("aktif");
     await expect(panel.getByText("1–20 dari 21")).toBeVisible();
-    await panel.getByLabel("Filter status").selectOption("nonaktif");
-    await expect(panel.getByText("0 akun", { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "Nonaktifkan" }).first().click();
+    const dialogNonaktif = page.getByRole("dialog", { name: "Nonaktifkan akun?" });
+    await expect(dialogNonaktif).toBeVisible();
+    await dialogNonaktif.getByRole("button", { name: "Nonaktifkan" }).click();
+    await expect(page.getByRole("status")).toContainText("Akun dinonaktifkan.");
+    const { data: statusAkun } = await admin.from("users").select("is_active").like("email", `pagin-${suf}-%`);
+    expect(statusAkun?.filter((u) => !u.is_active)).toHaveLength(1);
   } finally {
     for (const id of ids) {
       await admin.from("users").delete().eq("id", id);
@@ -531,6 +536,15 @@ test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ pag
   } finally {
     await admin.from("log_audit_admin").delete().eq("aktor_nama", aktor);
   }
+});
+
+test("RPC aktor_admin_unik menolak role non-Superadmin", async () => {
+  const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { error: eLogin } = await anon.auth.signInWithPassword({ email: "bidan.rs@uji.test", password: process.env.AKUN_UJI_PASSWORD! });
+  expect(eLogin).toBeNull();
+  const { error } = await anon.rpc("aktor_admin_unik");
+  expect(error).not.toBeNull();
+  expect(error?.message ?? "").toMatch(/Superadmin|permission|42501/i);
 });
 
 test("Tindakan admin: filter Admin memakai distinct SQL, bukan 1000 baris pertama", async ({ page }) => {

@@ -53,6 +53,7 @@ export function DaftarAkun({
   const [filterStatus, setFilterStatus] = useState("");
   const [halaman, setHalaman] = useState(1);
   const [dipilih, setDipilih] = useState<PenggunaAdmin | null>(null);
+  const [konfirmasiAktif, setKonfirmasiAktif] = useState<{ id: string; nama: string; aktif: boolean } | null>(null);
   const [pesan, setPesan] = useState("");
   const router = useRouter();
   const pathname = usePathname();
@@ -253,18 +254,15 @@ export function DaftarAkun({
                             >
                               Edit akun
                             </button>
-                            <form action={aksiUbahAktif} onSubmit={() => setPesan("")}>
-                              <input type="hidden" name="id" value={u.id} />
-                              <input type="hidden" name="aktif" value={String(!u.is_active)} />
-                              <button
-                                type="submit"
-                                disabled={u.id === profilId}
-                                title={u.id === profilId ? "Akun sendiri tidak bisa dinonaktifkan" : undefined}
-                                className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
-                              >
-                                {u.is_active ? "Nonaktifkan" : "Aktifkan"}
-                              </button>
-                            </form>
+                            <button
+                              type="button"
+                              onClick={() => setKonfirmasiAktif({ id: u.id, nama: u.nama_lengkap, aktif: !u.is_active })}
+                              disabled={u.id === profilId}
+                              title={u.id === profilId ? "Akun sendiri tidak bisa dinonaktifkan" : undefined}
+                              className="min-h-11 whitespace-nowrap rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-tinta-redup hover:bg-kapas disabled:cursor-not-allowed disabled:opacity-45"
+                            >
+                              {u.is_active ? "Nonaktifkan" : "Aktifkan"}
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -299,17 +297,14 @@ export function DaftarAkun({
                       >
                         Edit akun
                       </button>
-                      <form action={aksiUbahAktif} onSubmit={() => setPesan("")}>
-                        <input type="hidden" name="id" value={u.id} />
-                        <input type="hidden" name="aktif" value={String(!u.is_active)} />
-                        <button
-                          type="submit"
-                          disabled={u.id === profilId}
-                          className="btn-secondary min-h-11 w-full justify-center text-xs disabled:cursor-not-allowed disabled:opacity-45"
-                        >
-                          {u.is_active ? "Nonaktifkan" : "Aktifkan"}
-                        </button>
-                      </form>
+                      <button
+                        type="button"
+                        onClick={() => setKonfirmasiAktif({ id: u.id, nama: u.nama_lengkap, aktif: !u.is_active })}
+                        disabled={u.id === profilId}
+                        className="btn-secondary min-h-11 w-full justify-center text-xs disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        {u.is_active ? "Nonaktifkan" : "Aktifkan"}
+                      </button>
                     </div>
                   </article>
                 );
@@ -392,6 +387,36 @@ export function DaftarAkun({
             </Field>
           </div>
         </ModalForm>
+      )}
+
+      {konfirmasiAktif && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-tinta/45 p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setKonfirmasiAktif(null);
+          }}
+        >
+          <div role="dialog" aria-modal="true" aria-label={konfirmasiAktif.aktif ? "Aktifkan akun?" : "Nonaktifkan akun?"} className="w-full max-w-sm rounded-[var(--radius-kaca)] border border-garis bg-white p-6">
+            <h2 className="font-display text-lg font-semibold text-selat-tua">
+              {konfirmasiAktif.aktif ? "Aktifkan akun?" : "Nonaktifkan akun?"}
+            </h2>
+            <p className="mt-2 text-sm text-tinta-redup">
+              {konfirmasiAktif.aktif
+                ? `${konfirmasiAktif.nama} bisa login dan mengakses data kembali.`
+                : `${konfirmasiAktif.nama} tidak bisa login sampai diaktifkan kembali.`}
+            </p>
+            <form action={aksiUbahAktif} className="mt-5 flex justify-end gap-2">
+              <input type="hidden" name="id" value={konfirmasiAktif.id} />
+              <input type="hidden" name="aktif" value={String(konfirmasiAktif.aktif)} />
+              <button type="button" autoFocus onClick={() => setKonfirmasiAktif(null)} className="btn-secondary min-h-11 px-4 py-2 text-sm">
+                Batal
+              </button>
+              <button type="submit" className="btn-primary min-h-11 px-4 py-2 text-sm">
+                {konfirmasiAktif.aktif ? "Aktifkan" : "Nonaktifkan"}
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </section>
   );
