@@ -51,7 +51,6 @@ export function ModalForm({
   const konfirmasiUtamaRef = useRef<HTMLButtonElement>(null);
   const awalRef = useRef("");
   const kirimRef = useRef<FormData | null>(null);
-  const gagalSebelumRef = useRef<string | undefined>(undefined);
   const fokusSebelumRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -66,10 +65,9 @@ export function ModalForm({
   }, []);
 
   useEffect(() => {
-    if (state.error && state.error !== gagalSebelumRef.current && formRef.current && kirimRef.current) {
+    if (state.error && formRef.current && kirimRef.current) {
       pulihkanIsian(formRef.current, kirimRef.current);
     }
-    gagalSebelumRef.current = state.error;
     if (!state.ok) return;
     onSuccess?.(state);
     onClose();

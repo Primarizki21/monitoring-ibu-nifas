@@ -122,7 +122,7 @@ function TabelPuskesmas({
         <Toolbar
           cari={cari}
           setCari={(v) => { setCari(v); setHalaman(1); }}
-          placeholder="Cari nama atau kecamatan"
+          placeholder="Cari nama, kecamatan, atau telepon"
           jumlah={tersaring.length}
           adaFilter={adaFilter}
           hapusFilter={() => { setCari(""); setKecamatan(""); setHalaman(1); }}
@@ -239,7 +239,7 @@ function TabelRs({
         <Toolbar
           cari={cari}
           setCari={(v) => { setCari(v); setHalaman(1); }}
-          placeholder="Cari nama, tipe, atau kecamatan"
+          placeholder="Cari nama, tipe, kecamatan, atau alamat"
           jumlah={tersaring.length}
           adaFilter={adaFilter}
           hapusFilter={() => { setCari(""); setTipe(""); setKecamatan(""); setHalaman(1); }}
@@ -370,7 +370,7 @@ function TabelKelurahan({
         <Toolbar
           cari={cari}
           setCari={(v) => { setCari(v); setHalaman(1); }}
-          placeholder="Cari kelurahan atau kecamatan"
+          placeholder="Cari kelurahan, kecamatan, atau Puskesmas"
           jumlah={tersaring.length}
           adaFilter={adaFilter}
           hapusFilter={() => { setCari(""); setFilterPuskesmas(""); setHalaman(1); }}

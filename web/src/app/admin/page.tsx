@@ -343,6 +343,12 @@ export default async function AdminPage({
     .filter(Boolean)
     .slice()
     .sort((a, b) => a.localeCompare(b, "id"));
+  if (aktorOptions.length === 0) {
+    for (const a of audit) {
+      if (a.aktor_nama && !aktorOptions.includes(a.aktor_nama)) aktorOptions.push(a.aktor_nama);
+    }
+    aktorOptions.sort((a, b) => a.localeCompare(b, "id"));
+  }
   if (aaktor && !aktorOptions.includes(aaktor)) aktorOptions.unshift(aaktor);
 
   function hrefHalamanAudit(halaman: number) {

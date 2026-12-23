@@ -405,6 +405,15 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     expect(setelahGagal?.nama_lengkap).toBe(namaAwal);
     expect(setelahGagal?.email).toBe(emailAwal);
     expect(setelahGagal?.puskesmas_id).toBeNull();
+
+    // Submit ulang dengan pesan error yang sama tetap memulihkan isian form.
+    const responseKedua = page.waitForResponse((r) => r.request().method() === "POST");
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await responseKedua;
+    await expect(modal.getByRole("alert")).toBeVisible();
+    await expect(modal.getByLabel("Nama lengkap")).toHaveValue("Nama Gagal (UJI E2E)");
+    await expect(comboUlang).toHaveValue("Puskesmas Gundih");
+
     await modal.getByRole("button", { name: "Batal" }).click();
     await buang.getByRole("button", { name: "Buang perubahan" }).click();
 
