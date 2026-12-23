@@ -437,7 +437,7 @@ export default async function AdminPage({
           <div className="mt-4 space-y-4">
             {aktorHasil.error && (
               <p role="alert" className="rounded-xl bg-bahaya-50 px-3 py-2.5 text-sm font-semibold text-bahaya">
-                Daftar admin untuk filter belum tersedia karena fungsi database belum dimigrasi. Terapkan migrasi terbaru agar daftar admin lengkap.
+                Daftar admin untuk filter belum tersedia ({aktorHasil.error.message}). Terapkan migrasi database terbaru atau periksa izin database.
               </p>
             )}
             <TindakanToolbar aktorOptions={aktorOptions} />
@@ -446,7 +446,7 @@ export default async function AdminPage({
               <table className="w-full table-fixed text-left text-xs">
                 <thead className="border-y border-garis text-xs text-tinta-redup">
                   <tr>
-                    <th className="w-[24%] px-2 py-2.5 font-semibold">Waktu</th>
+                    <th className="w-[24%] px-2 py-2.5 text-right font-semibold">Waktu</th>
                     <th className="w-[30%] px-2 py-2.5 font-semibold">Admin</th>
                     <th className="w-[24%] px-2 py-2.5 font-semibold">Tindakan</th>
                     <th className="w-[22%] px-2 py-2.5 font-semibold">Target</th>
@@ -460,7 +460,7 @@ export default async function AdminPage({
                   ) : (
                     audit.map((a) => (
                       <tr key={a.id} className="hover:bg-kapas/50">
-                        <td className="truncate px-2 py-3 tabular-nums text-tinta-redup">{WAKTU_AUDIT.format(new Date(a.created_at))}</td>
+                        <td className="truncate px-2 py-3 text-right tabular-nums text-tinta-redup">{WAKTU_AUDIT.format(new Date(a.created_at))}</td>
                         <td className="truncate px-2 py-3" title={a.aktor_nama}>{a.aktor_nama}</td>
                         <td className="truncate px-2 py-3">{LABEL_AKSI[a.aksi] ?? a.aksi}</td>
                         <td className="truncate px-2 py-3">{LABEL_TARGET[a.target_tabel] ?? a.target_tabel}</td>

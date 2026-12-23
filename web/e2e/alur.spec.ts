@@ -586,6 +586,15 @@ test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ pag
   }
 });
 
+test("Tindakan admin: alert dan fallback bila migrasi RPC belum diterapkan", async ({ page }) => {
+  test.skip(await migrasiAktorTersedia(), "RPC aktor_admin_unik sudah tersedia; jalur fallback hanya untuk DB belum termigrasi.");
+  await masuk(page, "dinkes@uji.test");
+  await page.goto("/admin");
+  const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tindakan admin" }) });
+  await expect(panel.getByRole("alert")).toContainText("Daftar admin untuk filter belum tersedia");
+  await expect(panel.getByLabel("Filter admin")).toBeVisible();
+});
+
 test("RPC aktor_admin_unik menolak role non-Superadmin", async () => {
   test.skip(!(await migrasiAktorTersedia()), "Migrasi aktor_admin_unik belum diterapkan di database ini.");
   const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });

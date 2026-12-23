@@ -258,11 +258,11 @@ export function DaftarAkun({
                   <tr>
                     <th className="px-1.5 py-2.5 font-semibold">Nama</th>
                     <th className="px-1.5 py-2.5 font-semibold">Email</th>
-                    <th className="px-1.5 py-2.5 font-semibold">WhatsApp</th>
+                    <th className="px-1.5 py-2.5 text-right font-semibold">WhatsApp</th>
                     <th className="px-1.5 py-2.5 font-semibold">Role</th>
                     <th className="px-1.5 py-2.5 font-semibold">Faskes</th>
                     <th className="px-1.5 py-2.5 font-semibold">Status</th>
-                    <th className="px-1.5 py-2.5 font-semibold">Dibuat</th>
+                    <th className="px-1.5 py-2.5 text-right font-semibold">Dibuat</th>
                     <th className="px-1.5 py-2.5 text-right font-semibold">Aksi</th>
                   </tr>
                 </thead>
@@ -273,7 +273,7 @@ export function DaftarAkun({
                       <tr key={u.id} className="transition-colors hover:bg-kapas/50">
                         <td className="px-1.5 py-1.5 font-semibold leading-tight">{u.nama_lengkap}</td>
                         <td className="truncate px-1.5 py-1.5 text-tinta-redup" title={u.email}>{u.email}</td>
-                        <td className="px-1.5 py-1.5 whitespace-nowrap tabular-nums">{u.no_whatsapp}</td>
+                        <td className="px-1.5 py-1.5 whitespace-nowrap text-right tabular-nums">{u.no_whatsapp}</td>
                         <td className="px-1.5 py-1.5 leading-tight" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
                         <td className="px-1.5 py-1.5 leading-tight" title={f.label}>{f.label}</td>
                         <td className="px-1.5 py-1.5">
@@ -281,7 +281,7 @@ export function DaftarAkun({
                             {u.is_active ? "Aktif" : "Nonaktif"}
                           </span>
                         </td>
-                        <td className="truncate px-1.5 py-1.5 whitespace-nowrap tabular-nums text-tinta-redup">{WAKTU.format(new Date(u.created_at))}</td>
+                        <td className="truncate px-1.5 py-1.5 whitespace-nowrap text-right tabular-nums text-tinta-redup">{WAKTU.format(new Date(u.created_at))}</td>
                         <td className="px-1.5 py-1.5">
                           <div className="flex items-center justify-end gap-1.5">
                             <button

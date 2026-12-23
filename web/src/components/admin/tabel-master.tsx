@@ -142,7 +142,7 @@ function TabelPuskesmas({
               <tr>
                 <th className="w-[38%] px-2 py-2.5 font-semibold">Nama</th>
                 <th className="w-[26%] px-2 py-2.5 font-semibold">Kecamatan</th>
-                <th className="w-[24%] px-2 py-2.5 font-semibold">Telepon</th>
+                <th className="w-[24%] px-2 py-2.5 text-right font-semibold">Telepon</th>
                 <th className="w-[12%] px-2 py-2.5 text-right font-semibold">Aksi</th>
               </tr>
             </thead>
@@ -151,7 +151,7 @@ function TabelPuskesmas({
                 <tr key={p.id} className="hover:bg-kapas/50">
                   <td className="truncate px-2 py-1.5 font-semibold" title={p.nama_puskesmas}>{p.nama_puskesmas}</td>
                   <td className="truncate px-2 py-1.5">{p.kecamatan}</td>
-                  <td className="truncate px-2 py-1.5 tabular-nums">{p.no_telp_operasional ?? "-"}</td>
+                  <td className="truncate px-2 py-1.5 text-right tabular-nums">{p.no_telp_operasional ?? "-"}</td>
                   <td className="px-2 py-1.5 text-right">
                     <button type="button" onClick={() => setDipilih(p)} className="min-h-11 rounded-lg border border-garis bg-white px-2 py-1 text-xs font-semibold text-selat-tua hover:bg-selat-50">Edit</button>
                   </td>
