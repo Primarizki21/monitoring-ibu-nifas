@@ -400,6 +400,7 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     await expect(buang.getByRole("button", { name: "Buang perubahan" })).toBeFocused();
     await buang.getByRole("button", { name: "Lanjut mengedit" }).click();
     await expect(modal).toBeVisible();
+    await expect(comboPuskesmas).toBeFocused();
     await modal.getByRole("button", { name: "Batal" }).click();
     await buang.getByRole("button", { name: "Buang perubahan" }).click();
     await expect(modal).toBeHidden();
@@ -557,6 +558,15 @@ test("Tindakan admin: filter dan pagination server-side lewat URL", async ({ pag
     await expect(page).toHaveURL(/aaksi=ubah/);
     await panel.getByRole("button", { name: "Hapus filter" }).click();
     await expect(page).not.toHaveURL(/atarget=|aaksi=/);
+
+    // Ketik aq lalu ganti filter sebelum debounce selesai: keduanya tetap tergabung AND.
+    await panel.getByPlaceholder("Cari nama admin").fill(aktor);
+    await panel.getByLabel("Filter target").selectOption("users");
+    await expect(page).toHaveURL(/atarget=users/);
+    await expect(page).toHaveURL(/aq=/);
+    await expect(panel.getByText("1–20 dari 21")).toBeVisible();
+    await panel.getByRole("button", { name: "Hapus filter" }).click();
+    await expect(page).not.toHaveURL(/atarget=|aq=/);
   } finally {
     await admin.from("log_audit_admin").delete().eq("aktor_nama", aktor);
   }

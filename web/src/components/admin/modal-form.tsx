@@ -53,6 +53,8 @@ export function ModalForm({
   const wadahRef = useRef<HTMLDivElement>(null);
   const konfirmasiRef = useRef<HTMLDivElement>(null);
   const konfirmasiUtamaRef = useRef<HTMLButtonElement>(null);
+  const fokusSebelumKonfirmasiRef = useRef<HTMLElement | null>(null);
+  const sebelumnyaKonfirmasiRef = useRef(false);
   const awalRef = useRef("");
   const kotorRef = useRef(false);
   const kirimRef = useRef<FormData | null>(null);
@@ -79,8 +81,16 @@ export function ModalForm({
   }, [state, onSuccess, onClose]);
 
   useEffect(() => {
-    if (!konfirmasi) return;
-    konfirmasiUtamaRef.current?.focus();
+    if (konfirmasi) {
+      sebelumnyaKonfirmasiRef.current = true;
+      konfirmasiUtamaRef.current?.focus();
+      return;
+    }
+    if (!sebelumnyaKonfirmasiRef.current) return;
+    sebelumnyaKonfirmasiRef.current = false;
+    const target = fokusSebelumKonfirmasiRef.current;
+    if (target?.isConnected) target.focus();
+    else wadahRef.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea, button')?.focus();
   }, [konfirmasi]);
 
   const adaPerubahan = useCallback(() => {
@@ -90,8 +100,10 @@ export function ModalForm({
   }, []);
 
   const mintaTutup = useCallback(() => {
-    if (adaPerubahan()) setKonfirmasi(true);
-    else onClose();
+    if (adaPerubahan()) {
+      fokusSebelumKonfirmasiRef.current = document.activeElement as HTMLElement | null;
+      setKonfirmasi(true);
+    } else onClose();
   }, [adaPerubahan, onClose]);
 
   useEffect(() => {

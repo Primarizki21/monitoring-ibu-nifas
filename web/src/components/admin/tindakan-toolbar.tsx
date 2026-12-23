@@ -16,6 +16,7 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
   const searchParams = useSearchParams();
   const [cari, setCari] = useState(rapikanAq(searchParams.get("aq") ?? ""));
   const timerRef = useRef<number | null>(null);
+  const riwayatRef = useRef(false);
   const paramsRef = useRef(new URLSearchParams(searchParams.toString()));
 
   function gantiParam(kunci: string, nilai: string) {
@@ -37,10 +38,24 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
   }
 
   useEffect(() => {
+    function onPop() {
+      riwayatRef.current = true;
+    }
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
     paramsRef.current = new URLSearchParams(searchParams.toString());
+    if (riwayatRef.current) {
+      riwayatRef.current = false;
+      setCari(rapikanAq(searchParams.get("aq") ?? ""));
+      window.clearTimeout(timerRef.current ?? undefined);
+      timerRef.current = null;
+      return;
+    }
+    if (timerRef.current !== null) return;
     setCari(rapikanAq(searchParams.get("aq") ?? ""));
-    window.clearTimeout(timerRef.current ?? undefined);
-    timerRef.current = null;
   }, [searchParams]);
 
   useEffect(
