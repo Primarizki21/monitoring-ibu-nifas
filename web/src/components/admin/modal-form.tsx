@@ -7,10 +7,14 @@ export type ActionState = { ok?: boolean; error?: string; pesan?: string };
 
 function serialisasi(form: HTMLFormElement) {
   const data = new FormData(form);
-  return [...data.entries()]
+  const isian = [...data.entries()]
     .map(([k, v]) => `${k}=${typeof v === "string" ? v : v.name}`)
     .sort()
     .join("&");
+  const kueri = [...form.querySelectorAll<HTMLInputElement>('input[role="combobox"]')]
+    .map((el, i) => `__combo${i}=${el.value}`)
+    .join("&");
+  return `${isian}&${kueri}`;
 }
 
 function pulihkanIsian(form: HTMLFormElement, data: FormData) {
@@ -50,6 +54,7 @@ export function ModalForm({
   const konfirmasiRef = useRef<HTMLDivElement>(null);
   const konfirmasiUtamaRef = useRef<HTMLButtonElement>(null);
   const awalRef = useRef("");
+  const kotorRef = useRef(false);
   const kirimRef = useRef<FormData | null>(null);
   const fokusSebelumRef = useRef<HTMLElement | null>(null);
 
@@ -81,7 +86,7 @@ export function ModalForm({
   const adaPerubahan = useCallback(() => {
     const form = formRef.current;
     if (!form) return false;
-    return serialisasi(form) !== awalRef.current;
+    return kotorRef.current || serialisasi(form) !== awalRef.current;
   }, []);
 
   const mintaTutup = useCallback(() => {
@@ -141,7 +146,7 @@ export function ModalForm({
         aria-label={judul}
         className="my-auto w-full max-w-[560px] rounded-[var(--radius-kaca)] border border-garis bg-white"
       >
-        <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <form ref={formRef} action={formAction} onSubmit={handleSubmit} onInput={() => { kotorRef.current = true; }} className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-garis px-5 py-4 sm:px-6">
             <div className="min-w-0">
               <h2 className="font-display text-lg font-semibold text-selat-tua">{judul}</h2>

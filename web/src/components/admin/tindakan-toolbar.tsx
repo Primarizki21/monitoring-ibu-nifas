@@ -10,7 +10,8 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [cari, setCari] = useState(searchParams.get("aq") ?? "");
+  const aqAwal = (searchParams.get("aq") ?? "").trim().slice(0, 100).replace(/[%_]/g, " ");
+  const [cari, setCari] = useState(aqAwal);
   const lewatiCariRef = useRef(false);
   const ketikRef = useRef(0);
 
@@ -24,7 +25,7 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
   }
 
   useEffect(() => {
-    const diUrl = searchParams.get("aq") ?? "";
+    const diUrl = (searchParams.get("aq") ?? "").trim().slice(0, 100).replace(/[%_]/g, " ");
     if (diUrl === cari) return;
     if (Date.now() - ketikRef.current < 600) return;
     setCari(diUrl);

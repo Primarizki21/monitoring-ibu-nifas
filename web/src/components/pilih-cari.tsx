@@ -62,6 +62,12 @@ export function PilihCari({
     function pulihkan(e: Event) {
       const detail = (e as CustomEvent<{ nama: string; nilai: string }>).detail;
       if (detail.nama !== name) return;
+      if (detail.nilai === "") {
+        setInternal("");
+        onChange?.("");
+        setKueri("");
+        return;
+      }
       const opsi = options.find((o) => o.value === detail.nilai);
       if (!opsi) return;
       setInternal(opsi.value);
