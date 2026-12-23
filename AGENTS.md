@@ -290,6 +290,16 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - Hindari to-do abstrak seperti "perbaiki dokumen" atau "buat modul".
 2. **Inisialisasi Awal**:
    - Daftarkan seluruh fase dan butir pekerjaan ke dalam to-do tracker di giliran pertama sebelum melakukan mutasi kode/file.
+3. **Kontrak Scope & Checklist Perencanaan** (wajib untuk fitur/perubahan non-trivial; hasil `grilling`/diskusi dengan user dikonversi ke sini sebelum mutasi file):
+   - **Acceptance**: 1-3 perilaku yang diminta user.
+   - **Non-goals**: hal yang jelas tidak dikerjakan di PR ini.
+   - **Area terdampak & invariant**: hanya yang relevan dari data, auth/RLS, DB, audit, WA/SLA.
+   - **Verifikasi minimum**: test/command yang membuktikan acceptance.
+   - **Stop condition**: kapan pekerjaan dianggap selesai.
+   Tulis ringkas di issue/PR/notes; jangan membuat dokumen desain berat untuk perubahan kecil.
+4. **Batas Scope**:
+   - Saran dari user, skill, atau AI Review di luar Acceptance dicatat sebagai follow-up dan **tidak** dikerjakan di PR yang sama tanpa persetujuan user.
+   - Jangan menambah perilaku domain, aturan bisnis, atau fitur baru hanya karena reviewer menyarankan; tanyakan dulu apakah masuk scope.
 
 ### Langkah 3: Eksekusi Task Terisolasi (Surgical Implementation)
 1. **Fokus Tunggal**: Kerjakan tugas langkah demi langkah sesuai urutan dependensi logis.
@@ -311,6 +321,13 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
      `codegraph sync`
    - Perintah ini memastikan basis data indeks CodeGraph (`.codegraph/`) selalu sinkron dan mencerminkan struktur simbol, edge pemanggilan, dan dependensi terbaru sebelum beralih ke tugas berikutnya.
 
+### Langkah 4A: Protokol AI Review (Advisory)
+1. **Bukan gerbang merge**: sesuai §15.4, check `AI Review` bersifat advisory dan non-required; required checks tetap `quality` dan `container`. Verdict AI dibaca manusia, bukan syarat mutlak merge.
+2. **Perbaiki hanya yang relevan**: tangani `critical` atau bug fungsional yang berada dalam scope PR (perilaku yang diperkenalkan/diubah PR). Bug yang sudah ada sebelumnya di luar scope, celah test, dan deviasi yang disepakati dicatat di `Penyimpangan disengaja:` atau issue follow-up.
+3. **Jangan memperluas PR**: jangan menambah perilaku/domain baru, refactor, atau test spekulatif hanya untuk mengejar verdict `SIAP`. Aturan Batas Scope di Langkah 2 berlaku.
+4. **Batas iterasi**: maksimal 1-2 putaran perbaikan setelah AI Review. Setelah required checks hijau dan acceptance terbukti, hentikan iterasi; jangan menunggu AI Review hijau.
+5. **Bukan spesifikasi fitur**: saran AI Review bukan pengganti Acceptance/checklist di Langkah 2; jika mengubah scope, minta persetujuan user dulu.
+
 ### Langkah 5: Branch Fitur & Atomic Commits Terisolasi
 0. **Wajib Branch Fitur — Dilarang Commit Langsung ke `main`**:
    - Sebelum menyentuh file, pastikan branch aktif **bukan** `main`. Jika masih di `main`, buat branch fitur baru lebih dulu:
@@ -325,6 +342,7 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
      - Nilai relevansi dari kesatuan topik/unit kerja PR, bukan dari kebetulan file yang sama.
 1. **Atomic Commits dalam Satu PR**:
    - Satu PR mewakili satu unit kerja yang koheren (satu fitur, satu perbaikan, atau satu rangkaian dokumen). Jangan membuka PR baru untuk setiap commit.
+   - **Pedoman ukuran PR**: pecah PR jika mencampur lebih dari satu domain (misalnya UI admin + aturan penugasan pasien) atau diff kode sangat besar; test dan dokumen yang menyertai tetap di PR yang sama. Ini menjaga konteks review manusia dan AI Review tidak terpotong.
    - Di dalam branch/PR yang sama, pecah hasil kerja menjadi commit atomik: satu commit = satu perubahan logis yang bisa dijelaskan dalam satu kalimat, dan repositori tetap *runnable* di setiap commit.
    - Selesaikan dulu seluruh pekerjaan sampai terverifikasi, baru susun commit atomik dari hasil akhirnya. Jangan commit setengah jadi hanya untuk mengejar jumlah commit.
    - Kelompokkan file yang relevan dengan satu perubahan ke dalam commit yang sama (kode, test, dan dokumentasi yang menyertainya). Dilarang menggabungkan perubahan dependensi, kode backend, dan dokumentasi ke dalam satu mega-commit.
