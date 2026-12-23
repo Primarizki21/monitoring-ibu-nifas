@@ -157,7 +157,3 @@ Tidak ada horizontal scroll di halaman.
 - [ ] Akun: kolom `Dibuat`, sort baru → lama, email bisa diubah, reset sandi opsional di Edit akun.
 - [ ] Tindakan admin: label tanpa kata "audit".
 - [ ] `tsc --noEmit`, `lint`, `build` lolos; perilaku diuji di browser/Playwright.
-
-Draft visual untuk review: `docs/assets/draft_admin_desktop.svg`,
-`docs/assets/draft_admin_modal.svg`, `docs/assets/draft_admin_master.svg`,
-`docs/assets/draft_admin_mobile.svg`.
