@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Search } from "lucide-react";
+import { LABEL_AKSI, LABEL_TARGET } from "@/lib/admin-labels";
+
+export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [cari, setCari] = useState(searchParams.get("aq") ?? "");
+  const lewatiCariRef = useRef(false);
+
+  function gantiParam(kunci: string, nilai: string) {
+    const p = new URLSearchParams(searchParams.toString());
+    if (nilai) p.set(kunci, nilai);
+    else p.delete(kunci);
+    p.delete("apage");
+    const qs = p.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
+  useEffect(() => {
+    if (lewatiCariRef.current) {
+      lewatiCariRef.current = false;
+      return;
+    }
+    if (cari === (searchParams.get("aq") ?? "")) return;
+    const t = setTimeout(() => {
+      const p = new URLSearchParams(searchParams.toString());
+      if (cari) p.set("aq", cari);
+      else p.delete("aq");
+      if (p.toString() !== searchParams.toString()) {
+        p.delete("apage");
+        const qs = p.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [cari, pathname, router, searchParams]);
+
+  const aaktor = searchParams.get("aaktor") ?? "";
+  const aaksi = searchParams.get("aaksi") ?? "";
+  const atarget = searchParams.get("atarget") ?? "";
+  const adaFilter = Boolean(cari || aaktor || aaksi || atarget);
+
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="relative min-w-56 flex-1 sm:max-w-72">
+        <span className="sr-only">Cari nama admin</span>
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta-redup" aria-hidden="true" />
+        <input
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          placeholder="Cari nama admin"
+          className="input min-h-10 py-2 pl-9 text-sm"
+        />
+      </label>
+      <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
+        Admin
+        <select
+          aria-label="Filter admin"
+          value={aaktor}
+          onChange={(e) => gantiParam("aaktor", e.target.value)}
+          className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal"
+        >
+          <option value="">Semua admin</option>
+          {aktorOptions.map((nama) => (
+            <option key={nama} value={nama}>{nama}</option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
+        Tindakan
+        <select
+          aria-label="Filter tindakan"
+          value={aaksi}
+          onChange={(e) => gantiParam("aaksi", e.target.value)}
+          className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal"
+        >
+          <option value="">Semua tindakan</option>
+          {Object.entries(LABEL_AKSI).map(([nilai, label]) => (
+            <option key={nilai} value={nilai}>{label}</option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 text-xs font-semibold text-tinta-redup">
+        Target
+        <select
+          aria-label="Filter target"
+          value={atarget}
+          onChange={(e) => gantiParam("atarget", e.target.value)}
+          className="input min-h-10 w-auto py-2 pr-8 text-sm font-normal"
+        >
+          <option value="">Semua target</option>
+          {Object.entries(LABEL_TARGET).map(([nilai, label]) => (
+            <option key={nilai} value={nilai}>{label}</option>
+          ))}
+        </select>
+      </label>
+      {adaFilter && (
+        <button
+          type="button"
+          onClick={() => {
+            lewatiCariRef.current = true;
+            setCari("");
+            const p = new URLSearchParams(searchParams.toString());
+            ["aq", "aaktor", "aaksi", "atarget", "apage"].forEach((k) => p.delete(k));
+            const qs = p.toString();
+            router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+          }}
+          className="min-h-10 rounded-xl px-2 text-xs font-semibold text-selat underline"
+        >
+          Hapus filter
+        </button>
+      )}
+    </div>
+  );
+}

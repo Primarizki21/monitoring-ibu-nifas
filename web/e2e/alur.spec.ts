@@ -327,10 +327,10 @@ test("Dinkes mengubah akun dan audit tercatat", async ({ page }) => {
   await page.goto("/admin");
 
   const tabelAkun = page.locator("table").first();
-  await tabelAkun.getByRole("row", { name: /Admin Dinkes/ }).getByText("Ubah akun").click();
-  const baris = tabelAkun.getByRole("row", { name: /Admin Dinkes/ });
-  await baris.getByLabel("Nama").fill("Admin Dinkes (UJI E2E)");
-  await baris.getByRole("button", { name: "Simpan akun" }).click();
+  await tabelAkun.getByRole("row", { name: /Admin Dinkes/ }).getByRole("button", { name: "Edit akun" }).click();
+  const modal = page.getByRole("dialog", { name: "Edit akun" });
+  await modal.getByLabel("Nama lengkap").fill("Admin Dinkes (UJI E2E)");
+  await modal.getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
 
   const audit = page.locator("table").nth(1);
@@ -340,9 +340,10 @@ test("Dinkes mengubah akun dan audit tercatat", async ({ page }) => {
   // Kembalikan nama akun uji agar run berikutnya konsisten.
   await page.goto("/admin");
   const barisUbah = page.locator("table").first().getByRole("row", { name: /Admin Dinkes \(UJI E2E\)/ });
-  await barisUbah.getByText("Ubah akun").click();
-  await barisUbah.getByLabel("Nama").fill("Admin Dinkes");
-  await barisUbah.getByRole("button", { name: "Simpan akun" }).click();
+  await barisUbah.getByRole("button", { name: "Edit akun" }).click();
+  const modalUbah = page.getByRole("dialog", { name: "Edit akun" });
+  await modalUbah.getByLabel("Nama lengkap").fill("Admin Dinkes");
+  await modalUbah.getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
 });
 
@@ -500,18 +501,16 @@ test("form buat akun: sandi terkirim saat sukses dan akun baru bisa masuk", asyn
 test("form master: isian pulih setelah server menolak perubahan tidak valid", async ({ page }) => {
   await masuk(page, "dinkes@uji.test");
   await page.goto("/admin/master");
-  await page.getByText("Ubah", { exact: true }).first().click();
-  const form = page.locator("form").filter({ has: page.locator('input[name="nama_puskesmas"]') }).first();
-  await form.locator('input[name="nama_puskesmas"]').fill("A");
-  await form.locator('input[name="kecamatan"]').fill("Kecamatan Uji E2E");
-  await form.locator('input[name="no_telp_operasional"]').fill("0811222333");
-  await form.getByRole("button", { name: "Simpan" }).click();
-  await expect(page).toHaveURL(/\/admin\/master\?error=/);
-  await page.getByText("Ubah", { exact: true }).first().click();
-  const formSesudah = page.locator("form").filter({ has: page.locator('input[name="nama_puskesmas"]') }).first();
-  await expect(formSesudah.locator('input[name="nama_puskesmas"]')).toHaveValue("A");
-  await expect(formSesudah.locator('input[name="kecamatan"]')).toHaveValue("Kecamatan Uji E2E");
-  await expect(formSesudah.locator('input[name="no_telp_operasional"]')).toHaveValue("0811222333");
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  const modal = page.getByRole("dialog", { name: "Edit Puskesmas" });
+  await modal.locator('input[name="nama_puskesmas"]').fill("A");
+  await modal.locator('input[name="kecamatan"]').fill("Kecamatan Uji E2E");
+  await modal.locator('input[name="no_telp_operasional"]').fill("0811222333");
+  await modal.getByRole("button", { name: "Simpan" }).click();
+  await expect(modal.getByRole("alert")).toBeVisible();
+  await expect(modal.locator('input[name="nama_puskesmas"]')).toHaveValue("A");
+  await expect(modal.locator('input[name="kecamatan"]')).toHaveValue("Kecamatan Uji E2E");
+  await expect(modal.locator('input[name="no_telp_operasional"]')).toHaveValue("0811222333");
 });
 
 test("API kunjungan menolak payload tanpa field asuhan wajib dan yang melebihi 1000 karakter", async ({ request }) => {
