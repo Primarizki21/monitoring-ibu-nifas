@@ -155,7 +155,9 @@ export function PilihCari({
             } else if (e.key === "Enter" && buka && daftar[aktif]) {
               e.preventDefault();
               pilih(daftar[aktif].value, daftar[aktif].label);
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Escape" && buka) {
+              e.preventDefault();
+              e.stopPropagation();
               tutup();
             }
           }}

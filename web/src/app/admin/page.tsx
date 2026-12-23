@@ -279,7 +279,7 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
   }
 
   const profilBerubah = JSON.stringify(sebelum) !== JSON.stringify(sesudah);
-  if (profilBerubah) await catatAudit(profil, "ubah", "users", id, { sebelum, sesudah });
+  if (profilBerubah || sandi) await catatAudit(profil, "ubah", "users", id, { sebelum, sesudah });
   if (sandi) await catatAudit(profil, "reset_sandi", "users", id);
   const { data: status } = await db.from("users").select("is_active").eq("id", id).maybeSingle();
   const ditugaskan = sesudah.role === "BIDAN_KELURAHAN" && status?.is_active ? await tugaskanPasienTanpaBidan(id, sesudah.kelurahan_id) : 0;

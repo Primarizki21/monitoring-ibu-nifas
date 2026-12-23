@@ -377,23 +377,13 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     const baris = page.locator("table").first().getByRole("row", { name: new RegExp(`Akun Uji ${suf}`) });
     await expect(baris).toBeVisible();
 
-    // Mengetik kueri PilihCari tanpa memilih opsi tetap dianggap dirty.
+    // Ketik kueri PilihCari lalu blur tanpa memilih: nilainya kembali awal, Batal menutup langsung.
     await baris.getByRole("button", { name: "Edit akun" }).click();
     const modal = page.getByRole("dialog", { name: "Edit akun" });
     const comboPuskesmas = modal.locator('input[role="combobox"]').first();
     await comboPuskesmas.click();
     await comboPuskesmas.fill("Gundih");
-    await page.keyboard.press("Escape");
-    const buangKetik = page.getByRole("alertdialog", { name: "Buang perubahan?" });
-    await expect(buangKetik).toBeVisible();
-    await buangKetik.getByRole("button", { name: "Buang perubahan" }).click();
-    await expect(modal).toBeHidden();
-
-    // Ketik lalu kembalikan ke nilai awal: Batal langsung menutup tanpa konfirmasi.
-    await baris.getByRole("button", { name: "Edit akun" }).click();
-    await comboPuskesmas.click();
-    await comboPuskesmas.fill("Gundih");
-    await comboPuskesmas.fill("");
+    await modal.getByLabel("Nama lengkap").click();
     await modal.getByRole("button", { name: "Batal" }).click();
     await expect(modal).toBeHidden();
 
@@ -448,11 +438,21 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     await modal.getByRole("button", { name: "Batal" }).click();
     await buang.getByRole("button", { name: "Buang perubahan" }).click();
 
+    // Reset sandi saja tetap mencatat ubah + reset_sandi.
+    await baris.getByRole("button", { name: "Edit akun" }).click();
+    await modal.getByLabel("Kata sandi baru").fill(`SandiReset${suf}!`);
+    await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
+    const { data: auditReset } = await admin.from("log_audit_admin").select("aksi").eq("target_id", id);
+    expect(auditReset?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "ubah"]);
+
     // Edit email + reset sandi; audit mencatat ubah dan reset_sandi terpisah.
     await baris.getByRole("button", { name: "Edit akun" }).click();
     await modal.getByLabel("Email").fill(emailBaru);
     await modal.getByLabel("Kata sandi baru").fill(sandiBaru);
     await modal.getByRole("button", { name: "Simpan" }).click();
+    await expect(modal).toBeHidden();
     await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
     const { data: sesudah } = await admin.from("users").select("email").eq("id", id).single();
     expect(sesudah?.email).toBe(emailBaru);
@@ -461,7 +461,7 @@ test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async
     expect(eSign).toBeNull();
     expect(signIn.user?.id).toBe(id);
     const { data: audit } = await admin.from("log_audit_admin").select("aksi").eq("target_id", id);
-    expect(audit?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "ubah"]);
+    expect(audit?.map((a) => a.aksi).sort()).toEqual(["reset_sandi", "reset_sandi", "ubah", "ubah"]);
   } finally {
     await admin.from("log_audit_admin").delete().eq("target_id", id);
     await admin.from("users").delete().eq("id", id);

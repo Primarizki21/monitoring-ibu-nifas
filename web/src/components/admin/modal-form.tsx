@@ -56,7 +56,6 @@ export function ModalForm({
   const fokusSebelumKonfirmasiRef = useRef<HTMLElement | null>(null);
   const sebelumnyaKonfirmasiRef = useRef(false);
   const awalRef = useRef("");
-  const kotorRef = useRef(false);
   const kirimRef = useRef<FormData | null>(null);
   const fokusSebelumRef = useRef<HTMLElement | null>(null);
   const onSuccessRef = useRef(onSuccess);
@@ -100,7 +99,7 @@ export function ModalForm({
   const adaPerubahan = useCallback(() => {
     const form = formRef.current;
     if (!form) return false;
-    return kotorRef.current || serialisasi(form) !== awalRef.current;
+    return serialisasi(form) !== awalRef.current;
   }, []);
 
   const mintaTutup = useCallback(() => {
@@ -166,12 +165,6 @@ export function ModalForm({
           ref={formRef}
           action={formAction}
           onSubmit={handleSubmit}
-          onInput={() => {
-            queueMicrotask(() => {
-              const form = formRef.current;
-              if (form) kotorRef.current = serialisasi(form) !== awalRef.current;
-            });
-          }}
           className="flex max-h-[calc(100dvh-2rem)] flex-col"
         >
           <div className="flex items-start justify-between gap-4 border-b border-garis px-5 py-4 sm:px-6">
