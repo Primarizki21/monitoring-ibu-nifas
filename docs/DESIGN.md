@@ -57,7 +57,7 @@ Di layar sempit toolbar membungkus ke beberapa baris; search menjadi full width.
 - Search: input dengan ikon cari, placeholder menyebut kolom yang dicari
   (mis. "Cari nama, email, atau WhatsApp"). Debounce 300ms untuk query server; instan untuk data client.
 - Filter: label terlihat di atas/beside kontrol, `<select>` native untuk kategori, combobox searchable
-  (`PilihCari`) untuk daftar panjang (Faskes). Selalu ada opsi "Semua". Semua filter digabung AND.
+  (`PilihCari`) untuk daftar panjang Faskes pada form (mis. `/krs`). Dashboard memakai `<select>` native untuk filter wilayah (lihat §3.2 Dashboard). Selalu ada opsi "Semua". Semua filter digabung AND.
 - Tombol "Hapus filter" muncul hanya bila ada filter aktif.
 - Perubahan search/filter mengembalikan halaman ke 1.
 - Dashboard Data ibu nifas dan Laporan memakai toolbar yang selalu terlihat, bukan filter tersembunyi. Kategori, Kelurahan/Puskesmas, dan Periode memakai `<select>` native dengan label terlihat. Search hanya tampil di tab Data; tab Laporan tidak menampilkan search atau Kategori.

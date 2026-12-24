@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { CircleAlert } from "lucide-react";
 import { JendelaAplikasi } from "@/components/landing/jendela";
 import { Logo } from "@/components/aset/logo";
@@ -56,6 +57,14 @@ async function statusAkun(email: string): Promise<"aktif" | "nonaktif" | "tidak_
   }
 }
 
+async function tutupSesi(supabase: SupabaseClient) {
+  const { error } = await supabase.auth.signOut();
+  if (!error) return;
+  console.error("tutup sesi login gagal:", error.status, error.code, error.message);
+  const { error: errorLokal } = await supabase.auth.signOut({ scope: "local" });
+  if (errorLokal) console.error("tutup sesi lokal gagal:", errorLokal.status, errorLokal.code, errorLokal.message);
+}
+
 async function masuk(formData: FormData) {
   "use server";
   const supabase = await createClient();
@@ -75,13 +84,13 @@ async function masuk(formData: FormData) {
   const { data: profil, error: errorProfil } = await supabase.rpc("profil_saya").maybeSingle<Profil>();
   if (errorProfil) {
     console.error("profil login gagal:", errorProfil.code, errorProfil.message);
-    await supabase.auth.signOut();
+    await tutupSesi(supabase);
     return keLogin("galat", email, next);
   }
   // Profil kosong dapat berarti akun sudah dinonaktifkan setelah Auth berhasil login.
   if (!profil?.id) {
     const status = await statusAkun(email);
-    await supabase.auth.signOut();
+    await tutupSesi(supabase);
     return keLogin(status === "nonaktif" ? "nonaktif" : "galat", email, next);
   }
   if (next.startsWith("/") && next !== "/") redirect(next);
@@ -95,7 +104,7 @@ export default async function LoginPage({
   searchParams: Promise<{ gagal?: string; next?: string; email?: string }>;
 }) {
   const { gagal, next, email } = await searchParams;
-  const pesan = gagal === "tidak_ada" || gagal === "nonaktif" || gagal === "sandi" ? PESAN_GAGAL[gagal] : gagal ? PESAN_GAGAL.sandi : null;
+  const pesan = gagal === "tidak_ada" || gagal === "nonaktif" || gagal === "sandi" || gagal === "galat" ? PESAN_GAGAL[gagal] : null;
 
   return (
     <main id="isi" className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">

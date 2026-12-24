@@ -107,10 +107,19 @@ test("login akun nonaktif ditolak dengan pesan", async ({ page }) => {
     await page.getByRole("button", { name: "Masuk" }).click();
     await expect(page.getByText("Akun nonaktif")).toBeVisible();
     await expect(page.getByLabel("Email")).toHaveValue(email);
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/);
   } finally {
     await admin.from("users").delete().eq("id", auth.user.id);
     await admin.auth.admin.deleteUser(auth.user.id);
   }
+});
+
+test("login gagal sementara menampilkan pesan galat tanpa menghapus email", async ({ page }) => {
+  const email = "bidan@uji.test";
+  await page.goto(`/login?gagal=galat&email=${encodeURIComponent(email)}`);
+  await expect(page.getByText("Login gagal sementara")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue(email);
 });
 
 test("Bidan RS memulangkan pasien", async ({ page }) => {
