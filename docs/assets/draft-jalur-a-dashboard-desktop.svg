@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" role="img" aria-label="Draft desain dashboard Data ibu nifas dengan toolbar filter baru">
+  <style>
+    text { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+    .bg { fill: #f3f6f5; }
+    .surface { fill: #ffffff; }
+    .line { stroke: #dce5e3; stroke-width: 1; }
+    .ink { fill: #0e2a2f; }
+    .muted { fill: #3d5359; }
+    .accent { fill: #0a6b5d; }
+    .accent-dark { fill: #064a40; }
+    .control { fill: #ffffff; stroke: #dce5e3; stroke-width: 1.5; }
+    .soft { fill: #f3f6f5; }
+  </style>
+
+  <rect class="bg" width="1440" height="900"/>
+
+  <!-- Header -->
+  <rect class="surface" width="1440" height="64"/>
+  <line class="line" x1="0" y1="64" x2="1440" y2="64"/>
+  <text x="32" y="40" font-size="21" font-weight="800" class="accent">SI-NIFA</text>
+  <text x="148" y="39" font-size="14" font-weight="700" class="accent">Dashboard</text>
+  <rect x="148" y="58" width="76" height="3" rx="1.5" class="accent"/>
+  <text x="250" y="39" font-size="14" font-weight="600" class="muted">Riwayat</text>
+  <text x="1364" y="27" font-size="13" font-weight="700" text-anchor="end" class="ink">Nama Bidan</text>
+  <text x="1364" y="45" font-size="11" text-anchor="end" class="muted">Bidan Kelurahan</text>
+  <circle cx="1392" cy="32" r="18" fill="#e3f2ee"/>
+  <text x="1392" y="37" font-size="11" font-weight="800" text-anchor="middle" class="accent-dark">NB</text>
+
+  <!-- Page title and tabs -->
+  <text x="32" y="104" font-size="13" font-weight="700" class="accent">Puskesmas Contoh</text>
+  <text x="32" y="138" font-size="28" font-weight="800" class="ink">Selamat siang, Nama Bidan</text>
+
+  <text x="32" y="178" font-size="15" font-weight="600" class="muted">Hari ini</text>
+  <text x="124" y="178" font-size="15" font-weight="800" class="ink">Data ibu nifas</text>
+  <text x="276" y="178" font-size="15" font-weight="600" class="muted">Laporan</text>
+  <line class="line" x1="32" y1="200" x2="1408" y2="200"/>
+  <rect x="124" y="197" width="120" height="3" rx="1.5" class="accent"/>
+
+  <!-- Data panel -->
+  <rect x="32" y="224" width="1376" height="536" rx="20" class="surface"/>
+  <rect x="32" y="224" width="1376" height="536" rx="20" fill="none" class="line"/>
+
+  <text x="56" y="264" font-size="18" font-weight="700" class="ink">Data ibu nifas</text>
+  <text x="56" y="285" font-size="13" class="muted">5 ibu, kepulangan terbaru di atas. Draft desain, data contoh.</text>
+  <rect x="1264" y="234" width="120" height="40" rx="12" class="surface"/>
+  <rect x="1264" y="234" width="120" height="40" rx="12" fill="none" class="line"/>
+  <text x="1324" y="259" font-size="13" font-weight="700" text-anchor="middle" class="accent-dark">Unduh CSV</text>
+
+  <!-- Toolbar: search, kategori, kelurahan, periode, count -->
+  <rect x="56" y="306" width="300" height="44" rx="12" class="control"/>
+  <circle cx="76" cy="327" r="5" fill="none" stroke="#3d5359" stroke-width="1.7"/>
+  <line x1="80" y1="331" x2="85" y2="336" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="92" y="333" font-size="13" class="muted">Cari nama, alamat, atau bidan</text>
+
+  <text x="376" y="334" font-size="12" font-weight="700" class="muted">Kategori</text>
+  <rect x="438" y="306" width="170" height="44" rx="12" class="control"/>
+  <text x="452" y="333" font-size="13" class="ink">Semua kategori</text>
+  <path d="M588 324 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="628" y="334" font-size="12" font-weight="700" class="muted">Kelurahan</text>
+  <rect x="700" y="306" width="180" height="44" rx="12" class="control"/>
+  <text x="714" y="333" font-size="13" class="ink">Semua</text>
+  <path d="M860 324 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="900" y="334" font-size="12" font-weight="700" class="muted">Periode KRS</text>
+  <rect x="984" y="306" width="324" height="44" rx="12" class="control"/>
+  <rect x="1000" y="319" width="16" height="15" rx="2" fill="none" stroke="#0a6b5d" stroke-width="1.6"/>
+  <line x1="1000" y1="324" x2="1016" y2="324" stroke="#0a6b5d" stroke-width="1.6"/>
+  <line x1="1005" y1="316" x2="1005" y2="321" stroke="#0a6b5d" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="1011" y1="316" x2="1011" y2="321" stroke="#0a6b5d" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="1024" y="333" font-size="13" font-weight="600" class="ink">30 hari terakhir</text>
+  <text x="1138" y="333" font-size="12" class="muted">(25 Nov–24 Des 2026)</text>
+  <path d="M1286 324 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="1384" y="333" font-size="13" font-weight="700" text-anchor="end" class="muted">5 ibu</text>
+
+  <!-- Table header -->
+  <line class="line" x1="56" y1="374" x2="1384" y2="374"/>
+  <text x="56" y="398" font-size="12" font-weight="700" class="muted">Nama ibu</text>
+  <text x="226" y="398" font-size="12" font-weight="700" class="muted">Alamat</text>
+  <text x="506" y="398" font-size="12" font-weight="700" class="muted">Bidan penanggung jawab</text>
+  <text x="696" y="398" font-size="12" font-weight="700" class="muted">WhatsApp</text>
+  <text x="846" y="398" font-size="12" font-weight="700" class="muted">Pulang dari RS</text>
+  <text x="986" y="398" font-size="12" font-weight="700" class="muted">Kunjungan</text>
+  <text x="1136" y="398" font-size="12" font-weight="700" class="muted">Kondisi</text>
+  <text x="1384" y="398" font-size="12" font-weight="700" text-anchor="end" class="muted">Aksi</text>
+  <line class="line" x1="56" y1="414" x2="1384" y2="414"/>
+
+  <!-- Row 1 -->
+  <text x="56" y="440" font-size="13" font-weight="700" class="ink">Ibu Contoh 1</text>
+  <text x="226" y="440" font-size="13" class="muted">Jl. Contoh Raya No. 12, Kel. Contoh</text>
+  <text x="506" y="440" font-size="13" class="ink">Bidan A</text>
+  <text x="696" y="440" font-size="12" class="muted">+62 812-0000-0001</text>
+  <text x="846" y="440" font-size="13" class="muted">24 Des, 09.10</text>
+  <circle cx="996" cy="441" r="8" fill="none" stroke="#0a6b5d" stroke-width="2.5"/>
+  <text x="1012" y="445" font-size="12" font-weight="700" class="accent">47 jam lagi</text>
+  <text x="1136" y="440" font-size="13" class="muted">-</text>
+  <rect x="1304" y="424" width="80" height="32" rx="8" class="surface"/>
+  <rect x="1304" y="424" width="80" height="32" rx="8" fill="none" class="line"/>
+  <text x="1344" y="445" font-size="12" font-weight="700" text-anchor="middle" class="accent">Detail</text>
+  <line class="line" x1="56" y1="470" x2="1384" y2="470"/>
+
+  <!-- Row 2 -->
+  <text x="56" y="496" font-size="13" font-weight="700" class="ink">Ibu Contoh 2</text>
+  <text x="226" y="496" font-size="13" class="muted">Jl. Contoh Indah No. 3, Kel. Contoh</text>
+  <text x="506" y="496" font-size="13" class="ink">Bidan A</text>
+  <text x="696" y="496" font-size="12" class="muted">+62 812-0000-0002</text>
+  <text x="846" y="496" font-size="13" class="muted">22 Des, 14.00</text>
+  <rect x="986" y="482" width="86" height="26" rx="13" fill="#e3f3ea"/>
+  <text x="1029" y="499" font-size="12" font-weight="700" text-anchor="middle" fill="#1d7a4c">≤ 48 jam</text>
+  <rect x="1136" y="482" width="64" height="26" rx="13" fill="#e3f3ea"/>
+  <text x="1168" y="499" font-size="12" font-weight="700" text-anchor="middle" fill="#1d7a4c">Sehat</text>
+  <rect x="1304" y="480" width="80" height="32" rx="8" class="surface"/>
+  <rect x="1304" y="480" width="80" height="32" rx="8" fill="none" class="line"/>
+  <text x="1344" y="501" font-size="12" font-weight="700" text-anchor="middle" class="accent">Detail</text>
+  <line class="line" x1="56" y1="526" x2="1384" y2="526"/>
+
+  <!-- Row 3 -->
+  <text x="56" y="552" font-size="13" font-weight="700" class="ink">Ibu Contoh 3</text>
+  <text x="226" y="552" font-size="13" class="muted">Jl. Contoh Baru No. 8, Kel. Contoh</text>
+  <text x="506" y="552" font-size="13" class="ink">Bidan A</text>
+  <text x="696" y="552" font-size="12" class="muted">+62 812-0000-0003</text>
+  <text x="846" y="552" font-size="13" class="muted">20 Des, 08.30</text>
+  <rect x="986" y="538" width="124" height="26" rx="13" fill="#fbe6e8"/>
+  <text x="1048" y="555" font-size="12" font-weight="700" text-anchor="middle" fill="#c42b3c">Tidak dikunjungi</text>
+  <text x="1136" y="552" font-size="13" class="muted">-</text>
+  <rect x="1304" y="536" width="80" height="32" rx="8" class="surface"/>
+  <rect x="1304" y="536" width="80" height="32" rx="8" fill="none" class="line"/>
+  <text x="1344" y="557" font-size="12" font-weight="700" text-anchor="middle" class="accent">Detail</text>
+  <line class="line" x1="56" y1="582" x2="1384" y2="582"/>
+
+  <!-- Row 4 -->
+  <text x="56" y="608" font-size="13" font-weight="700" class="ink">Ibu Contoh 4</text>
+  <text x="226" y="608" font-size="13" class="muted">Jl. Contoh Lama No. 21, Kel. Contoh</text>
+  <text x="506" y="608" font-size="13" class="ink">Bidan B</text>
+  <text x="696" y="608" font-size="12" class="muted">+62 812-0000-0004</text>
+  <text x="846" y="608" font-size="13" class="muted">19 Des, 16.45</text>
+  <rect x="986" y="594" width="86" height="26" rx="13" fill="#e3f3ea"/>
+  <text x="1029" y="611" font-size="12" font-weight="700" text-anchor="middle" fill="#1d7a4c">≤ 48 jam</text>
+  <rect x="1136" y="594" width="104" height="26" rx="13" fill="#fbe6e8"/>
+  <text x="1188" y="611" font-size="12" font-weight="700" text-anchor="middle" fill="#c42b3c">Tanda bahaya</text>
+  <rect x="1304" y="592" width="80" height="32" rx="8" class="surface"/>
+  <rect x="1304" y="592" width="80" height="32" rx="8" fill="none" class="line"/>
+  <text x="1344" y="613" font-size="12" font-weight="700" text-anchor="middle" class="accent">Detail</text>
+  <line class="line" x1="56" y1="638" x2="1384" y2="638"/>
+
+  <!-- Row 5 -->
+  <text x="56" y="664" font-size="13" font-weight="700" class="ink">Ibu Contoh 5</text>
+  <text x="226" y="664" font-size="13" class="muted">Jl. Contoh Selatan No. 5, Kel. Contoh</text>
+  <text x="506" y="664" font-size="13" class="ink">Bidan B</text>
+  <text x="696" y="664" font-size="12" class="muted">+62 812-0000-0005</text>
+  <text x="846" y="664" font-size="13" class="muted">18 Des, 10.15</text>
+  <rect x="986" y="650" width="146" height="26" rx="13" fill="#fdf0dc"/>
+  <text x="1059" y="667" font-size="12" font-weight="700" text-anchor="middle" fill="#a65f00">Menunggu kunjungan</text>
+  <text x="1136" y="664" font-size="13" class="muted">-</text>
+  <rect x="1304" y="648" width="80" height="32" rx="8" class="surface"/>
+  <rect x="1304" y="648" width="80" height="32" rx="8" fill="none" class="line"/>
+  <text x="1344" y="669" font-size="12" font-weight="700" text-anchor="middle" class="accent">Detail</text>
+  <line class="line" x1="56" y1="694" x2="1384" y2="694"/>
+
+  <text x="56" y="724" font-size="12" class="muted">Menampilkan 5 dari 5 ibu.</text>
+  <text x="1384" y="724" font-size="12" class="muted" text-anchor="end">Tanpa horizontal scroll di desktop</text>
+
+  <text x="1408" y="876" font-size="12" text-anchor="end" class="muted">Draft desain. Data contoh.</text>
+</svg>

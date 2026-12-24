@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" role="img" aria-label="Draft desain pesan error login">
+  <style>
+    text { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+    .bg { fill: #f3f6f5; }
+    .surface { fill: #ffffff; }
+    .line { stroke: #dce5e3; stroke-width: 1; }
+    .ink { fill: #0e2a2f; }
+    .muted { fill: #3d5359; }
+    .accent { fill: #0a6b5d; }
+    .accent-dark { fill: #064a40; }
+    .control { fill: #ffffff; stroke: #dce5e3; stroke-width: 1.5; }
+  </style>
+
+  <rect class="bg" width="1200" height="780"/>
+
+  <!-- Log in form draft -->
+  <rect x="64" y="64" width="440" height="620" rx="20" class="surface"/>
+  <rect x="64" y="64" width="440" height="620" rx="20" fill="none" class="line"/>
+
+  <text x="96" y="116" font-size="20" font-weight="800" class="accent">SI-NIFA</text>
+  <text x="96" y="158" font-size="24" font-weight="800" class="ink">Masuk ke SI-NIFA</text>
+  <text x="96" y="182" font-size="13" class="muted">Gunakan akun yang diberikan Dinas Kesehatan.</text>
+
+  <rect x="96" y="206" width="376" height="78" rx="12" fill="#fbe6e8"/>
+  <circle cx="116" cy="226" r="8" fill="#c42b3c"/>
+  <text x="116" y="230" font-size="12" font-weight="800" text-anchor="middle" fill="#ffffff">!</text>
+  <text x="134" y="230" font-size="13" font-weight="700" fill="#c42b3c">Akun tidak ditemukan</text>
+  <text x="134" y="250" font-size="12" fill="#c42b3c">Periksa kembali email Anda atau hubungi admin Dinkes</text>
+  <text x="134" y="267" font-size="12" fill="#c42b3c">untuk dibuatkan akun.</text>
+
+  <text x="96" y="322" font-size="13" font-weight="700" class="ink">Email <tspan fill="#c42b3c">*</tspan></text>
+  <rect x="96" y="332" width="376" height="44" rx="12" class="control"/>
+  <text x="110" y="359" font-size="13" class="ink">nama@puskesmas.go.id</text>
+
+  <text x="96" y="404" font-size="13" font-weight="700" class="ink">Kata sandi <tspan fill="#c42b3c">*</tspan></text>
+  <rect x="96" y="414" width="376" height="44" rx="12" class="control"/>
+  <circle cx="446" cy="436" r="5" fill="none" stroke="#3d5359" stroke-width="1.6"/>
+  <path d="M436 445 c5 -8 15 -8 20 0" fill="none" stroke="#3d5359" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="96" y="478" font-size="12" class="muted">Kata sandi dikosongkan setelah login gagal.</text>
+
+  <rect x="96" y="496" width="376" height="44" rx="12" fill="#0a6b5d"/>
+  <text x="284" y="523" font-size="14" font-weight="700" text-anchor="middle" fill="#ffffff">Masuk</text>
+
+  <text x="284" y="566" font-size="13" font-weight="700" text-anchor="middle" class="accent" text-decoration="underline">Lupa kata sandi?</text>
+  <text x="284" y="594" font-size="11" text-anchor="middle" class="muted">Bidan kelurahan bisa mengisi laporan kunjungan</text>
+  <text x="284" y="610" font-size="11" text-anchor="middle" class="muted">langsung dari tautan WhatsApp, tanpa masuk.</text>
+
+  <!-- Variants -->
+  <text x="560" y="100" font-size="18" font-weight="800" class="ink">Varian pesan login gagal</text>
+  <text x="560" y="124" font-size="13" class="muted">Satu komponen alert, teks berbeda sesuai kasus. Data contoh.</text>
+
+  <rect x="560" y="150" width="576" height="94" rx="12" fill="#fbe6e8"/>
+  <circle cx="580" cy="170" r="8" fill="#c42b3c"/>
+  <text x="580" y="174" font-size="12" font-weight="800" text-anchor="middle" fill="#ffffff">!</text>
+  <text x="598" y="174" font-size="13" font-weight="700" fill="#c42b3c">Akun tidak ditemukan</text>
+  <text x="598" y="196" font-size="12" fill="#c42b3c">Periksa kembali email Anda atau hubungi admin Dinkes</text>
+  <text x="598" y="214" font-size="12" fill="#c42b3c">untuk dibuatkan akun.</text>
+
+  <rect x="560" y="258" width="576" height="94" rx="12" fill="#fbe6e8"/>
+  <circle cx="580" cy="278" r="8" fill="#c42b3c"/>
+  <text x="580" y="282" font-size="12" font-weight="800" text-anchor="middle" fill="#ffffff">!</text>
+  <text x="598" y="282" font-size="13" font-weight="700" fill="#c42b3c">Akun nonaktif</text>
+  <text x="598" y="304" font-size="12" fill="#c42b3c">Akun Anda nonaktif. Hubungi admin Dinkes untuk</text>
+  <text x="598" y="322" font-size="12" fill="#c42b3c">mengaktifkan kembali.</text>
+
+  <rect x="560" y="366" width="576" height="94" rx="12" fill="#fbe6e8"/>
+  <circle cx="580" cy="386" r="8" fill="#c42b3c"/>
+  <text x="580" y="390" font-size="12" font-weight="800" text-anchor="middle" fill="#ffffff">!</text>
+  <text x="598" y="390" font-size="13" font-weight="700" fill="#c42b3c">Email atau kata sandi tidak cocok</text>
+  <text x="598" y="412" font-size="12" fill="#c42b3c">Periksa lagi, atau gunakan tautan Lupa kata sandi</text>
+  <text x="598" y="430" font-size="12" fill="#c42b3c">di bawah.</text>
+
+  <rect x="560" y="486" width="576" height="142" rx="16" class="surface"/>
+  <rect x="560" y="486" width="576" height="142" rx="16" fill="none" class="line"/>
+  <text x="584" y="516" font-size="14" font-weight="800" class="ink">Perilaku field setelah gagal</text>
+  <text x="584" y="544" font-size="13" class="muted">• Email tetap terisi dari query ?email= (tidak perlu ketik ulang).</text>
+  <text x="584" y="568" font-size="13" class="muted">• Kata sandi tidak pernah dipertahankan.</text>
+  <text x="584" y="592" font-size="13" class="muted">• Tujuan halaman (?next=) tetap dibawa setelah login berhasil.</text>
+
+  <text x="1136" y="748" font-size="12" text-anchor="end" class="muted">Draft desain. Data contoh.</text>
+</svg>

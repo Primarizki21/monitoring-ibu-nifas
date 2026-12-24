@@ -5,14 +5,12 @@ import { tautanWaIbu } from "@/lib/wa/tautan";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import {
   Activity,
   Ban,
   BarChart3,
   BedDouble,
-  CalendarRange,
-  ChevronDown,
   ClipboardPlus,
   Clock4,
   FileText,
@@ -34,7 +32,7 @@ import { SlaRing } from "@/components/sla-ring";
 import type { Role } from "@/lib/auth";
 import { KATEGORI, type AlertAktif, type BarisPasien, type Kategori, type Metrics, type TitikGrafik } from "@/lib/data/dashboard";
 import { formatWaktu } from "@/lib/wa/template";
-import { FilterDashboard } from "./filter";
+import { FilterDashboard, OPSI_KATEGORI } from "./filter";
 import { PilBahaya, RedAlert, useDataLangsung } from "./red-alert";
 
 // Recharts (~200 kB) dimuat setelah halaman interaktif, jadi tab & tombol bisa langsung diklik.
@@ -132,9 +130,10 @@ export function TampilanDashboard(data: DataTampilan) {
   // shortcut: kategori disaring di browser dari maksimal 500 pasien terbaru; pindahkan ke server bila data periode > 500.
   const pasien = kategori ? data.pasien.filter((p) => p[KATEGORI[kategori][0]] === KATEGORI[kategori][1]) : data.pasien;
   const d: Tampil = { ...data, tab, kategori, pasien, params: Object.fromEntries(sp) };
+  const [cari, setCari] = useState("");
 
   return (
-    <main id="isi" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:pb-16 sm:pt-10">
+    <main id="isi" className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:pb-16 sm:pt-10">
       <header>
         <p className="text-sm font-semibold text-selat">{d.cakupan}</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-tinta sm:text-4xl">
@@ -154,20 +153,24 @@ export function TampilanDashboard(data: DataTampilan) {
         </TabLink>
       </nav>
 
-      {tab !== "hari-ini" && <FilterLipat {...d} />}
+      {tab !== "hari-ini" && (
+        <div className="mt-4">
+          <FilterDashboard
+            mulai={d.filter.mulai}
+            selesai={d.filter.selesai}
+            puskesmas={d.puskesmas}
+            kelurahan={d.kelurahan}
+            kategori={tab === "data" ? d.kategori : undefined}
+            metrics={tab === "data" ? d.metrics : undefined}
+            cari={tab === "data" ? cari : undefined}
+            onCari={tab === "data" ? setCari : undefined}
+          />
+        </div>
+      )}
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={tab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.15 }}
-          exit={{ opacity: 0, transition: { duration: 0 } }}
-          className="mt-6 space-y-6"
-        >
-          {tab === "hari-ini" ? <HariIni {...d} /> : tab === "data" ? <TabData {...d} /> : <Laporan {...d} />}
-        </motion.div>
-      </AnimatePresence>
+      <div key={tab} className="mt-6 space-y-6">
+        {tab === "hari-ini" ? <HariIni {...d} /> : tab === "data" ? <TabData {...d} cari={cari} /> : <Laporan {...d} />}
+      </div>
 
       {tab !== "hari-ini" && (
         <PilBahaya
@@ -190,44 +193,6 @@ function TabLink({ href, aktif, ikon: Ikon, children }: { href: string; aktif: b
       {children}
       {aktif && <motion.span layoutId="garis-tab" className="absolute inset-x-1 bottom-0 h-[3px] rounded-t-full bg-selat" aria-hidden="true" />}
     </Pindah>
-  );
-}
-
-// Filter periode & wilayah disembunyikan di balik satu tombol supaya layar tidak penuh kontrol.
-function FilterLipat(d: Tampil) {
-  const [buka, setBuka] = useState(false);
-  const tgl = (s: string) => new Date(`${s}T00:00:00+07:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
-  const wilayah = d.params.kelurahan_id
-    ? d.kelurahan?.find((k) => k.id === d.params.kelurahan_id)?.nama
-    : d.params.puskesmas_id
-      ? d.puskesmas?.find((p) => p.id === d.params.puskesmas_id)?.nama
-      : undefined;
-  return (
-    <div className="mt-4">
-      <button
-        type="button"
-        onClick={() => setBuka((b) => !b)}
-        aria-expanded={buka}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-garis bg-white px-4 text-sm font-semibold text-tinta transition-colors hover:border-selat/40"
-      >
-        <CalendarRange className="size-4 text-selat" aria-hidden="true" />
-        {tgl(d.filter.mulai)} sampai {tgl(d.filter.selesai)}
-        {wilayah && <span className="text-tinta-redup">, {wilayah}</span>}
-        <motion.span animate={{ rotate: buka ? 180 : 0 }} className="inline-grid">
-          <ChevronDown className="size-4" aria-hidden="true" />
-        </motion.span>
-        <span className="sr-only">{buka ? "Tutup filter" : "Ubah filter"}</span>
-      </button>
-      <AnimatePresence initial={false}>
-        {buka && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="pt-3">
-              <FilterDashboard mulai={d.filter.mulai} selesai={d.filter.selesai} puskesmas={d.puskesmas} kelurahan={d.kelurahan} />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
   );
 }
 
@@ -455,55 +420,27 @@ function Laporan(d: Tampil) {
   );
 }
 
-const CHIP: { kategori?: Kategori; label: string; kunci: keyof Metrics }[] = [
-  { label: "Semua", kunci: "total_dipulangkan" },
-  { kategori: "menunggu", label: "Menunggu kunjungan", kunci: "menunggu_kunjungan" },
-  { kategori: "tepat_waktu", label: "≤ 48 jam", kunci: "kunjungan_tepat_waktu" },
-  { kategori: "terlambat", label: "> 48 jam", kunci: "kunjungan_terlambat" },
-  { kategori: "tidak_dikunjungi", label: "Tidak dikunjungi", kunci: "tidak_dikunjungi" },
-  { kategori: "tanda_bahaya", label: "Tanda bahaya", kunci: "tanda_bahaya" },
-  { kategori: "komplikasi", label: "Komplikasi", kunci: "komplikasi" },
-  { kategori: "dirawat_kembali", label: "Dirawat kembali", kunci: "dirawat_kembali" },
-  { kategori: "meninggal", label: "Meninggal", kunci: "meninggal" },
-  { kategori: "sehat", label: "Sehat", kunci: "sehat" },
-];
-
 // Tab data: seluruh ibu nifas, bisa dipersempit per kategori.
-function TabData(d: Tampil) {
-  const aktif = CHIP.find((c) => c.kategori === d.kategori) ?? CHIP[0];
+function TabData(d: Tampil & { cari: string }) {
+  const aktif = OPSI_KATEGORI.find((c) => c.kategori === d.kategori) ?? OPSI_KATEGORI[0];
   return (
-    <>
-      <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" aria-label="Kategori data">
-        {CHIP.map((c) => (
-          <Pindah
-            key={c.label}
-            href={tautan(d.params, { tab: "data", kategori: c.kategori })}
-            aria-current={c === aktif ? "true" : undefined}
-            className="relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-garis bg-white px-4 text-sm font-semibold text-tinta transition-colors hover:border-selat/40 aria-[current=true]:border-transparent aria-[current=true]:text-white"
-          >
-            {c === aktif && <motion.span layoutId="chip-aktif" className="absolute inset-0 -z-0 rounded-full bg-selat" aria-hidden="true" />}
-            <span className="relative">{c.label}</span>
-            <span className="relative rounded-full bg-black/5 px-1.5 text-xs font-bold tabular-nums">{d.metrics[c.kunci]}</span>
-          </Pindah>
-        ))}
-      </nav>
-      <DaftarPasien
-        pasien={d.pasien}
-        role={d.role}
-        idSaya={d.idSaya}
-        judul={aktif.kategori ? `Ibu nifas: ${aktif.label.toLowerCase()}` : "Semua data ibu nifas"}
-        sub={d.totalPasien > d.pasien.length && !d.kategori ? `${d.pasien.length} dari ${d.totalPasien} ibu terbaru; persempit rentang tanggal atau unduh CSV untuk semuanya` : `${d.pasien.length} ibu, kepulangan terbaru di atas`}
-        aksi={
-          <a href={`/api/v1/dashboard/export?${new URLSearchParams(d.params)}`} className="btn-secondary min-h-11 text-sm">
-            Unduh CSV
-          </a>
-        }
-      />
-    </>
+    <DaftarPasien
+      pasien={d.pasien}
+      role={d.role}
+      idSaya={d.idSaya}
+      cari={d.cari}
+      judul={aktif.kategori ? `Ibu nifas: ${aktif.label.toLowerCase()}` : "Semua data ibu nifas"}
+      sub={d.totalPasien > d.pasien.length && !d.kategori ? `${d.pasien.length} dari ${d.totalPasien} ibu terbaru; persempit rentang tanggal atau unduh CSV untuk semuanya` : `${d.pasien.length} ibu, kepulangan terbaru di atas`}
+      aksi={
+        <a href={`/api/v1/dashboard/export?${new URLSearchParams(d.params)}`} className="btn-secondary min-h-11 text-sm">
+          Unduh CSV
+        </a>
+      }
+    />
   );
 }
 
-type PropsDaftar = { pasien: BarisPasien[]; role: Role; idSaya: string; judul: string; sub: string; aksi?: React.ReactNode };
+type PropsDaftar = { pasien: BarisPasien[]; role: Role; idSaya: string; cari: string; judul: string; sub: string; aksi?: React.ReactNode };
 
 function DaftarPasien(props: PropsDaftar) {
   // key = judul: batas tampilan kembali ke awal saat kategori berganti
@@ -515,9 +452,8 @@ const PER_HALAMAN = 50;
 const namaBidan = (p: BarisPasien, idSaya: string) => (p.bidan_kelurahan_id === idSaya ? "Anda" : (p.bidan?.nama_lengkap ?? "Belum ada"));
 
 // Menggambar 50 baris dulu: 500 baris sekaligus membuat pindah tab terasa lambat.
-function DaftarBertahap({ pasien: daftar, role, idSaya, judul, sub, aksi }: PropsDaftar) {
+function DaftarBertahap({ pasien: daftar, role, idSaya, cari, judul, sub, aksi }: PropsDaftar) {
   const [batas, setBatas] = useState(PER_HALAMAN);
-  const [cari, setCari] = useState("");
   const kata = cari.trim().toLowerCase();
   const semua = kata
     ? daftar.filter((p) => `${p.nama_ibu} ${p.alamat_lengkap} ${p.kelurahan?.nama_kelurahan ?? ""} ${p.bidan?.nama_lengkap ?? ""}`.toLowerCase().includes(kata))
@@ -532,12 +468,6 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, judul, sub, aksi }: Prop
           <p className="text-sm text-tinta-redup">{sub}</p>
         </div>
         {aksi}
-        {daftar.length > 5 && (
-          <label className="w-full sm:w-64">
-            <span className="sr-only">Cari nama, alamat, kelurahan, atau bidan</span>
-            <input type="search" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama atau alamat ibu" className="input text-sm" />
-          </label>
-        )}
       </div>
       {semua.length === 0 ? (
         <div className="px-6 pb-10 text-center">
@@ -548,7 +478,7 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, judul, sub, aksi }: Prop
       ) : (
         <>
           {/* Ponsel: kartu per ibu, tombol utama selebar jari */}
-          <ul className="divide-y divide-garis border-t border-garis md:hidden">
+          <ul className="divide-y divide-garis border-t border-garis lg:hidden">
             {pasien.map((p) => {
               const belum = p.status_kunjungan === "PENDING" || p.status_kunjungan === "NOT_VISITED";
               return (
@@ -582,7 +512,7 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, judul, sub, aksi }: Prop
             })}
           </ul>
 
-          <div className="hidden overflow-x-auto md:block">
+          <div className="hidden lg:block">
             <table className="w-full text-left text-sm">
               <thead className="border-y border-garis bg-kapas text-xs text-tinta-redup">
                 <tr>
@@ -610,7 +540,7 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, judul, sub, aksi }: Prop
                       </td>
                       <td className="px-4 py-3">{namaBidan(p, idSaya)}</td>
                       <td className="hidden px-4 py-3 tabular-nums xl:table-cell">{p.no_whatsapp_ibu}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-tinta-redup">{formatWaktu(p.waktu_krs)}</td>
+                      <td className="px-4 py-3 text-tinta-redup">{formatWaktu(p.waktu_krs)}</td>
                       <td className="px-4 py-3">
                         {belum ? (
                           <SlaRing waktuKrs={p.waktu_krs} deadline={p.deadline_sla} statusKunjungan={p.status_kunjungan} ukuran="kecil" />
