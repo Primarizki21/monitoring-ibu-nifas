@@ -14,7 +14,14 @@ import { Field } from "@/components/form";
 import { PilihCari } from "@/components/pilih-cari";
 import { SlaRing } from "@/components/sla-ring";
 
-export type Kelurahan = { id: string; nama_kelurahan: string; kecamatan: string };
+export type Kelurahan = {
+  id: string;
+  nama_kelurahan: string;
+  kecamatan: string;
+  puskesmas_nama: string;
+  bidan: string[];
+  bidan_sepuskesmas: string[];
+};
 type Rs = { id: string; nama_rs: string };
 type Input = z.input<typeof dischargeSchema>;
 type Output = z.output<typeof dischargeSchema>;
@@ -223,6 +230,9 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
   const L = LANGKAH[langkah];
   const terakhir = langkah === LANGKAH.length - 1;
   const v = getValues();
+  const kelTerpilih = kelurahan.find((k) => k.id === v.kelurahan_id);
+  const bidanKelurahan = kelTerpilih?.bidan ?? [];
+  const bidanSekantor = kelTerpilih?.bidan_sepuskesmas ?? [];
 
   return (
     <>
@@ -415,7 +425,22 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                   <dl className="grid gap-x-6 gap-y-2 rounded-2xl bg-kapas p-4 text-sm sm:grid-cols-2">
                     <Ringkas label="Ibu">{v.nama_ibu}</Ringkas>
                     <Ringkas label="WhatsApp">{v.no_whatsapp_ibu}</Ringkas>
-                    <Ringkas label="Kelurahan">{kelurahan.find((k) => k.id === v.kelurahan_id)?.nama_kelurahan}</Ringkas>
+                    <Ringkas label="Kecamatan">{kelTerpilih?.kecamatan}</Ringkas>
+                    <Ringkas label="Kelurahan">{kelTerpilih?.nama_kelurahan}</Ringkas>
+                    <Ringkas label="Puskesmas pembina">{kelTerpilih?.puskesmas_nama}</Ringkas>
+                    <div className="min-w-0 sm:col-span-2">
+                      <dt className="text-xs text-tinta-redup">Bidan Kelurahan</dt>
+                      <dd className="font-semibold text-tinta">
+                        {bidanKelurahan.length > 0
+                          ? bidanKelurahan.join(", ")
+                          : bidanSekantor.length > 0
+                            ? `${bidanSekantor.join(", ")} (bidan kelurahan lain)`
+                            : "Belum ada bidan kelurahan aktif"}
+                        {bidanKelurahan.length > 1 && (
+                          <span className="mt-0.5 block text-xs font-normal text-tinta-redup">Salah satu ditugaskan secara bergiliran.</span>
+                        )}
+                      </dd>
+                    </div>
                     {pilihAsal && (
                       <Ringkas label="Asal">
                         {asalFaskes === "RS" ? rumahSakit?.find((r) => r.id === rsAsalId)?.nama_rs : `Puskesmas ${namaPuskesmasSendiri ?? ""}`}
@@ -423,6 +448,20 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                     )}
                     <Ringkas label="Diagnosis">{v.diagnosis_sebelum_pulang}</Ringkas>
                   </dl>
+                  {kelTerpilih && bidanKelurahan.length === 0 && (
+                    <div role="status" className="rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
+                      <p className="font-semibold text-kunyit-tua">
+                        {bidanSekantor.length > 0
+                          ? "Belum ada Bidan Kelurahan aktif di kelurahan ini"
+                          : `Belum ada Bidan Kelurahan aktif di ${kelTerpilih.puskesmas_nama}`}
+                      </p>
+                      <p className="mt-1">
+                        {bidanSekantor.length > 0
+                          ? `Sistem akan menugaskan bidan kelurahan lain di puskesmas yang sama secara bergiliran: ${bidanSekantor.join(", ")}.`
+                          : "Pasien tetap dapat disimpan. Notifikasi diteruskan ke Kepala Puskesmas/Bidan Koordinator aktif; segera beri tahu admin Dinas Kesehatan bila belum ada."}
+                      </p>
+                    </div>
+                  )}
                 </>
               )}
             </motion.fieldset>
