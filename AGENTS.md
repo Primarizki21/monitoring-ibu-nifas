@@ -11,6 +11,7 @@ Sistem informasi monitoring *discharge planning* ibu nifas untuk kegiatan Pengab
 - **Sifat sistem**: *standalone*, tanpa integrasi SIMPUS/SatuSehat pada fase pilot.
 - **Prinsip klinis**: deterministik, *strictly no LLM*. Semua triase mengikuti aturan PRD §7.2, bukan model generatif.
 - **Skala pilot dan RAB** bersifat bisnis, bukan spesifikasi teknis. Rujuk `PLAN.md` dan spreadsheet anggaran.
+- **Status production (24 Desember 2026)**: aplikasi sudah dipakai di production dengan data pasien asli. Pengembangan berjalan sebagai *continuous development*: perubahan harus aditif/backward-compatible, tidak mengubah SLA 2×24 jam atau data berjalan tanpa persetujuan PRD/pengguna, dan tidak mengharuskan penghentian layanan. Verifikasi memakai Supabase lokal; mutasi database hosted hanya dilakukan pengguna (§15).
 
 ---
 

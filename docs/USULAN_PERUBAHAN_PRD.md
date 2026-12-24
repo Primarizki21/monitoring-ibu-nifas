@@ -25,3 +25,11 @@ Sumber: `docs/AUDIT_CELAH_APLIKASI.md` (9 Desember 2026). Butir di bawah **tidak
 Butir audit yang **tidak** butuh perubahan PRD dikerjakan langsung (lihat PR tahap 3 dst.).
 
 Catatan B3: PRD §2.2 memang membatasi pilot pada 6 kecamatan (15 Puskesmas, 15 RS), jadi 34 kelurahan **sesuai PRD**, bukan celah. Perluasan wilayah = perubahan §2.2.
+
+## Usulan 24 Desember 2026: Kunjungan ke Faskes Tempat Ibu Melahirkan
+
+Usulan dari pertanyaan Ketua Pengmas: menambahkan kolom/tahap kunjungan ibu nifas ke faskes tempat melahirkan (RS atau Puskesmas) sekitar 3 hari setelah pulang, sebelum kunjungan rumah oleh Bidan Kelurahan. Status: **belum disetujui, implementasi ditahan** sampai diskusi dengan tim dan Ketua Pengmas selesai.
+
+| # | Bagian PRD | Usulan | Pertanyaan yang harus dijawab | Dampak teknis | Keputusan |
+|---|---|---|---|---|---|
+| P18 | §3 siklus hidup, §5/§7 alur kunjungan, §8 dashboard | Tambah pencatatan kunjungan faskes tempat ibu melahirkan (mirip KF1) sebagai data terpisah sebelum/selain kunjungan rumah 2×24 jam. | Apakah kunjungan faskes 3 hari menjadi syarat sebelum kunjungan rumah atau paralel? Siapa penginput (Bidan RS, bidan poli, atau puskesmas)? Apakah mengubah SLA 2×24 jam? Field apa yang dicatat? Apakah memicu WA/template baru? Bagaimana data pasien lama? | Kolom/tabel aditif nullable, form dan peran, trigger SLA/triase, dashboard/export, kemungkinan template WA; tidak boleh mengubah data berjalan bila belum diputuskan. | Menunggu |
