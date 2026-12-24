@@ -488,13 +488,15 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
             <p className="hidden flex-1 text-sm text-tinta-redup sm:block">
               {terakhir ? "Bidan kelurahan, Kepala Puskesmas, dan Bidan Koordinator langsung menerima tugas lewat WhatsApp." : ""}
             </p>
+            {/* key wajib beda: tanpa itu React memakai ulang elemen yang sama, sehingga klik "Lanjut"
+                yang sedang berjalan berubah menjadi submit dan data terkirim tanpa sempat diperiksa. */}
             {terakhir ? (
-              <button type="submit" disabled={isSubmitting} className="btn-primary ml-auto">
+              <button key="simpan" type="submit" disabled={isSubmitting} className="btn-primary ml-auto">
                 <Check className="size-4" aria-hidden="true" />
                 {isSubmitting ? "Menyimpan…" : "Simpan & pulangkan pasien"}
               </button>
             ) : (
-              <button type="button" onClick={lanjut} className="btn-primary ml-auto">
+              <button key="lanjut" type="button" onClick={lanjut} className="btn-primary ml-auto">
                 Lanjut
               </button>
             )}
@@ -522,6 +524,12 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
               </h2>
               <p className="text-tinta">
                 NIK ini tercatat dipulangkan pada <strong>{formatTanggal(readmission.waktu)}</strong>. Apakah ini kasus perawatan berulang (readmission)?
+              </p>
+              <p className="rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
+                <strong>Hanya ingin membetulkan data, misalnya alamat?</strong> Jangan pilih perawatan berulang, karena data dan tugas kunjungannya menjadi ganda.{" "}
+                {pilihAsal
+                  ? "Buka data ibu ini di dashboard, lalu gunakan “Ubah data ibu”."
+                  : "Minta Kepala Puskesmas atau Bidan Koordinator wilayah ibu, atau Dinas Kesehatan, mengubah data yang sudah ada."}
               </p>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button

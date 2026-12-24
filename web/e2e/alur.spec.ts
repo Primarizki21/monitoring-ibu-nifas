@@ -159,6 +159,59 @@ test("Bidan RS memulangkan pasien", async ({ page }) => {
   await expect.poll(() => templateWa()).toEqual(["WA-ASSIGN-01", "WA-ASSIGN-01", "WA-ASSIGN-01", "WA-EDU-PASIEN"]);
 });
 
+test("NIK yang baru dipulangkan: dialog mengarahkan ke ubah data, dan data terhapus tidak memicunya", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const nik = `3575${Date.now().toString().slice(-12)}`;
+  const nama = `Uji NIK Sama ${nik.slice(-6)} (UJI E2E)`;
+  const besok = new Date(Date.now() + 86400e3).toISOString().slice(0, 10);
+  const { data: rs } = await admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single();
+  const { data: kel } = await admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single();
+  const { data: lama, error } = await admin.from("tr_discharge").insert({
+    nik, nama_ibu: nama, kelurahan_id: kel!.id, alamat_lengkap: "Jl. Alamat Salah", no_whatsapp_ibu: "+6281200005555",
+    diagnosis_sebelum_pulang: "Post partum normal", diagnosis_perawatan: "Perawatan luka", rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+    jadwal_kunjungan_ulang: besok, faskes_kunjungan_ulang: "PUSKESMAS", rs_asal_id: rs!.rumah_sakit_id, bidan_rs_id: rs!.id, waktu_krs: new Date().toISOString(),
+  }).select("id").single();
+  expect(error).toBeNull();
+  try {
+    await masuk(page, "bidan.rs@uji.test");
+    const lanjut = page.getByRole("button", { name: "Lanjut" });
+    await page.getByLabel("NIK").fill(nik);
+    await page.getByLabel("Nama lengkap ibu").fill(nama);
+    await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-5555");
+    await lanjut.click();
+    await pilihCari(page, "Kelurahan", "Gundih");
+    await page.getByLabel("Alamat lengkap").fill("Jl. Alamat Benar");
+    await lanjut.click();
+    await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum normal");
+    await page.getByLabel("Diagnosis perawatan").fill("Perawatan luka");
+    await page.getByLabel("Anjuran perawatan di rumah").fill("Jaga kebersihan luka");
+    await lanjut.click();
+    await page.getByLabel("Tanggal kontrol ulang").fill(besok);
+    await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Hanya ingin membetulkan data");
+    await expect(dialog).toContainText("Minta Kepala Puskesmas atau Bidan Koordinator");
+    await page.getByRole("button", { name: "Periksa NIK lagi" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // Data lama dihapus: NIK yang sama tersimpan sebagai pemulangan biasa, bukan perawatan berulang.
+    await admin.from("tr_discharge").update({ dihapus_pada: new Date().toISOString() }).eq("id", lama!.id);
+    for (const n of [1, 2, 3]) {
+      await expect(page.getByText(`Langkah ${n} dari 4`)).toBeVisible();
+      await lanjut.click();
+    }
+    // Formulir sudah terisi penuh: "Lanjut" ke langkah terakhir tidak boleh langsung menyimpan.
+    await page.waitForTimeout(1000);
+    await expect(page.getByText("Langkah 4 dari 4")).toBeVisible();
+    await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
+    await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
+    const { data: baru } = await admin.from("tr_discharge").select("is_readmission").eq("nama_ibu", nama).is("dihapus_pada", null).single();
+    expect(baru!.is_readmission).toBe(false);
+  } finally {
+    await admin.from("tr_discharge").delete().eq("nama_ibu", nama);
+  }
+});
+
 test("Bidan RS melihat peringatan bila kelurahan belum punya bidan aktif", async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const { data: kel } = await admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Bubutan").single();

@@ -383,6 +383,7 @@ Nomor WA Pasien {{nama_ibu}} tidak valid. Mohon lakukan pengecekan langsung saat
   * Sistem otomatis menembakkan notifikasi peringatan ke Bidan Kelurahan, dengan fallback ke Kepala Puskesmas/Bidan Koordinator bila Bidan Kelurahan tidak ditemukan: *"Nomor WA Pasien [Nama] tidak valid. Mohon lakukan pengecekan langsung saat kunjungan rumah."*
 * **Duplikasi Data Pasien (NIK Sama):**
   * Sistem memberlakukan *soft constraint*. Jika NIK yang sama diinput dalam rentang $< 40\text{ hari}$ sejak KRS sebelumnya, sistem memunculkan konfirmasi dialog: *"Pasien dengan NIK ini tercatat baru saja dipulangkan pada [Tanggal]. Apakah ini kasus perawatan berulang (readmission)?"*
+  * Dialog juga mengarahkan petugas yang hanya ingin membetulkan data (misalnya alamat) untuk mengubah data yang sudah ada, bukan menginput ulang. Data yang sudah dihapus (*soft delete*) tidak memicu dialog ini.
 * **Akses Tautan Token Kadaluarsa / Dobel Submit:**
   * Token kunjungan hanya dapat digunakan untuk submit final sebanyak 1 kali.
   * Bidan Kelurahan yang sudah login tetap dapat submit setelah token 7 hari kedaluwarsa; akses anonim ditolak.
