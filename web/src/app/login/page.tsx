@@ -8,9 +8,13 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { InputSandi } from "@/components/input-sandi";
 import { TombolMasuk } from "./tombol-masuk";
 
-type GagalLogin = "tidak_ada" | "nonaktif" | "sandi";
+type GagalLogin = "tidak_ada" | "nonaktif" | "sandi" | "galat";
 
 const PESAN_GAGAL: Record<GagalLogin, { judul: string; isi: string }> = {
+  galat: {
+    judul: "Login gagal sementara",
+    isi: "Sistem belum bisa memeriksa akun Anda. Coba beberapa saat lagi.",
+  },
   tidak_ada: {
     judul: "Akun tidak ditemukan",
     isi: "Periksa kembali email Anda atau hubungi admin Dinkes untuk dibuatkan akun.",
@@ -33,18 +37,23 @@ function keLogin(kode: GagalLogin, email: string, next: string): never {
 }
 
 async function statusAkun(email: string): Promise<"aktif" | "nonaktif" | "tidak_ada" | "galat"> {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("users")
-    .select("is_active")
-    .eq("email", email.toLowerCase())
-    .maybeSingle<{ is_active: boolean }>();
-  if (error) {
-    console.error("cek akun login gagal:", error.code, error.message);
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("users")
+      .select("is_active")
+      .eq("email", email.toLowerCase())
+      .maybeSingle<{ is_active: boolean }>();
+    if (error) {
+      console.error("cek akun login gagal:", error.code, error.message);
+      return "galat";
+    }
+    if (!data) return "tidak_ada";
+    return data.is_active ? "aktif" : "nonaktif";
+  } catch (error) {
+    console.error("cek akun login gagal:", error instanceof Error ? error.message : "unknown");
     return "galat";
   }
-  if (!data) return "tidak_ada";
-  return data.is_active ? "aktif" : "nonaktif";
 }
 
 async function masuk(formData: FormData) {
@@ -59,14 +68,21 @@ async function masuk(formData: FormData) {
   // Salah kata sandi itu wajar; selain itu (jaringan, konfigurasi) perlu terlihat di log server.
   if (error && error.code !== "invalid_credentials") console.error("login gagal:", error.status, error.code, error.message);
   if (error) {
+    if (error.code !== "invalid_credentials") return keLogin("galat", email, next);
     const status = await statusAkun(email);
-    return keLogin(status === "nonaktif" ? "nonaktif" : status === "tidak_ada" ? "tidak_ada" : "sandi", email, next);
+    return keLogin(status === "aktif" ? "sandi" : status, email, next);
+  }
+  const { data: profil, error: errorProfil } = await supabase.rpc("profil_saya").maybeSingle<Profil>();
+  if (errorProfil) {
+    console.error("profil login gagal:", errorProfil.code, errorProfil.message);
+    await supabase.auth.signOut();
+    return keLogin("galat", email, next);
   }
   // Profil kosong dapat berarti akun sudah dinonaktifkan setelah Auth berhasil login.
-  const { data: profil } = await supabase.rpc("profil_saya").maybeSingle<Profil>();
   if (!profil?.id) {
+    const status = await statusAkun(email);
     await supabase.auth.signOut();
-    return keLogin("nonaktif", email, next);
+    return keLogin(status === "nonaktif" ? "nonaktif" : "galat", email, next);
   }
   if (next.startsWith("/") && next !== "/") redirect(next);
   // Tanpa tujuan khusus: arahkan ke halaman kerja sesuai peran, bukan kembali ke beranda.

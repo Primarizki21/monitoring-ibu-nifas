@@ -160,7 +160,8 @@ test("Bidan kelurahan mengisi laporan bertanda bahaya dari tab data", async ({ p
   );
   console.log(`  pindah ke tab data: ${ms} ms`);
 
-  await page.getByRole("link", { name: /Menunggu kunjungan/ }).click();
+  await page.getByLabel("Kategori", { exact: true }).selectOption("menunggu");
+  await expect(page).toHaveURL(/kategori=menunggu/);
   const baris = page.getByRole("row", { name: new RegExp(NAMA.replace(/[()]/g, "\\$&")) });
   await expect(baris).toBeVisible();
   await baris.getByRole("link", { name: "Isi laporan" }).click();
@@ -382,9 +383,23 @@ test("Dashboard: tanpa horizontal scroll dan filter tanggal sederhana bekerja", 
     })).toBeLessThanOrEqual(0);
   }
 
+  const cari = page.getByLabel("Cari ibu nifas");
+  await cari.fill("Siti Seed");
+  await expect(page.locator("#data-pasien tbody tr")).toHaveCount(1);
+  await expect(page.locator("#data-pasien tbody tr")).toContainText("Siti Seed");
+  await cari.fill("tidak-ada-xyz");
+  await expect(page.getByText("Tidak ada ibu nifas pada pilihan ini")).toBeVisible();
+  await cari.fill("");
+
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await expect(page.locator("table").first()).toBeHidden();
+  await cari.fill("Siti Seed");
+  await expect(page.locator("#data-pasien li")).toHaveCount(1);
+  await expect(page.locator("#data-pasien li")).toContainText("Siti Seed");
+  await cari.fill("tidak-ada-xyz");
+  await expect(page.getByText("Tidak ada ibu nifas pada pilihan ini")).toBeVisible();
+  await cari.fill("");
   await page.setViewportSize({ width: 1280, height: 900 });
 
   const periode = page.getByLabel("Periode KRS");
