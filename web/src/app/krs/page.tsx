@@ -5,8 +5,9 @@ import { ambilBidanKelurahanAktif, ambilMasterFaskes } from "@/lib/data/master";
 import { FormKrs, type Kelurahan } from "./form-krs";
 
 export default async function KrsPage() {
-  const [profil, master, bidanAktif] = await Promise.all([wajibLogin(), ambilMasterFaskes(), ambilBidanKelurahanAktif()]);
+  const profil = await wajibLogin();
   if (profil.role !== "BIDAN_RS" && profil.role !== "BIDAN_KOORDINATOR") redirect(halamanAwal(profil.role));
+  const [master, bidanAktif] = await Promise.all([ambilMasterFaskes(), ambilBidanKelurahanAktif()]);
 
   const bikor = profil.role === "BIDAN_KOORDINATOR";
   const rs = master.rs.find((r) => r.id === profil.rumah_sakit_id);
