@@ -66,6 +66,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 | Fitur / Modul | Bidan RS | Bidan Kelurahan | Kepala Puskesmas | Bidan Koordinator (`BIDAN_KOORDINATOR`) | Dinkes (Superadmin) | Ibu Nifas |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Input Data Pemulangan (KRS)** | RW (unit RS) | - | - | RW (kelurahan dalam puskesmasnya) | R | - |
+| **Ubah & Hapus (Arsip) Data Ibu Tersimpan** | - | - | RW (Puskesmas) | RW (Puskesmas) | RW (Kota) | - |
 | **Terima Notifikasi Penugasan WA** | - | R | R | R | - | - |
 | **Form Laporan Kunjungan Rumah** | - | RW | R | - | R | - |
 | **Akses Dashboard Wilayah Terkait** | R (Unit RS) | R (Puskesmas) | R (Puskesmas) | R (Puskesmas) | RW (Kota) | - |

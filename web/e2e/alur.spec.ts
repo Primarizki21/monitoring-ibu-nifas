@@ -159,7 +159,11 @@ test("Bidan RS memulangkan pasien", async ({ page }) => {
   await expect.poll(() => templateWa()).toEqual(["WA-ASSIGN-01", "WA-ASSIGN-01", "WA-ASSIGN-01", "WA-EDU-PASIEN"]);
 });
 
-test("NIK yang baru dipulangkan: dialog mengarahkan ke ubah data, dan data terhapus tidak memicunya", async ({ page }) => {
+for (const { peran, email, arahan } of [
+  { peran: "Bidan RS", email: "bidan.rs@uji.test", arahan: "Minta Kepala Puskesmas atau Bidan Koordinator" },
+  { peran: "Bidan Koordinator", email: "bikor.gundih@uji.test", arahan: "gunakan “Ubah data ibu”" },
+])
+test(`NIK yang baru dipulangkan (${peran}): dialog mengarahkan ke ubah data, dan data terhapus tidak memicunya`, async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const nik = `3575${Date.now().toString().slice(-12)}`;
   const nama = `Uji NIK Sama ${nik.slice(-6)} (UJI E2E)`;
@@ -173,7 +177,8 @@ test("NIK yang baru dipulangkan: dialog mengarahkan ke ubah data, dan data terha
   }).select("id").single();
   expect(error).toBeNull();
   try {
-    await masuk(page, "bidan.rs@uji.test");
+    await masuk(page, email);
+    await page.goto("/krs");
     const lanjut = page.getByRole("button", { name: "Lanjut" });
     await page.getByLabel("NIK").fill(nik);
     await page.getByLabel("Nama lengkap ibu").fill(nama);
@@ -190,7 +195,7 @@ test("NIK yang baru dipulangkan: dialog mengarahkan ke ubah data, dan data terha
     await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Hanya ingin membetulkan data");
-    await expect(dialog).toContainText("Minta Kepala Puskesmas atau Bidan Koordinator");
+    await expect(dialog).toContainText(arahan);
     await page.getByRole("button", { name: "Periksa NIK lagi" }).click();
     await expect(dialog).toHaveCount(0);
 
@@ -204,7 +209,7 @@ test("NIK yang baru dipulangkan: dialog mengarahkan ke ubah data, dan data terha
     await page.waitForTimeout(1000);
     await expect(page.getByText("Langkah 4 dari 4")).toBeVisible();
     await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
-    await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
+    await expect(page.getByText(/Pasien sudah (dipulangkan|tercatat)/)).toBeVisible();
     const { data: baru } = await admin.from("tr_discharge").select("is_readmission").eq("nama_ibu", nama).is("dihapus_pada", null).single();
     expect(baru!.is_readmission).toBe(false);
   } finally {
