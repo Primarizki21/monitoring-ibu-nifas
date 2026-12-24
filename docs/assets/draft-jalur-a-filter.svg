@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 700" width="1440" height="700" role="img" aria-label="Draft filter dashboard yang disederhanakan">
+  <style>
+    text { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+    .bg { fill: #f3f6f5; }
+    .surface { fill: #ffffff; }
+    .line { stroke: #dce5e3; stroke-width: 1; }
+    .ink { fill: #0e2a2f; }
+    .muted { fill: #3d5359; }
+    .accent { fill: #0a6b5d; }
+    .accent-dark { fill: #064a40; }
+    .control { fill: #ffffff; stroke: #dce5e3; stroke-width: 1.5; }
+  </style>
+
+  <rect class="bg" width="1440" height="700"/>
+
+  <text x="32" y="44" font-size="20" font-weight="800" class="ink">Filter Data ibu nifas dan Laporan (disederhanakan)</text>
+  <text x="32" y="68" font-size="13" class="muted">Satu toolbar, dropdown biasa, tanggal muncul di tempat. Tidak ada panel melayang.</text>
+
+  <!-- State 1 -->
+  <rect x="32" y="96" width="1376" height="150" rx="20" class="surface"/>
+  <rect x="32" y="96" width="1376" height="150" rx="20" fill="none" class="line"/>
+  <text x="56" y="128" font-size="14" font-weight="700" class="ink">Tanpa panel melayang: pilih dropdown, data langsung berubah</text>
+
+  <rect x="56" y="146" width="330" height="48" rx="12" class="control"/>
+  <circle cx="78" cy="168" r="5" fill="none" stroke="#3d5359" stroke-width="1.7"/>
+  <line x1="82" y1="172" x2="87" y2="177" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="96" y="176" font-size="14" class="muted">Cari nama, alamat, atau bidan</text>
+
+  <text x="414" y="174" font-size="12" font-weight="700" class="muted">Kategori</text>
+  <rect x="474" y="146" width="196" height="48" rx="12" class="control"/>
+  <text x="490" y="175" font-size="14" class="ink">Semua kategori</text>
+  <path d="M646 166 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="698" y="174" font-size="12" font-weight="700" class="muted">Kelurahan</text>
+  <rect x="768" y="146" width="170" height="48" rx="12" class="control"/>
+  <text x="784" y="175" font-size="14" class="ink">Semua</text>
+  <path d="M910 166 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="966" y="174" font-size="12" font-weight="700" class="muted">Periode</text>
+  <rect x="1024" y="146" width="260" height="48" rx="12" class="control"/>
+  <text x="1040" y="175" font-size="14" class="ink">30 hari terakhir</text>
+  <text x="1146" y="175" font-size="12" class="muted">(25 Nov–24 Des)</text>
+  <path d="M1258 166 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="1384" y="176" font-size="13" font-weight="700" text-anchor="end" class="muted">5 ibu</text>
+  <text x="56" y="224" font-size="12" class="muted">Label ditulis jelas. Tidak ada chip yang perlu digeser ke samping.</text>
+
+  <!-- State 2 -->
+  <rect x="32" y="270" width="1376" height="240" rx="20" class="surface"/>
+  <rect x="32" y="270" width="1376" height="240" rx="20" fill="none" class="line"/>
+  <text x="56" y="302" font-size="14" font-weight="700" class="ink">Jika memilih “Pilih tanggal...”</text>
+  <text x="56" y="322" font-size="12" class="muted">Dua kolom tanggal muncul tepat di bawah toolbar, lalu klik Tampilkan.</text>
+
+  <rect x="56" y="342" width="330" height="48" rx="12" class="control"/>
+  <circle cx="78" cy="364" r="5" fill="none" stroke="#3d5359" stroke-width="1.7"/>
+  <line x1="82" y1="368" x2="87" y2="373" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="96" y="372" font-size="14" class="muted">Cari nama, alamat, atau bidan</text>
+
+  <text x="414" y="370" font-size="12" font-weight="700" class="muted">Kategori</text>
+  <rect x="474" y="342" width="196" height="48" rx="12" class="control"/>
+  <text x="490" y="371" font-size="14" class="ink">Semua kategori</text>
+  <path d="M646 362 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="698" y="370" font-size="12" font-weight="700" class="muted">Kelurahan</text>
+  <rect x="768" y="342" width="170" height="48" rx="12" class="control"/>
+  <text x="784" y="371" font-size="14" class="ink">Semua</text>
+  <path d="M910 362 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="966" y="370" font-size="12" font-weight="700" class="muted">Periode</text>
+  <rect x="1024" y="342" width="260" height="48" rx="12" class="control" stroke="#0a6b5d" stroke-width="2"/>
+  <text x="1040" y="371" font-size="14" class="ink">Pilih tanggal...</text>
+  <path d="M1258 362 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="56" y="426" font-size="12" font-weight="700" class="muted">Dari tanggal</text>
+  <rect x="56" y="436" width="220" height="48" rx="12" class="control"/>
+  <text x="72" y="465" font-size="14" class="ink">25 November 2026</text>
+  <rect x="246" y="451" width="16" height="15" rx="2" fill="none" stroke="#3d5359" stroke-width="1.6"/>
+  <line x1="246" y1="456" x2="262" y2="456" stroke="#3d5359" stroke-width="1.6"/>
+
+  <text x="296" y="426" font-size="12" font-weight="700" class="muted">Sampai tanggal</text>
+  <rect x="296" y="436" width="220" height="48" rx="12" class="control"/>
+  <text x="312" y="465" font-size="14" class="ink">24 Desember 2026</text>
+  <rect x="486" y="451" width="16" height="15" rx="2" fill="none" stroke="#3d5359" stroke-width="1.6"/>
+  <line x1="486" y1="456" x2="502" y2="456" stroke="#3d5359" stroke-width="1.6"/>
+
+  <rect x="536" y="436" width="132" height="48" rx="12" fill="#0a6b5d"/>
+  <text x="602" y="465" font-size="14" font-weight="700" text-anchor="middle" fill="#ffffff">Tampilkan</text>
+  <text x="690" y="465" font-size="13" font-weight="700" class="accent" text-decoration="underline">Batalkan</text>
+
+  <text x="56" y="504" font-size="12" class="muted">Cukup dua langkah: pilih tanggal, lalu Tampilkan.</text>
+
+  <!-- Active filter summary -->
+  <rect x="32" y="534" width="1376" height="112" rx="20" class="surface"/>
+  <rect x="32" y="534" width="1376" height="112" rx="20" fill="none" class="line"/>
+  <text x="56" y="566" font-size="14" font-weight="700" class="ink">Filter aktif ditulis dengan bahasa sehari-hari</text>
+  <text x="56" y="602" font-size="14" class="ink">Menampilkan: <tspan font-weight="700">Tanda bahaya</tspan> · <tspan font-weight="700">Bulan ini</tspan></text>
+  <text x="560" y="602" font-size="13" font-weight="700" class="accent" text-decoration="underline">Hapus filter</text>
+  <text x="56" y="628" font-size="12" class="muted">Tombol “Hapus filter” hanya muncul bila filter bukan default.</text>
+
+  <text x="1408" y="680" font-size="12" text-anchor="end" class="muted">Draft desain. Data contoh.</text>
+</svg>

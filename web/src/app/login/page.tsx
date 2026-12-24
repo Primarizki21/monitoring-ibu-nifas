@@ -4,26 +4,73 @@ import { CircleAlert } from "lucide-react";
 import { JendelaAplikasi } from "@/components/landing/jendela";
 import { Logo } from "@/components/aset/logo";
 import { halamanAwal, type Profil } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { InputSandi } from "@/components/input-sandi";
 import { TombolMasuk } from "./tombol-masuk";
+
+type GagalLogin = "tidak_ada" | "nonaktif" | "sandi";
+
+const PESAN_GAGAL: Record<GagalLogin, { judul: string; isi: string }> = {
+  tidak_ada: {
+    judul: "Akun tidak ditemukan",
+    isi: "Periksa kembali email Anda atau hubungi admin Dinkes untuk dibuatkan akun.",
+  },
+  nonaktif: {
+    judul: "Akun nonaktif",
+    isi: "Akun Anda nonaktif. Hubungi admin Dinkes untuk mengaktifkan kembali.",
+  },
+  sandi: {
+    judul: "Email atau kata sandi tidak cocok",
+    isi: "Periksa lagi, atau gunakan tautan Lupa kata sandi di bawah.",
+  },
+};
+
+function keLogin(kode: GagalLogin, email: string, next: string): never {
+  const q = new URLSearchParams({ gagal: kode });
+  if (email) q.set("email", email);
+  if (next) q.set("next", next);
+  redirect(`/login?${q.toString()}`);
+}
+
+async function statusAkun(email: string): Promise<"aktif" | "nonaktif" | "tidak_ada" | "galat"> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("users")
+    .select("is_active")
+    .eq("email", email.toLowerCase())
+    .maybeSingle<{ is_active: boolean }>();
+  if (error) {
+    console.error("cek akun login gagal:", error.code, error.message);
+    return "galat";
+  }
+  if (!data) return "tidak_ada";
+  return data.is_active ? "aktif" : "nonaktif";
+}
 
 async function masuk(formData: FormData) {
   "use server";
   const supabase = await createClient();
-  const email = String(formData.get("email") || "");
+  const email = String(formData.get("email") || "").trim();
+  const next = String(formData.get("next") || "");
   const { error } = await supabase.auth.signInWithPassword({
     email,
     password: String(formData.get("password") || ""),
   });
-  const next = String(formData.get("next") || "");
   // Salah kata sandi itu wajar; selain itu (jaringan, konfigurasi) perlu terlihat di log server.
   if (error && error.code !== "invalid_credentials") console.error("login gagal:", error.status, error.code, error.message);
-  if (error) redirect(`/login?gagal=1&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
+  if (error) {
+    const status = await statusAkun(email);
+    return keLogin(status === "nonaktif" ? "nonaktif" : status === "tidak_ada" ? "tidak_ada" : "sandi", email, next);
+  }
+  // Profil kosong dapat berarti akun sudah dinonaktifkan setelah Auth berhasil login.
+  const { data: profil } = await supabase.rpc("profil_saya").maybeSingle<Profil>();
+  if (!profil?.id) {
+    await supabase.auth.signOut();
+    return keLogin("nonaktif", email, next);
+  }
   if (next.startsWith("/") && next !== "/") redirect(next);
   // Tanpa tujuan khusus: arahkan ke halaman kerja sesuai peran, bukan kembali ke beranda.
-  const { data: profil } = await supabase.rpc("profil_saya").maybeSingle<Profil>();
-  redirect(profil?.id ? halamanAwal(profil.role) : "/");
+  redirect(halamanAwal(profil.role));
 }
 
 export default async function LoginPage({
@@ -32,6 +79,7 @@ export default async function LoginPage({
   searchParams: Promise<{ gagal?: string; next?: string; email?: string }>;
 }) {
   const { gagal, next, email } = await searchParams;
+  const pesan = gagal === "tidak_ada" || gagal === "nonaktif" || gagal === "sandi" ? PESAN_GAGAL[gagal] : gagal ? PESAN_GAGAL.sandi : null;
 
   return (
     <main id="isi" className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
@@ -42,11 +90,14 @@ export default async function LoginPage({
             <h1 className="text-2xl font-extrabold text-tinta">Masuk ke SI-NIFA</h1>
             <p className="text-sm text-tinta-redup">Gunakan akun yang diberikan Dinas Kesehatan.</p>
           </div>
-          {gagal && (
-            <p role="alert" className="flex items-start gap-2 rounded-xl bg-bahaya-50 px-3 py-2.5 text-sm font-medium text-bahaya">
+          {pesan && (
+            <div role="alert" className="flex items-start gap-2 rounded-xl bg-bahaya-50 px-3 py-2.5 text-sm text-bahaya">
               <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              Email atau kata sandi tidak cocok. Periksa lagi, atau pakai tautan Lupa kata sandi di bawah.
-            </p>
+              <span>
+                <strong className="block font-semibold">{pesan.judul}</strong>
+                {pesan.isi}
+              </span>
+            </div>
           )}
           <input type="hidden" name="next" value={next ?? ""} />
           <label className="block text-sm font-semibold text-tinta">

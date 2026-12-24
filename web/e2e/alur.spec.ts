@@ -72,6 +72,45 @@ test("login dengan kata sandi salah menampilkan pesan", async ({ page }) => {
   await page.locator('input[name="password"]').fill("salah-sengaja");
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page.getByText("Email atau kata sandi tidak cocok")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue("dinkes@uji.test");
+});
+
+test("login akun tidak ada menampilkan pesan tanpa menghapus email", async ({ page }) => {
+  const email = `tidak-ada-${Date.now()}@uji.test`;
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.locator('input[name="password"]').fill("salah-sengaja");
+  await page.getByRole("button", { name: "Masuk" }).click();
+  await expect(page.getByText("Akun tidak ditemukan")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue(email);
+});
+
+test("login akun nonaktif ditolak dengan pesan", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const email = `nonaktif-${Date.now()}@uji.test`;
+  const { data: auth, error } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+  if (error || !auth.user) throw new Error(error?.message ?? "Gagal membuat akun nonaktif uji");
+  const { data: rs } = await admin.from("m_rumah_sakit").select("id").limit(1).single();
+  try {
+    await admin.from("users").insert({
+      id: auth.user.id,
+      nama_lengkap: "Akun Nonaktif (UJI E2E)",
+      email,
+      no_whatsapp: "+6281100000099",
+      role: "BIDAN_RS",
+      rumah_sakit_id: rs!.id,
+      is_active: false,
+    });
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.locator('input[name="password"]').fill(process.env.AKUN_UJI_PASSWORD!);
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await expect(page.getByText("Akun nonaktif")).toBeVisible();
+    await expect(page.getByLabel("Email")).toHaveValue(email);
+  } finally {
+    await admin.from("users").delete().eq("id", auth.user.id);
+    await admin.auth.admin.deleteUser(auth.user.id);
+  }
 });
 
 test("Bidan RS memulangkan pasien", async ({ page }) => {
@@ -310,8 +349,7 @@ test("Dinkes: filter dan tab bekerja tanpa muat ulang halaman", async ({ page })
   await page.evaluate(() => ((window as unknown as { penanda: number }).penanda = 1));
 
   await page.getByRole("link", { name: "Laporan", exact: true }).click();
-  await page.getByRole("button", { name: /Ubah filter/ }).click();
-  await pilihCari(page, "Puskesmas", "Puskesmas Gundih");
+  await page.getByLabel("Puskesmas", { exact: true }).selectOption({ label: "Puskesmas Gundih" });
   await expect(page).toHaveURL(/puskesmas_id=/);
   await page.getByRole("link", { name: "Data ibu nifas", exact: true }).click();
   await expect(page).toHaveURL(/tab=data.*|.*puskesmas_id=.*tab=data/);
@@ -326,6 +364,48 @@ test("Dinkes: filter dan tab bekerja tanpa muat ulang halaman", async ({ page })
 
   // Penanda di window tetap ada = navigasi sisi klien, bukan muat ulang penuh.
   expect(await page.evaluate(() => (window as unknown as { penanda?: number }).penanda)).toBe(1);
+});
+
+test("Dashboard: tanpa horizontal scroll dan filter tanggal sederhana bekerja", async ({ page }) => {
+  await masuk(page, "bidan.gundih@uji.test");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole("link", { name: "Data ibu nifas", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Semua data ibu nifas" })).toBeVisible();
+
+  for (const lebar of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => {
+      const table = document.querySelector("#data-pasien table");
+      const wadah = table?.parentElement;
+      return wadah ? wadah.scrollWidth - wadah.clientWidth : 0;
+    })).toBeLessThanOrEqual(0);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator("table").first()).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  const periode = page.getByLabel("Periode KRS");
+  await periode.selectOption("7");
+  await expect(page).toHaveURL(/start_date=/);
+  await periode.selectOption("custom");
+  await page.getByLabel("Dari tanggal").fill("2026-12-31");
+  await page.getByLabel("Sampai tanggal").fill("2026-12-01");
+  await page.getByRole("button", { name: "Tampilkan" }).click();
+  await expect(page.getByText("Tanggal Dari tidak boleh setelah tanggal Sampai")).toBeVisible();
+  await page.getByLabel("Dari tanggal").fill("2026-12-01");
+  await page.getByLabel("Sampai tanggal").fill("2026-12-10");
+  await page.getByRole("button", { name: "Tampilkan" }).click();
+  await expect(page).toHaveURL(/start_date=2026-12-01/);
+  await page.getByRole("button", { name: "Hapus filter" }).click();
+  await expect(page).not.toHaveURL(/start_date=/);
+
+  await page.getByRole("link", { name: "Laporan", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Status kesehatan ibu nifas" })).toBeVisible();
+  await page.getByRole("link", { name: "Hari ini", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bidan Kelurahan Gundih");
 });
 
 test("Admin: tab form, kartu mobile, dan tanpa horizontal scroll", async ({ page }) => {

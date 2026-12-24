@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 900" width="390" height="900" role="img" aria-label="Draft desain dashboard Data ibu nifas versi mobile">
+  <style>
+    text { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+    .bg { fill: #f3f6f5; }
+    .surface { fill: #ffffff; }
+    .line { stroke: #dce5e3; stroke-width: 1; }
+    .ink { fill: #0e2a2f; }
+    .muted { fill: #3d5359; }
+    .accent { fill: #0a6b5d; }
+    .accent-dark { fill: #064a40; }
+    .control { fill: #ffffff; stroke: #dce5e3; stroke-width: 1.5; }
+  </style>
+
+  <rect class="bg" width="390" height="900"/>
+
+  <!-- Header -->
+  <rect class="surface" width="390" height="56"/>
+  <line class="line" x1="0" y1="56" x2="390" y2="56"/>
+  <text x="16" y="35" font-size="18" font-weight="800" class="accent">SI-NIFA</text>
+  <circle cx="358" cy="28" r="16" fill="#e3f2ee"/>
+  <text x="358" y="32" font-size="10" font-weight="800" text-anchor="middle" class="accent-dark">NB</text>
+
+  <!-- Title and tabs -->
+  <text x="16" y="88" font-size="12" font-weight="700" class="accent">Puskesmas Contoh</text>
+  <text x="16" y="112" font-size="22" font-weight="800" class="ink">Selamat siang, Nama</text>
+  <text x="16" y="140" font-size="14" font-weight="600" class="muted">Hari ini</text>
+  <text x="82" y="140" font-size="14" font-weight="800" class="ink">Data ibu nifas</text>
+  <text x="208" y="140" font-size="14" font-weight="600" class="muted">Laporan</text>
+  <line class="line" x1="16" y1="160" x2="374" y2="160"/>
+  <rect x="82" y="157" width="106" height="3" rx="1.5" class="accent"/>
+
+  <!-- Panel -->
+  <rect x="16" y="178" width="358" height="640" rx="20" class="surface"/>
+  <rect x="16" y="178" width="358" height="640" rx="20" fill="none" class="line"/>
+
+  <text x="32" y="210" font-size="17" font-weight="800" class="ink">Data ibu nifas</text>
+  <text x="32" y="229" font-size="12" class="muted">5 ibu, kepulangan terbaru di atas.</text>
+  <rect x="262" y="190" width="96" height="40" rx="12" class="surface"/>
+  <rect x="262" y="190" width="96" height="40" rx="12" fill="none" class="line"/>
+  <text x="310" y="215" font-size="12" font-weight="700" text-anchor="middle" class="accent-dark">Unduh CSV</text>
+
+  <!-- Filters stacked -->
+  <rect x="32" y="252" width="326" height="44" rx="12" class="control"/>
+  <circle cx="52" cy="273" r="5" fill="none" stroke="#3d5359" stroke-width="1.7"/>
+  <line x1="56" y1="277" x2="61" y2="282" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="68" y="279" font-size="13" class="muted">Cari nama, alamat, atau bidan</text>
+
+  <text x="32" y="322" font-size="12" font-weight="700" class="muted">Kategori</text>
+  <rect x="32" y="330" width="157" height="44" rx="12" class="control"/>
+  <text x="44" y="357" font-size="13" class="ink">Semua kategori</text>
+  <path d="M168 350 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="201" y="322" font-size="12" font-weight="700" class="muted">Kelurahan</text>
+  <rect x="201" y="330" width="157" height="44" rx="12" class="control"/>
+  <text x="213" y="357" font-size="13" class="ink">Semua</text>
+  <path d="M337 350 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="32" y="400" font-size="12" font-weight="700" class="muted">Periode KRS</text>
+  <rect x="32" y="408" width="326" height="44" rx="12" class="control"/>
+  <rect x="46" y="421" width="16" height="15" rx="2" fill="none" stroke="#0a6b5d" stroke-width="1.6"/>
+  <line x1="46" y1="426" x2="62" y2="426" stroke="#0a6b5d" stroke-width="1.6"/>
+  <line x1="51" y1="418" x2="51" y2="423" stroke="#0a6b5d" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="57" y1="418" x2="57" y2="423" stroke="#0a6b5d" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="70" y="435" font-size="13" font-weight="600" class="ink">30 hari terakhir</text>
+  <text x="184" y="435" font-size="12" class="muted">(25 Nov–24 Des 2026)</text>
+  <path d="M334 426 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="358" y="478" font-size="12" font-weight="700" text-anchor="end" class="muted">5 ibu</text>
+
+  <!-- Card 1 -->
+  <rect x="32" y="494" width="326" height="152" rx="16" class="surface"/>
+  <rect x="32" y="494" width="326" height="152" rx="16" fill="none" class="line"/>
+  <text x="48" y="520" font-size="14" font-weight="800" class="ink">Ibu Contoh 1</text>
+  <text x="48" y="538" font-size="12" class="muted">Kel. Contoh, Jl. Contoh 1</text>
+  <text x="48" y="556" font-size="12" class="muted">Bidan: Bidan A</text>
+  <rect x="48" y="564" width="138" height="24" rx="12" fill="#fdf0dc"/>
+  <text x="117" y="580" font-size="11" font-weight="700" text-anchor="middle" fill="#a65f00">Menunggu kunjungan</text>
+  <rect x="48" y="596" width="142" height="44" rx="12" fill="#0a6b5d"/>
+  <text x="119" y="623" font-size="13" font-weight="700" text-anchor="middle" fill="#ffffff">Isi laporan</text>
+  <rect x="198" y="596" width="144" height="44" rx="12" class="surface"/>
+  <rect x="198" y="596" width="144" height="44" rx="12" fill="none" class="line"/>
+  <text x="270" y="623" font-size="13" font-weight="700" text-anchor="middle" class="accent">Detail</text>
+
+  <!-- Card 2 -->
+  <rect x="32" y="660" width="326" height="146" rx="16" class="surface"/>
+  <rect x="32" y="660" width="326" height="146" rx="16" fill="none" class="line"/>
+  <text x="48" y="686" font-size="14" font-weight="800" class="ink">Ibu Contoh 2</text>
+  <text x="48" y="704" font-size="12" class="muted">Kel. Contoh, Jl. Contoh 2</text>
+  <text x="48" y="722" font-size="12" class="muted">Bidan: Bidan A</text>
+  <rect x="48" y="730" width="80" height="24" rx="12" fill="#e3f3ea"/>
+  <text x="88" y="746" font-size="11" font-weight="700" text-anchor="middle" fill="#1d7a4c">≤ 48 jam</text>
+  <rect x="136" y="730" width="60" height="24" rx="12" fill="#e3f3ea"/>
+  <text x="166" y="746" font-size="11" font-weight="700" text-anchor="middle" fill="#1d7a4c">Sehat</text>
+  <rect x="48" y="760" width="294" height="44" rx="12" class="surface"/>
+  <rect x="48" y="760" width="294" height="44" rx="12" fill="none" class="line"/>
+  <text x="195" y="787" font-size="13" font-weight="700" text-anchor="middle" class="accent">Detail</text>
+
+  <text x="195" y="830" font-size="10" text-anchor="middle" class="muted">Draft desain. Data contoh.</text>
+
+  <!-- Bottom nav -->
+  <rect class="surface" x="0" y="836" width="390" height="64"/>
+  <line class="line" x1="0" y1="836" x2="390" y2="836"/>
+  <rect x="73" y="846" width="48" height="28" rx="14" fill="#e3f2ee"/>
+  <rect x="86" y="854" width="9" height="9" rx="2" fill="none" stroke="#0a6b5d" stroke-width="1.7"/>
+  <rect x="99" y="854" width="9" height="9" rx="2" fill="none" stroke="#0a6b5d" stroke-width="1.7"/>
+  <text x="97" y="892" font-size="11" font-weight="700" text-anchor="middle" class="accent">Dashboard</text>
+  <circle cx="293" cy="860" r="9" fill="none" stroke="#3d5359" stroke-width="1.7"/>
+  <path d="M293 855 v5 l3 3" fill="none" stroke="#3d5359" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="293" y="892" font-size="11" font-weight="600" text-anchor="middle" class="muted">Riwayat</text>
+</svg>
