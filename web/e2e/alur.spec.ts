@@ -140,6 +140,14 @@ test("Bidan RS memulangkan pasien", async ({ page }) => {
   await page.getByRole("button", { name: "Lanjut" }).click();
   const minggu = new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10);
   await page.getByLabel("Tanggal kontrol ulang").fill(minggu);
+  const ringkasan = page.locator("dl").filter({ hasText: "Puskesmas pembina" });
+  await expect(ringkasan).toContainText("Kecamatan");
+  await expect(ringkasan).toContainText("Bubutan");
+  await expect(ringkasan).toContainText("Kelurahan");
+  await expect(ringkasan).toContainText("Gundih");
+  await expect(ringkasan).toContainText("Puskesmas pembina");
+  await expect(ringkasan).toContainText("Puskesmas Gundih");
+  await expect(ringkasan).toContainText("Bidan Kelurahan Gundih");
 
   const ms = await ukur(
     page,
@@ -149,6 +157,147 @@ test("Bidan RS memulangkan pasien", async ({ page }) => {
   console.log(`  simpan KRS: ${ms} ms`);
   await expect(page.getByText("Batas kunjungan rumah")).toBeVisible();
   await expect.poll(() => templateWa()).toEqual(["WA-ASSIGN-01", "WA-ASSIGN-01", "WA-ASSIGN-01", "WA-EDU-PASIEN"]);
+});
+
+test("Bidan RS melihat peringatan bila kelurahan belum punya bidan aktif", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data: kel } = await admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Bubutan").single();
+  const { data: bidanLama } = await admin
+    .from("users")
+    .select("id")
+    .eq("role", "BIDAN_KELURAHAN")
+    .eq("kelurahan_id", kel!.id)
+    .eq("is_active", true);
+  const idBidanLama = (bidanLama ?? []).map((b) => b.id);
+  if (idBidanLama.length) await admin.from("users").update({ is_active: false }).in("id", idBidanLama);
+
+  try {
+    const nama = `Uji Tanpa Bidan ${Date.now().toString().slice(-6)} (UJI E2E)`;
+    const nik = `3579${Date.now().toString().slice(-12)}`;
+    await masuk(page, "bidan.rs@uji.test");
+    await page.getByLabel("NIK").fill(nik);
+    await page.getByLabel("Nama lengkap ibu").fill(nama);
+    await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-5555");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    const isianKelurahan = page.getByLabel("Kelurahan");
+    await isianKelurahan.click();
+    await isianKelurahan.fill("Bubutan");
+    await page.getByRole("option", { name: /^Bubutan\b/ }).click();
+    await page.getByLabel("Alamat lengkap").fill("Jl. Uji Tanpa Bidan No. 5");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum normal hari ke-2");
+    await page.getByLabel("Diagnosis perawatan").fill("Observasi nifas");
+    await page.getByLabel("Anjuran perawatan di rumah").fill("Istirahat cukup");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await page.getByLabel("Tanggal kontrol ulang").fill(new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10));
+
+    const ringkasan = page.locator("dl").filter({ hasText: "Puskesmas pembina" });
+    await expect(ringkasan).toContainText("Bubutan");
+    await expect(ringkasan).toContainText("Puskesmas Gundih");
+    await expect(page.getByText("Belum ada Bidan Kelurahan aktif di kelurahan ini")).toBeVisible();
+    await expect(page.getByText(/Sistem akan menugaskan bidan kelurahan lain di puskesmas yang sama secara bergiliran:/)).toContainText("Bidan Kelurahan Gundih");
+
+    await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
+    await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
+  } finally {
+    if (idBidanLama.length) await admin.from("users").update({ is_active: true }).in("id", idBidanLama);
+  }
+});
+
+test("Bidan RS melihat peringatan bila puskesmas belum punya bidan aktif", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data: pkm } = await admin.from("m_puskesmas").select("id").eq("nama_puskesmas", "Puskesmas Gundih").single();
+  const { data: kelPkm } = await admin.from("m_kelurahan").select("id").eq("puskesmas_id", pkm!.id);
+  const idKel = (kelPkm ?? []).map((k) => k.id);
+  const { data: bidanAktif } = await admin
+    .from("users")
+    .select("id")
+    .eq("role", "BIDAN_KELURAHAN")
+    .eq("is_active", true)
+    .in("kelurahan_id", idKel);
+  const idBidan = (bidanAktif ?? []).map((b) => b.id);
+  if (idBidan.length) await admin.from("users").update({ is_active: false }).in("id", idBidan);
+
+  const nama = `Uji Tanpa Bidan Puskesmas ${Date.now().toString().slice(-6)} (UJI E2E)`;
+  const nik = `3592${Date.now().toString().slice(-12)}`;
+  try {
+    await masuk(page, "bidan.rs@uji.test");
+    await page.getByLabel("NIK").fill(nik);
+    await page.getByLabel("Nama lengkap ibu").fill(nama);
+    await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-5556");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    const isianKelurahan = page.getByLabel("Kelurahan");
+    await isianKelurahan.click();
+    await isianKelurahan.fill("Bubutan");
+    await page.getByRole("option", { name: /^Bubutan\b/ }).click();
+    await page.getByLabel("Alamat lengkap").fill("Jl. Uji Tanpa Bidan Puskesmas No. 6");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum normal hari ke-2");
+    await page.getByLabel("Diagnosis perawatan").fill("Observasi nifas");
+    await page.getByLabel("Anjuran perawatan di rumah").fill("Istirahat cukup");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await page.getByLabel("Tanggal kontrol ulang").fill(new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10));
+
+    const ringkasan = page.locator("dl").filter({ hasText: "Puskesmas pembina" });
+    await expect(ringkasan).toContainText("Puskesmas Gundih");
+    await expect(page.getByText("Belum ada Bidan Kelurahan aktif di Puskesmas Gundih")).toBeVisible();
+    await expect(page.getByText(/Pasien tetap dapat disimpan\. Notifikasi diteruskan ke Kepala Puskesmas\/Bidan Koordinator aktif/)).toBeVisible();
+    await expect(page.getByText("Belum ada bidan kelurahan aktif", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
+    await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
+  } finally {
+    await admin.from("tr_discharge").delete().eq("nama_ibu", nama);
+    if (idBidan.length) await admin.from("users").update({ is_active: true }).in("id", idBidan);
+  }
+});
+
+test("Bidan RS melihat catatan bergiliran bila kelurahan punya beberapa bidan aktif", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data: kel } = await admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single();
+  const email = `bidan2-${Date.now()}@uji.test`;
+  const { data: auth, error } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+  expect(error).toBeNull();
+  const idBidan2 = auth!.user!.id;
+  const nama = `Uji Banyak Bidan ${Date.now().toString().slice(-6)} (UJI E2E)`;
+  const nik = `3593${Date.now().toString().slice(-12)}`;
+  try {
+    const { error: e } = await admin.from("users").insert({
+      id: idBidan2,
+      email,
+      nama_lengkap: "Bidan Kelurahan Gundih 2 (UJI E2E)",
+      no_whatsapp: `+6281100099${String(Date.now()).slice(-3)}`,
+      role: "BIDAN_KELURAHAN",
+      kelurahan_id: kel!.id,
+    });
+    expect(e).toBeNull();
+
+    await masuk(page, "bidan.rs@uji.test");
+    await page.getByLabel("NIK").fill(nik);
+    await page.getByLabel("Nama lengkap ibu").fill(nama);
+    await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-5557");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await pilihCari(page, "Kelurahan", "Gundih");
+    await page.getByLabel("Alamat lengkap").fill("Jl. Uji Banyak Bidan No. 7");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum normal hari ke-2");
+    await page.getByLabel("Diagnosis perawatan").fill("Observasi nifas");
+    await page.getByLabel("Anjuran perawatan di rumah").fill("Istirahat cukup");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await page.getByLabel("Tanggal kontrol ulang").fill(new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10));
+
+    const ringkasan = page.locator("dl").filter({ hasText: "Puskesmas pembina" });
+    await expect(ringkasan).toContainText("Bidan Kelurahan Gundih");
+    await expect(ringkasan).toContainText("Bidan Kelurahan Gundih 2 (UJI E2E)");
+    await expect(page.getByText("Salah satu ditugaskan secara bergiliran.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
+    await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
+  } finally {
+    await admin.from("tr_discharge").delete().eq("nama_ibu", nama);
+    await admin.from("users").delete().eq("id", idBidan2);
+    await admin.auth.admin.deleteUser(idBidan2);
+  }
 });
 
 test("Bidan kelurahan tidak dapat memulangkan pasien", async ({ page }) => {
