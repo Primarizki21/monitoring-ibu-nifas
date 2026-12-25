@@ -1,5 +1,5 @@
 -- Data master wilayah percontohan (PRD 2.2).
--- Wilayah kerja puskesmas sesuai daftar resmi (Desember 2026); sama dengan migrasi 20261211170000.
+-- Wilayah kerja puskesmas sesuai daftar resmi (Desember 2026); termasuk ekspansi Puskesmas Kalijudan (migrasi 20261225123916).
 
 insert into m_puskesmas (nama_puskesmas, kecamatan) values
     ('Puskesmas Gundih', 'Bubutan'),
@@ -7,6 +7,7 @@ insert into m_puskesmas (nama_puskesmas, kecamatan) values
     ('Puskesmas Dupak', 'Krembangan'),
     ('Puskesmas Mojo', 'Gubeng'),
     ('Puskesmas Pucang Sewu', 'Gubeng'),
+    ('Puskesmas Kalijudan', 'Mulyorejo'),
     ('Puskesmas Tanah Kali Kedinding', 'Kenjeran'),
     ('Puskesmas Tambak Wedi', 'Kenjeran'),
     ('Puskesmas Bulak Banteng', 'Kenjeran'),
@@ -40,6 +41,9 @@ select p.id, k.nama_kelurahan, k.kecamatan
     ('Puskesmas Mulyorejo', 'Mulyorejo', 'Mulyorejo'),
     ('Puskesmas Mulyorejo', 'Manyar Sabrangan', 'Mulyorejo'),
     ('Puskesmas Mulyorejo', 'Kejawan Putih Tambak', 'Mulyorejo'),
+    ('Puskesmas Kalijudan', 'Dukuh Sutorejo', 'Mulyorejo'),
+    ('Puskesmas Kalijudan', 'Kalijudan', 'Mulyorejo'),
+    ('Puskesmas Kalijudan', 'Kalisari', 'Mulyorejo'),
     ('Puskesmas Simolawang', 'Simolawang', 'Simokerto'),
     ('Puskesmas Simolawang', 'Sidodadi', 'Simokerto'),
     ('Puskesmas Tambak Rejo', 'Tambakrejo', 'Simokerto'),

@@ -77,11 +77,12 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 *Keterangan: RW (Read/Write), R (Read Only), - (Tidak Memiliki Akses).*
 
 ### 2.2 Cakupan Wilayah & Faskes Percontohan (Kota Surabaya)
-* **Kecamatan Bubutan:** Puskesmas Gundih, Puskesmas Tembok Dukuh, Puskesmas Dupak; RS Ibu dan Anak IBI Surabaya, RS Griya Husada.
+* **Kecamatan Bubutan:** Puskesmas Gundih, Puskesmas Tembok Dukuh; RS Ibu dan Anak IBI Surabaya, RS Griya Husada.
 * **Kecamatan Gubeng:** Puskesmas Mojo, Puskesmas Pucang Sewu; RSUD Dr. Soetomo, RS DKT Gubeng, RSU Siloam, RS Husada Utama, RSU Haji.
-* **Kecamatan Kenjeran:** Puskesmas Tanah Kali Kedinding, Puskesmas Tambak Wedi, Puskesmas Bulak Banteng; RS Mitra Keluarga Kenjeran, RSUD Soewandhie, RSIA Kendangsari.
-* **Kecamatan Mulyorejo:** Puskesmas Mulyorejo; RS Universitas Airlangga (RSUA).
-* **Kecamatan Simokerto:** Puskesmas Simolawang, Puskesmas Tambak Rejo, Puskesmas Sidotopo Wetan; RS Adi Husada Kapasari, RSUP Kemenkes Surabaya.
+* **Kecamatan Krembangan:** Puskesmas Dupak.
+* **Kecamatan Kenjeran:** Puskesmas Tanah Kali Kedinding, Puskesmas Tambak Wedi, Puskesmas Bulak Banteng, Puskesmas Sidotopo Wetan; RS Mitra Keluarga Kenjeran, RSUD Soewandhie, RSIA Kendangsari.
+* **Kecamatan Mulyorejo:** Puskesmas Mulyorejo, Puskesmas Kalijudan; RS Universitas Airlangga (RSUA).
+* **Kecamatan Simokerto:** Puskesmas Simolawang, Puskesmas Tambak Rejo; RS Adi Husada Kapasari, RSUP Kemenkes Surabaya.
 * **Kecamatan Tambaksari:** Puskesmas Pacar Keling, Puskesmas Rangkah, Puskesmas Gading; RSIA Adi Guna, RS Adi Husada Undaan.
 
 **Wilayah kerja puskesmas (daftar resmi, Desember 2026).** Bidan Kelurahan terdaftar di satu kelurahan, menerima semua ibu dari kelurahannya, dan melihat ibu di seluruh kelurahan puskesmasnya. Ibu dari kelurahan lain hanya ia terima bila kelurahan itu belum punya bidan aktif. Dashboard "Hari ini" hanya menampilkan ibu yang ditugaskan kepadanya; tab data menampilkan semua ibu di puskesmas beserta bidan penanggung jawabnya.
@@ -97,6 +98,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 | Tambak Wedi | Kenjeran | Tambak Wedi |
 | Tanah Kali Kedinding | Kenjeran | Tanah Kali Kedinding |
 | Mulyorejo | Mulyorejo | Mulyorejo, Kejawan Putih Tambak, Manyar Sabrangan |
+| Kalijudan | Mulyorejo | Kalijudan, Kalisari, Dukuh Sutorejo |
 | Sidotopo Wetan | Kenjeran | Sidotopo Wetan |
 | Simolawang | Simokerto | Simolawang, Sidodadi |
 | Tambak Rejo | Simokerto | Tambakrejo, Simokerto, Kapasan |
@@ -226,7 +228,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 
 ## 5. SKEMA DATABASE RELASIONAL (POSTGRESQL SPECIFICATION)
 
-Skema aktual dikelola di `web/supabase/migrations/` (10 migrasi) dan menjadi sumber kebenaran. Blok SQL rancangan awal PRD sudah tidak dipakai; perbedaan yang telah diimplementasikan:
+Skema aktual dikelola di `web/supabase/migrations/` (11 migrasi) dan menjadi sumber kebenaran. Blok SQL rancangan awal PRD sudah tidak dipakai; perbedaan yang telah diimplementasikan:
 
 - **Ekstensi & ID:** `pgcrypto` dengan `gen_random_uuid()` (bukan `uuid-ossp`).
 - **`users`:** autentikasi lewat Supabase Auth (`auth.users`), tanpa `password_hash`. Faskes dipecah menjadi `puskesmas_id`, `rumah_sakit_id`, dan `kelurahan_id` dengan CHECK per peran.

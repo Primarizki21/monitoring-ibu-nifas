@@ -6,7 +6,7 @@
 
 ## 1. Project Overview & Scope
 Sistem informasi monitoring *discharge planning* ibu nifas untuk kegiatan Pengabdian Masyarakat (Pengmas) di Surabaya.
-- **Faskes percontohan**: 6 kecamatan, 15 Puskesmas, dan 15 RS sesuai PRD §2.2 dan `web/supabase/seed.sql`.
+- **Faskes percontohan**: 7 kecamatan, 16 Puskesmas, dan 15 RS sesuai PRD §2.2 dan `web/supabase/seed.sql`.
 - **Alur inti**: Bidan RS atau Bidan Koordinator menginput KRS → sistem menghitung SLA 2×24 jam dan menerbitkan token → WhatsApp mengirim penugasan dan edukasi → Bidan Kelurahan mengisi laporan kunjungan rumah → triase otomatis → dashboard dan Red Alert.
 - **Sifat sistem**: *standalone*, tanpa integrasi SIMPUS/SatuSehat pada fase pilot.
 - **Prinsip klinis**: deterministik, *strictly no LLM*. Semua triase mengikuti aturan PRD §7.2, bukan model generatif.
@@ -107,7 +107,7 @@ Varian tanpa tautan `sinifa_assign_03`, `sinifa_remind_24h_02`, dan `sinifa_aler
 
 ### B. Aplikasi Web
 - Direktori `web/` (Next.js 15 App Router, TypeScript, Tailwind v4).
-- Skema database: `web/supabase/migrations/` (10 migrasi, 9 tabel termasuk `log_audit_admin`, RLS, trigger SLA/triase, RPC analitik, enkripsi kolom, ekstensi penjadwal).
+- Skema database: `web/supabase/migrations/` (11 migrasi, 9 tabel termasuk `log_audit_admin`, RLS, trigger SLA/triase, RPC analitik, enkripsi kolom, ekstensi penjadwal).
 - Uji E2E: `web/e2e/alur.spec.ts`.
 
 ### C. Database Lokal (Wajib untuk Development)
