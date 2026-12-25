@@ -1228,24 +1228,24 @@ test("form master: isian pulih setelah server menolak perubahan tidak valid", as
   await buang.getByRole("button", { name: "Buang perubahan" }).click();
   await expect(modal).toBeHidden();
 
-  // Pagination klien tabel master: 32 kelurahan -> 20 + 12.
+  // Pagination klien tabel master: 35 kelurahan -> 20 + 15.
   const kelurahan = page.locator("section").filter({ has: page.getByRole("heading", { name: "Kelurahan", exact: true }) });
-  await expect(kelurahan.getByText("1–20 dari 32")).toBeVisible();
+  await expect(kelurahan.getByText("1–20 dari 35")).toBeVisible();
   await kelurahan.getByRole("button", { name: "Berikutnya" }).click();
-  await expect(kelurahan.getByText("21–32 dari 32")).toBeVisible();
+  await expect(kelurahan.getByText("21–35 dari 35")).toBeVisible();
 
   // Search/filter/Hapus filter/reset halaman di ketiga tabel master.
   await kelurahan.getByPlaceholder("Cari kelurahan, kecamatan, atau Puskesmas").fill("Gundih");
   await expect(kelurahan.getByText("2 data", { exact: true })).toBeVisible();
   await expect(kelurahan.getByText("1–2 dari 2")).toBeVisible();
   await kelurahan.getByRole("button", { name: "Hapus filter" }).click();
-  await expect(kelurahan.getByText("1–20 dari 32")).toBeVisible();
+  await expect(kelurahan.getByText("1–20 dari 35")).toBeVisible();
 
   const puskesmasPanel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Puskesmas", exact: true }) });
   await puskesmasPanel.getByPlaceholder("Cari nama, kecamatan, atau telepon").fill("Gundih");
-  await expect(puskesmasPanel.getByText("2 data", { exact: true })).toBeVisible();
+  await expect(puskesmasPanel.getByText("1 data", { exact: true })).toBeVisible();
   await puskesmasPanel.getByLabel("Filter kecamatan").selectOption("Bubutan");
-  await expect(puskesmasPanel.getByText("2 data", { exact: true })).toBeVisible();
+  await expect(puskesmasPanel.getByText("1 data", { exact: true })).toBeVisible();
   await puskesmasPanel.getByRole("button", { name: "Hapus filter" }).click();
   await expect(puskesmasPanel.getByText("16 data", { exact: true })).toBeVisible();
 
@@ -1260,7 +1260,7 @@ test("form master: isian pulih setelah server menolak perubahan tidak valid", as
   const pilihanPuskesmas = await kelurahan.getByLabel("Filter puskesmas").locator("option", { hasText: "Gundih" }).first().getAttribute("value");
   if (pilihanPuskesmas) await kelurahan.getByLabel("Filter puskesmas").selectOption(pilihanPuskesmas);
   await kelurahan.getByRole("button", { name: "Hapus filter" }).click();
-  await expect(kelurahan.getByText("32 data", { exact: true })).toBeVisible();
+  await expect(kelurahan.getByText("35 data", { exact: true })).toBeVisible();
 
   // Simpan perubahan master lewat modal dan lihat hasil revalidate.
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });

@@ -80,7 +80,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 * **Kecamatan Bubutan:** Puskesmas Gundih, Puskesmas Tembok Dukuh, Puskesmas Dupak; RS Ibu dan Anak IBI Surabaya, RS Griya Husada.
 * **Kecamatan Gubeng:** Puskesmas Mojo, Puskesmas Pucang Sewu; RSUD Dr. Soetomo, RS DKT Gubeng, RSU Siloam, RS Husada Utama, RSU Haji.
 * **Kecamatan Kenjeran:** Puskesmas Tanah Kali Kedinding, Puskesmas Tambak Wedi, Puskesmas Bulak Banteng; RS Mitra Keluarga Kenjeran, RSUD Soewandhie, RSIA Kendangsari.
-* **Kecamatan Mulyorejo:** Puskesmas Mulyorejo; RS Universitas Airlangga (RSUA).
+* **Kecamatan Mulyorejo:** Puskesmas Mulyorejo, Puskesmas Kalijudan; RS Universitas Airlangga (RSUA).
 * **Kecamatan Simokerto:** Puskesmas Simolawang, Puskesmas Tambak Rejo, Puskesmas Sidotopo Wetan; RS Adi Husada Kapasari, RSUP Kemenkes Surabaya.
 * **Kecamatan Tambaksari:** Puskesmas Pacar Keling, Puskesmas Rangkah, Puskesmas Gading; RSIA Adi Guna, RS Adi Husada Undaan.
 
@@ -97,6 +97,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 | Tambak Wedi | Kenjeran | Tambak Wedi |
 | Tanah Kali Kedinding | Kenjeran | Tanah Kali Kedinding |
 | Mulyorejo | Mulyorejo | Mulyorejo, Kejawan Putih Tambak, Manyar Sabrangan |
+| Kalijudan | Mulyorejo | Kalijudan, Kalisari, Dukuh Sutorejo |
 | Sidotopo Wetan | Kenjeran | Sidotopo Wetan |
 | Simolawang | Simokerto | Simolawang, Sidodadi |
 | Tambak Rejo | Simokerto | Tambakrejo, Simokerto, Kapasan |

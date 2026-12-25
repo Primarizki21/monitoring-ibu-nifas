@@ -6,7 +6,7 @@
 
 ## 1. Project Overview & Scope
 Sistem informasi monitoring *discharge planning* ibu nifas untuk kegiatan Pengabdian Masyarakat (Pengmas) di Surabaya.
-- **Faskes percontohan**: 6 kecamatan, 15 Puskesmas, dan 15 RS sesuai PRD §2.2 dan `web/supabase/seed.sql`.
+- **Faskes percontohan**: 7 kecamatan, 16 Puskesmas, dan 15 RS sesuai PRD §2.2 dan `web/supabase/seed.sql`.
 - **Alur inti**: Bidan RS atau Bidan Koordinator menginput KRS → sistem menghitung SLA 2×24 jam dan menerbitkan token → WhatsApp mengirim penugasan dan edukasi → Bidan Kelurahan mengisi laporan kunjungan rumah → triase otomatis → dashboard dan Red Alert.
 - **Sifat sistem**: *standalone*, tanpa integrasi SIMPUS/SatuSehat pada fase pilot.
 - **Prinsip klinis**: deterministik, *strictly no LLM*. Semua triase mengikuti aturan PRD §7.2, bukan model generatif.
