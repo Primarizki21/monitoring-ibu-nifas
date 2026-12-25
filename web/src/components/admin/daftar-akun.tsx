@@ -39,6 +39,7 @@ export function DaftarAkun({
   master,
   profilId,
   pesanServer,
+  akunBaruId,
   aksiUbahAkun,
   aksiUbahAktif,
 }: {
@@ -46,6 +47,7 @@ export function DaftarAkun({
   master: MasterFaskes;
   profilId: string;
   pesanServer?: string;
+  akunBaruId?: string;
   aksiUbahAkun: (state: ActionState, formData: FormData) => Promise<ActionState>;
   aksiUbahAktif: (formData: FormData) => Promise<void>;
 }) {
@@ -65,6 +67,11 @@ export function DaftarAkun({
   useEffect(() => {
     if (pesanServer) setPesan("");
   }, [pesanServer]);
+
+  // Akun yang baru dibuat harus langsung terlihat, walau daftar sedang disaring.
+  useEffect(() => {
+    if (akunBaruId) hapusFilter();
+  }, [akunBaruId]);
 
   useEffect(() => {
     if (!konfirmasiAktif) return;
@@ -149,12 +156,14 @@ export function DaftarAkun({
     if (!p.has("ok") && !p.has("error")) return;
     p.delete("ok");
     p.delete("error");
+    p.delete("asal");
+    p.delete("baru");
     const qs = p.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   return (
-    <section className="rounded-[var(--radius-kaca)] border border-garis bg-white">
+    <section id="daftar-akun" className="scroll-mt-20 rounded-[var(--radius-kaca)] border border-garis bg-white">
       <div className="p-5 sm:p-6">
         <h2 className="font-display text-lg font-semibold text-selat">Akun tenaga kesehatan</h2>
         <p className="mt-1 text-sm text-tinta-redup">
@@ -276,8 +285,8 @@ export function DaftarAkun({
                   {baris.map((u) => {
                     const f = faskesInfo(u, master);
                     return (
-                      <tr key={u.id} className="transition-colors hover:bg-kapas/50">
-                        <td className="truncate px-1.5 py-1.5 font-semibold" title={u.nama_lengkap}>{u.nama_lengkap}</td>
+                      <tr key={u.id} className={`transition-colors ${u.id === akunBaruId ? "bg-aman-50/60" : "hover:bg-kapas/50"}`}>
+                        <td className="truncate px-1.5 py-1.5 font-semibold" title={u.nama_lengkap}>{u.id === akunBaruId && <span className="mr-1.5 rounded-full bg-aman-50 px-1.5 py-0.5 text-aman">Baru</span>}{u.nama_lengkap}</td>
                         <td className="truncate px-1.5 py-1.5 text-tinta-redup" title={u.email}>{u.email}</td>
                         <td className="px-1.5 py-1.5 whitespace-nowrap text-right tabular-nums">{u.no_whatsapp}</td>
                         <td className="truncate px-1.5 py-1.5" title={LABEL_ROLE[u.role]}>{LABEL_ROLE[u.role]}</td>
@@ -319,9 +328,9 @@ export function DaftarAkun({
               {baris.map((u) => {
                 const f = faskesInfo(u, master);
                 return (
-                  <article key={u.id} className="rounded-2xl border border-garis bg-white p-4">
+                  <article key={u.id} className={`rounded-2xl border p-4 ${u.id === akunBaruId ? "border-aman bg-aman-50/40" : "border-garis bg-white"}`}>
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-semibold text-tinta">{u.nama_lengkap}</h3>
+                      <h3 className="font-semibold text-tinta">{u.nama_lengkap}{u.id === akunBaruId && <span className="ml-1.5 rounded-full bg-aman-50 px-1.5 py-0.5 text-xs font-semibold text-aman">Baru</span>}</h3>
                       <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${u.is_active ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
                         {u.is_active ? "Aktif" : "Nonaktif"}
                       </span>

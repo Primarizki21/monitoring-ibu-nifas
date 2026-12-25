@@ -6,7 +6,7 @@ import { ShieldCheck } from "lucide-react";
 import { Header } from "@/components/header";
 import { DaftarAkun } from "@/components/admin/daftar-akun";
 import { TindakanToolbar } from "@/components/admin/tindakan-toolbar";
-import { TambahForm } from "@/components/admin/tambah-form";
+import { TambahForm, type FormTambah } from "@/components/admin/tambah-form";
 import { Pagination } from "@/components/admin/pagination";
 import type { ActionState } from "@/components/admin/modal-form";
 import { LABEL_AKSI, LABEL_TARGET, type AuditAdmin, type PenggunaAdmin } from "@/lib/admin-labels";
@@ -21,6 +21,7 @@ import { adminAkunEditSchema, adminAkunSchema, adminKelurahanSchema, adminPuskes
 export const metadata = { title: "Master faskes & akun — SI-NIFA" };
 
 const PER_HALAMAN_TINDAKAN = 20;
+const FORM_TAMBAH: FormTambah[] = ["akun", "puskesmas", "rs", "kelurahan"];
 
 const WAKTU_AUDIT = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "short",
@@ -33,7 +34,11 @@ function teks(formData: FormData, kunci: string) {
   return nilai || undefined;
 }
 
-async function alihkan(pesanKey: "ok" | "error", pesan: string): Promise<never> {
+// asal: form "Tambah data & akun" yang mengirim. Pesannya tampil di form itu, dekat tombol yang
+// baru ditekan, bukan di atas halaman yang sudah tergulir. baru: ID akun yang baru dibuat.
+type AsalPesan = { asal: FormTambah; baru?: string };
+
+async function alihkan(pesanKey: "ok" | "error", pesan: string, asal?: AsalPesan): Promise<never> {
   const p = new URLSearchParams();
   const ref = (await headers()).get("referer");
   if (ref) {
@@ -50,16 +55,18 @@ async function alihkan(pesanKey: "ok" | "error", pesan: string): Promise<never> 
     }
   }
   p.set(pesanKey, pesan);
+  if (asal) p.set("asal", asal.asal);
+  if (asal?.baru) p.set("baru", asal.baru);
   p.set("f", String(Date.now()));
   redirect(`/admin?${p}`);
 }
 
-function gagal(pesan: string): Promise<never> {
-  return alihkan("error", pesan);
+function gagal(pesan: string, asal?: AsalPesan): Promise<never> {
+  return alihkan("error", pesan, asal);
 }
 
-function berhasil(pesan: string): Promise<never> {
-  return alihkan("ok", pesan);
+function berhasil(pesan: string, asal?: AsalPesan): Promise<never> {
+  return alihkan("ok", pesan, asal);
 }
 
 async function pastikanDinkes() {
@@ -76,15 +83,15 @@ async function tambahPuskesmas(formData: FormData) {
     kecamatan: teks(formData, "kecamatan"),
     no_telp_operasional: teks(formData, "no_telp_operasional"),
   });
-  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data Puskesmas tidak valid.");
+  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data Puskesmas tidak valid.", { asal: "puskesmas" });
 
   const db = await createClient();
   const { data, error } = await db.from("m_puskesmas").insert(hasil.data).select("id").single();
-  if (error) return gagal(error.message);
+  if (error) return gagal(error.message, { asal: "puskesmas" });
   await catatAudit(profil, "tambah", "m_puskesmas", data.id, { nama_puskesmas: hasil.data.nama_puskesmas });
   revalidateTag("master_data");
   revalidatePath("/admin");
-  return berhasil("Puskesmas ditambahkan.");
+  return berhasil("Puskesmas ditambahkan.", { asal: "puskesmas" });
 }
 
 async function tambahRs(formData: FormData) {
@@ -96,15 +103,15 @@ async function tambahRs(formData: FormData) {
     kecamatan: teks(formData, "kecamatan"),
     alamat_rs: teks(formData, "alamat_rs"),
   });
-  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data RS tidak valid.");
+  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data RS tidak valid.", { asal: "rs" });
 
   const db = await createClient();
   const { data, error } = await db.from("m_rumah_sakit").insert(hasil.data).select("id").single();
-  if (error) return gagal(error.message);
+  if (error) return gagal(error.message, { asal: "rs" });
   await catatAudit(profil, "tambah", "m_rumah_sakit", data.id, { nama_rs: hasil.data.nama_rs });
   revalidateTag("master_data");
   revalidatePath("/admin");
-  return berhasil("Rumah sakit ditambahkan.");
+  return berhasil("Rumah sakit ditambahkan.", { asal: "rs" });
 }
 
 async function tambahKelurahan(formData: FormData) {
@@ -115,15 +122,15 @@ async function tambahKelurahan(formData: FormData) {
     nama_kelurahan: teks(formData, "nama_kelurahan"),
     kecamatan: teks(formData, "kecamatan"),
   });
-  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data kelurahan tidak valid.");
+  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data kelurahan tidak valid.", { asal: "kelurahan" });
 
   const db = await createClient();
   const { data, error } = await db.from("m_kelurahan").insert(hasil.data).select("id").single();
-  if (error) return gagal(error.message);
+  if (error) return gagal(error.message, { asal: "kelurahan" });
   await catatAudit(profil, "tambah", "m_kelurahan", data.id, { nama_kelurahan: hasil.data.nama_kelurahan });
   revalidateTag("master_data");
   revalidatePath("/admin");
-  return berhasil("Kelurahan ditambahkan.");
+  return berhasil("Kelurahan ditambahkan.", { asal: "kelurahan" });
 }
 
 // Audit B4: pasien yang dipulangkan saat puskesmasnya belum punya bidan kelurahan aktif ikut
@@ -159,7 +166,7 @@ async function tambahAkun(formData: FormData) {
     rumah_sakit_id: teks(formData, "rumah_sakit_id"),
     kelurahan_id: teks(formData, "kelurahan_id"),
   });
-  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data akun tidak valid.");
+  if (!hasil.success) return gagal(hasil.error.issues[0]?.message ?? "Data akun tidak valid.", { asal: "akun" });
 
   const a = hasil.data;
   const admin = createAdminClient();
@@ -168,7 +175,9 @@ async function tambahAkun(formData: FormData) {
     password: a.password,
     email_confirm: true,
   });
-  if (eAuth || !auth.user) return gagal(eAuth?.message ?? "Gagal membuat akun Auth.");
+  if (eAuth || !auth.user) {
+    return gagal(eAuth?.code === "email_exists" ? "Email ini sudah dipakai akun lain." : (eAuth?.message ?? "Gagal membuat akun Auth."), { asal: "akun" });
+  }
 
   const { error: eUser } = await admin.from("users").insert({
     id: auth.user.id,
@@ -184,12 +193,12 @@ async function tambahAkun(formData: FormData) {
   if (eUser) {
     // Jangan tinggalkan akun Auth tanpa profil publik.
     await admin.auth.admin.deleteUser(auth.user.id);
-    return gagal(eUser.message);
+    return gagal(eUser.message, { asal: "akun" });
   }
   await catatAudit(profil, "tambah", "users", auth.user.id, { nama_lengkap: a.nama_lengkap, email: a.email, role: a.role });
   const ditugaskan = a.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(auth.user.id, a.kelurahan_id) : 0;
   revalidatePath("/admin");
-  return berhasil(`Akun tenaga kesehatan dibuat.${infoTugas(ditugaskan)}`);
+  return berhasil(`Akun berhasil dibuat.${infoTugas(ditugaskan)}`, { asal: "akun", baru: auth.user.id });
 }
 
 async function ubahAktif(formData: FormData) {
@@ -315,6 +324,9 @@ export default async function AdminPage({
   searchParams: Promise<{
     ok?: string;
     error?: string;
+    asal?: string;
+    baru?: string;
+    f?: string;
     aq?: string;
     aaktor?: string;
     aaksi?: string;
@@ -390,6 +402,11 @@ export default async function AdminPage({
     return qs ? `/admin?${qs}` : "/admin";
   }
 
+  const asalForm = FORM_TAMBAH.find((k) => k === q.asal);
+  const pesanForm = q.ok ?? q.error;
+  const hasilForm = asalForm && pesanForm ? { asal: asalForm, ok: Boolean(q.ok), pesan: pesanForm, f: q.f ?? "" } : undefined;
+  const akunBaru = hasilForm?.ok && q.baru ? pengguna.find((u) => u.id === q.baru) : undefined;
+
   return (
     <>
       <Header profil={profil} aktif="admin" />
@@ -434,11 +451,13 @@ export default async function AdminPage({
           </Link>
         </header>
 
-        {q.ok && <p role="status" className="rounded-2xl bg-aman-50 px-4 py-3 text-sm font-semibold text-aman">{q.ok}</p>}
-        {q.error && <p role="alert" className="rounded-2xl bg-bahaya-50 px-4 py-3 text-sm font-semibold text-bahaya">{q.error}</p>}
+        {!hasilForm && q.ok && <p role="status" className="rounded-2xl bg-aman-50 px-4 py-3 text-sm font-semibold text-aman">{q.ok}</p>}
+        {!hasilForm && q.error && <p role="alert" className="rounded-2xl bg-bahaya-50 px-4 py-3 text-sm font-semibold text-bahaya">{q.error}</p>}
 
         <TambahForm
           master={master}
+          hasil={hasilForm}
+          akunBaru={akunBaru}
           aksiTambahPuskesmas={tambahPuskesmas}
           aksiTambahRs={tambahRs}
           aksiTambahKelurahan={tambahKelurahan}
@@ -450,6 +469,7 @@ export default async function AdminPage({
           master={master}
           profilId={profil.id}
           pesanServer={q.ok ?? q.error ?? ""}
+          akunBaruId={akunBaru?.id}
           aksiUbahAkun={ubahAkun}
           aksiUbahAktif={ubahAktif}
         />
