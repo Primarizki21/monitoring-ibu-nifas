@@ -158,6 +158,7 @@ export function DaftarAkun({
     p.delete("error");
     p.delete("asal");
     p.delete("baru");
+    p.delete("f");
     const qs = p.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }

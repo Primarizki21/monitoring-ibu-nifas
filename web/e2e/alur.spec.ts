@@ -1176,6 +1176,7 @@ test("form buat akun: pop-up berhasil muncul, formulir kosong lagi, dan akun bar
     await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("");
     await expect(puskesmas).toHaveValue("");
     await expect(formAkun.getByLabel("Kata sandi awal")).toHaveValue("");
+    expect(await page.evaluate(() => sessionStorage.getItem("sinifa:isian-form:admin-buat-akun"))).toBeNull();
     await expect(page.locator("table").first().getByRole("row", { name: /Baru\s*Uji Sukses/ })).toBeVisible();
 
     // Email yang sama ditolak dengan alasan yang jelas, dan isiannya tetap ada.

@@ -125,10 +125,12 @@ export function TambahForm({
     // Memuat ulang halaman tidak boleh memunculkan pop-up yang sama lagi.
     const p = new URLSearchParams(window.location.search);
     for (const k of ["ok", "asal", "baru", "f"]) p.delete(k);
-    window.history.replaceState(null, "", p.size ? `?${p}` : window.location.pathname);
+    const qs = p.toString();
+    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
   }
 
   // Kunci baru setelah berhasil mengosongkan semua isian, termasuk PilihCari dan kata sandi.
+  // Isian lama tidak kembali: FormTersimpan menghapus simpanannya saat ?ok= dan hanya memulihkan saat ?error=.
   const kunciForm = hasil?.ok ? hasil.f : "isi";
 
   return (

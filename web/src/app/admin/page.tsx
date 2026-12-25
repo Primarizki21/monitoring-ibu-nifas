@@ -405,7 +405,7 @@ export default async function AdminPage({
   const asalForm = FORM_TAMBAH.find((k) => k === q.asal);
   const pesanForm = q.ok ?? q.error;
   const hasilForm = asalForm && pesanForm ? { asal: asalForm, ok: Boolean(q.ok), pesan: pesanForm, f: q.f ?? "" } : undefined;
-  const akunBaru = hasilForm?.ok && q.baru ? pengguna.find((u) => u.id === q.baru) : undefined;
+  const akunBaru = hasilForm?.ok && hasilForm.asal === "akun" && q.baru ? pengguna.find((u) => u.id === q.baru) : undefined;
 
   return (
     <>
