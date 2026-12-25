@@ -34,7 +34,7 @@ function teks(formData: FormData, kunci: string) {
   return nilai || undefined;
 }
 
-// asal: form "Tambah data & akun" yang mengirim. Pesannya tampil di form itu, dekat tombol yang
+// asal: form "Tambah data & akun" yang mengirim. Hasilnya tampil sebagai pop-up atau di dekat tombol yang
 // baru ditekan, bukan di atas halaman yang sudah tergulir. baru: ID akun yang baru dibuat.
 type AsalPesan = { asal: FormTambah; baru?: string };
 

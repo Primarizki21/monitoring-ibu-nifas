@@ -20,10 +20,10 @@ const TABS: { kunci: FormTambah; label: string }[] = [
   { kunci: "kelurahan", label: "Kelurahan" },
 ];
 
-// Hasil simpan tampil tepat di atas tombol: di situlah mata pengguna berada setelah menekannya.
-function HasilSimpan({ hasil, akunBaru }: { hasil: HasilTambah; akunBaru?: PenggunaAdmin }) {
+// Alasan gagal tampil tepat di atas tombol: di situlah mata pengguna berada setelah menekannya.
+function PesanGagal({ hasil }: { hasil: HasilTambah }) {
   const { pending } = useFormStatus();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
@@ -31,33 +31,61 @@ function HasilSimpan({ hasil, akunBaru }: { hasil: HasilTambah; akunBaru?: Pengg
   }, [hasil.f, pending]);
 
   if (pending) return null;
-  const Ikon = hasil.ok ? CircleCheck : CircleAlert;
   return (
-    <div
+    <p ref={ref} tabIndex={-1} role="alert" className="flex items-start gap-3 rounded-2xl bg-bahaya-50 px-4 py-3.5 text-sm font-semibold text-bahaya outline-none">
+      <CircleAlert className="size-5 shrink-0" aria-hidden="true" />
+      {hasil.pesan}
+    </p>
+  );
+}
+
+// <dialog> bawaan browser: fokus terkunci di dalam dan Escape menutup tanpa kode tambahan.
+function PopupBerhasil({ pesan, akunBaru, onTutup }: { pesan: string; akunBaru?: PenggunaAdmin; onTutup: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titik = pesan.indexOf(".");
+  const judul = titik < 0 ? pesan : pesan.slice(0, titik);
+  const rincian = titik < 0 ? "" : pesan.slice(titik + 1).trim();
+
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+
+  return (
+    <dialog
       ref={ref}
-      tabIndex={-1}
-      role={hasil.ok ? "status" : "alert"}
-      className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 text-sm outline-none ${hasil.ok ? "bg-aman-50 text-aman" : "bg-bahaya-50 text-bahaya"}`}
+      aria-labelledby="judul-berhasil"
+      onClose={onTutup}
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[var(--radius-kaca)] border border-garis bg-white p-6 text-center text-tinta backdrop:bg-tinta/45"
     >
-      <Ikon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-      <div className="min-w-0 space-y-1">
-        <p className="font-semibold">{hasil.pesan}</p>
+      <CircleCheck className="mx-auto size-12 text-aman" aria-hidden="true" />
+      <h2 id="judul-berhasil" className="mt-3 font-display text-xl font-semibold text-selat-tua">{judul}</h2>
+      {akunBaru && (
+        <div className="mt-3 break-words text-sm">
+          <p className="font-semibold">{akunBaru.nama_lengkap}</p>
+          <p className="text-tinta-redup">{LABEL_ROLE[akunBaru.role]}</p>
+          <p className="text-tinta-redup">{akunBaru.email}</p>
+          <p className="mt-3">Sampaikan email dan kata sandi awalnya secara pribadi.</p>
+        </div>
+      )}
+      {rincian && <p className="mt-3 text-sm">{rincian}</p>}
+      <div className="mt-5 flex flex-col gap-2">
+        <button type="button" autoFocus onClick={() => ref.current?.close()} className="btn-primary w-full">
+          Oke
+        </button>
         {akunBaru && (
-          <>
-            <p className="break-words text-tinta">
-              <strong>{akunBaru.nama_lengkap}</strong> ({LABEL_ROLE[akunBaru.role]}) sudah bisa masuk dengan email {akunBaru.email}. Sampaikan email dan kata sandi awalnya secara pribadi.
-            </p>
-            <button
-              type="button"
-              onClick={() => document.getElementById("daftar-akun")?.scrollIntoView()}
-              className="min-h-11 font-semibold text-selat underline"
-            >
-              Lihat di daftar akun
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => {
+              ref.current?.close();
+              document.getElementById("daftar-akun")?.scrollIntoView();
+            }}
+            className="btn-secondary w-full"
+          >
+            Lihat di daftar akun
+          </button>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -89,10 +117,17 @@ export function TambahForm({
   aksiTambahAkun: (formData: FormData) => void | Promise<void>;
 }) {
   const [tab, setTab] = useState<FormTambah>(hasil?.asal ?? "akun");
-  // Pesan berhasil hilang begitu data berikutnya mulai diisi, agar tidak dikira milik data itu.
   const [ditutup, setDitutup] = useState("");
-  const tampil = hasil && hasil.asal === tab && hasil.f !== ditutup ? hasil : undefined;
-  const pesanHasil = tampil && <HasilSimpan hasil={tampil} akunBaru={akunBaru} />;
+  const gagal = hasil && !hasil.ok && hasil.asal === tab ? <PesanGagal hasil={hasil} /> : null;
+
+  function tutupBerhasil() {
+    if (hasil) setDitutup(hasil.f);
+    // Memuat ulang halaman tidak boleh memunculkan pop-up yang sama lagi.
+    const p = new URLSearchParams(window.location.search);
+    for (const k of ["ok", "asal", "baru", "f"]) p.delete(k);
+    window.history.replaceState(null, "", p.size ? `?${p}` : window.location.pathname);
+  }
+
   // Kunci baru setelah berhasil mengosongkan semua isian, termasuk PilihCari dan kata sandi.
   const kunciForm = hasil?.ok ? hasil.f : "isi";
 
@@ -127,7 +162,7 @@ export function TambahForm({
         })}
       </div>
 
-      <div className="mt-5" id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} onInput={() => hasil?.ok && setDitutup(hasil.f)}>
+      <div className="mt-5" id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "akun" && (
           <FormTersimpan key={kunciForm} kunci="admin-buat-akun" action={aksiTambahAkun} className="space-y-3">
             <Field label="Nama lengkap" wajib>
@@ -182,7 +217,7 @@ export function TambahForm({
                 />
               </Field>
             </div>
-            {pesanHasil}
+            {gagal}
             <TombolSimpan label="Buat akun" proses="Membuat akun…" />
           </FormTersimpan>
         )}
@@ -200,7 +235,7 @@ export function TambahForm({
             <Field label="Nomor telepon" hint="Opsional">
               <input name="no_telp_operasional" className="input" />
             </Field>
-            {pesanHasil}
+            {gagal}
             <TombolSimpan label="Simpan Puskesmas" proses="Menyimpan…" />
           </FormTersimpan>
         )}
@@ -221,7 +256,7 @@ export function TambahForm({
             <Field label="Alamat" hint="Opsional">
               <textarea name="alamat_rs" rows={2} className="input" />
             </Field>
-            {pesanHasil}
+            {gagal}
             <TombolSimpan label="Simpan RS" proses="Menyimpan…" />
           </FormTersimpan>
         )}
@@ -243,11 +278,15 @@ export function TambahForm({
                 <input name="kecamatan" required className="input" />
               </Field>
             </div>
-            {pesanHasil}
+            {gagal}
             <TombolSimpan label="Simpan kelurahan" proses="Menyimpan…" />
           </FormTersimpan>
         )}
       </div>
+
+      {hasil?.ok && hasil.f !== ditutup && (
+        <PopupBerhasil key={hasil.f} pesan={hasil.pesan} akunBaru={akunBaru} onTutup={tutupBerhasil} />
+      )}
     </section>
   );
 }

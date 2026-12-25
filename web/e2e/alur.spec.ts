@@ -1149,7 +1149,7 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
 });
 
-test("form buat akun: hasil terlihat di dekat tombol, formulir kosong lagi, dan akun baru bisa masuk", async ({ page }) => {
+test("form buat akun: pop-up berhasil muncul, formulir kosong lagi, dan akun baru bisa masuk", async ({ page }) => {
   const email = `sukses${Date.now()}@uji.test`;
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   try {
@@ -1167,18 +1167,19 @@ test("form buat akun: hasil terlihat di dekat tombol, formulir kosong lagi, dan 
     await formAkun.getByLabel("Kata sandi awal").fill("SandiSukses1!");
     await formAkun.getByRole("button", { name: "Tampilkan kata sandi" }).click();
     await page.getByRole("button", { name: "Buat akun" }).click();
-    const hasil = formAkun.getByRole("status");
-    await expect(hasil).toContainText("Akun berhasil dibuat.");
-    await expect(hasil).toContainText("Uji Sukses (UJI E2E)");
-    await expect(hasil).toBeInViewport({ ratio: 1 });
+    const popup = page.getByRole("dialog", { name: "Akun berhasil dibuat" });
+    await expect(popup).toContainText("Uji Sukses (UJI E2E)");
+    await expect(popup).toBeInViewport({ ratio: 1 });
+    await popup.getByRole("button", { name: "Oke" }).click();
+    await expect(popup).toHaveCount(0);
+    await expect(page).not.toHaveURL(/ok=/);
     await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("");
     await expect(puskesmas).toHaveValue("");
     await expect(formAkun.getByLabel("Kata sandi awal")).toHaveValue("");
     await expect(page.locator("table").first().getByRole("row", { name: /Baru\s*Uji Sukses/ })).toBeVisible();
 
-    // Mengisi akun berikutnya menutup pesan lama; email yang sama ditolak dengan alasan yang jelas.
+    // Email yang sama ditolak dengan alasan yang jelas, dan isiannya tetap ada.
     await formAkun.getByLabel("Nama lengkap").fill("Uji Dobel (UJI E2E)");
-    await expect(hasil).toHaveCount(0);
     await formAkun.getByLabel("Email").fill(email);
     await formAkun.getByLabel("WhatsApp").fill("08110009777");
     await formAkun.getByLabel("Role").selectOption("SUPERADMIN_DINKES");
