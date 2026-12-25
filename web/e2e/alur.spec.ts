@@ -1149,7 +1149,7 @@ test("form buat akun: sandi yang ditampilkan tidak masuk sessionStorage dan isia
   await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("Uji Sandi (UJI E2E)");
 });
 
-test("form buat akun: sandi terkirim saat sukses dan akun baru bisa masuk", async ({ page }) => {
+test("form buat akun: pop-up berhasil muncul, formulir kosong lagi, dan akun baru bisa masuk", async ({ page }) => {
   const email = `sukses${Date.now()}@uji.test`;
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   try {
@@ -1159,11 +1159,38 @@ test("form buat akun: sandi terkirim saat sukses dan akun baru bisa masuk", asyn
     await formAkun.getByLabel("Nama lengkap").fill("Uji Sukses (UJI E2E)");
     await formAkun.getByLabel("Email").fill(email);
     await formAkun.getByLabel("WhatsApp").fill("08110009888");
-    await formAkun.getByLabel("Role").selectOption("SUPERADMIN_DINKES");
+    await formAkun.getByLabel("Role").selectOption("BIDAN_KOORDINATOR");
+    const puskesmas = formAkun.getByRole("combobox", { name: /Puskesmas/ });
+    await puskesmas.click();
+    await puskesmas.fill("Gundih");
+    await page.locator('[role="option"]', { hasText: "Gundih" }).first().click();
     await formAkun.getByLabel("Kata sandi awal").fill("SandiSukses1!");
     await formAkun.getByRole("button", { name: "Tampilkan kata sandi" }).click();
     await page.getByRole("button", { name: "Buat akun" }).click();
-    await expect(page.getByText(/Akun tenaga kesehatan dibuat/)).toBeVisible();
+    const popup = page.getByRole("dialog", { name: "Akun berhasil dibuat" });
+    await expect(popup).toContainText("Uji Sukses (UJI E2E)");
+    await expect(popup).toBeInViewport({ ratio: 1 });
+    await popup.getByRole("button", { name: "Oke" }).click();
+    await expect(popup).toHaveCount(0);
+    await expect(page).not.toHaveURL(/ok=/);
+    await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("");
+    await expect(puskesmas).toHaveValue("");
+    await expect(formAkun.getByLabel("Kata sandi awal")).toHaveValue("");
+    expect(await page.evaluate(() => sessionStorage.getItem("sinifa:isian-form:admin-buat-akun"))).toBeNull();
+    await expect(page.locator("table").first().getByRole("row", { name: /Baru\s*Uji Sukses/ })).toBeVisible();
+
+    // Email yang sama ditolak dengan alasan yang jelas, dan isiannya tetap ada.
+    await formAkun.getByLabel("Nama lengkap").fill("Uji Dobel (UJI E2E)");
+    await formAkun.getByLabel("Email").fill(email);
+    await formAkun.getByLabel("WhatsApp").fill("08110009777");
+    await formAkun.getByLabel("Role").selectOption("SUPERADMIN_DINKES");
+    await formAkun.getByLabel("Kata sandi awal").fill("SandiSukses2!");
+    await page.getByRole("button", { name: "Buat akun" }).click();
+    const galat = formAkun.getByRole("alert");
+    await expect(galat).toContainText("Email ini sudah dipakai akun lain.");
+    await expect(galat).toBeInViewport({ ratio: 1 });
+    await expect(formAkun.getByLabel("Nama lengkap")).toHaveValue("Uji Dobel (UJI E2E)");
+
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
     await page.locator('input[name="password"]').fill("SandiSukses1!");
