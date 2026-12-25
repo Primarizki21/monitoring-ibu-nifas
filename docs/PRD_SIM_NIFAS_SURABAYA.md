@@ -77,8 +77,9 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 *Keterangan: RW (Read/Write), R (Read Only), - (Tidak Memiliki Akses).*
 
 ### 2.2 Cakupan Wilayah & Faskes Percontohan (Kota Surabaya)
-* **Kecamatan Bubutan:** Puskesmas Gundih, Puskesmas Tembok Dukuh, Puskesmas Dupak; RS Ibu dan Anak IBI Surabaya, RS Griya Husada.
+* **Kecamatan Bubutan:** Puskesmas Gundih, Puskesmas Tembok Dukuh; RS Ibu dan Anak IBI Surabaya, RS Griya Husada.
 * **Kecamatan Gubeng:** Puskesmas Mojo, Puskesmas Pucang Sewu; RSUD Dr. Soetomo, RS DKT Gubeng, RSU Siloam, RS Husada Utama, RSU Haji.
+* **Kecamatan Krembangan:** Puskesmas Dupak.
 * **Kecamatan Kenjeran:** Puskesmas Tanah Kali Kedinding, Puskesmas Tambak Wedi, Puskesmas Bulak Banteng; RS Mitra Keluarga Kenjeran, RSUD Soewandhie, RSIA Kendangsari.
 * **Kecamatan Mulyorejo:** Puskesmas Mulyorejo, Puskesmas Kalijudan; RS Universitas Airlangga (RSUA).
 * **Kecamatan Simokerto:** Puskesmas Simolawang, Puskesmas Tambak Rejo, Puskesmas Sidotopo Wetan; RS Adi Husada Kapasari, RSUP Kemenkes Surabaya.
@@ -227,7 +228,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 
 ## 5. SKEMA DATABASE RELASIONAL (POSTGRESQL SPECIFICATION)
 
-Skema aktual dikelola di `web/supabase/migrations/` (10 migrasi) dan menjadi sumber kebenaran. Blok SQL rancangan awal PRD sudah tidak dipakai; perbedaan yang telah diimplementasikan:
+Skema aktual dikelola di `web/supabase/migrations/` (11 migrasi) dan menjadi sumber kebenaran. Blok SQL rancangan awal PRD sudah tidak dipakai; perbedaan yang telah diimplementasikan:
 
 - **Ekstensi & ID:** `pgcrypto` dengan `gen_random_uuid()` (bukan `uuid-ossp`).
 - **`users`:** autentikasi lewat Supabase Auth (`auth.users`), tanpa `password_hash`. Faskes dipecah menjadi `puskesmas_id`, `rumah_sakit_id`, dan `kelurahan_id` dengan CHECK per peran.

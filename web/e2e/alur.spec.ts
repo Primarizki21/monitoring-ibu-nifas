@@ -159,6 +159,58 @@ test("Bidan RS memulangkan pasien", async ({ page }) => {
   await expect.poll(() => templateWa()).toEqual(["WA-ASSIGN-01", "WA-ASSIGN-01", "WA-ASSIGN-01", "WA-EDU-PASIEN"]);
 });
 
+test("Ekspansi Kalijudan: tiga kelurahan aktif dan KRS Dukuh Sutorejo dirutekan ke Puskesmas Kalijudan", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const namaKelurahan = ["Dukuh Sutorejo", "Kalijudan", "Kalisari"];
+  const { data: pkm, error: ePkm } = await admin.from("m_puskesmas").select("id").eq("nama_puskesmas", "Puskesmas Kalijudan").single();
+  expect(ePkm).toBeNull();
+  const { data: kelurahan } = await admin.from("m_kelurahan").select("id, nama_kelurahan, aktif, puskesmas_id").in("nama_kelurahan", namaKelurahan);
+  expect(kelurahan).toHaveLength(3);
+  for (const nama of namaKelurahan) {
+    const k = kelurahan!.find((x) => x.nama_kelurahan === nama);
+    expect(k?.aktif).toBe(true);
+    expect(k?.puskesmas_id).toBe(pkm!.id);
+  }
+  const kelDukuh = kelurahan!.find((x) => x.nama_kelurahan === "Dukuh Sutorejo")!;
+  const email = `bidan.kalijudan-${Date.now()}@uji.test`;
+  const { data: auth } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+  const nama = `Uji Ekspansi Kalijudan ${Date.now().toString().slice(-6)} (UJI E2E)`;
+  const nik = `3594${Date.now().toString().slice(-12)}`;
+  try {
+    await admin.from("users").insert({
+      id: auth!.user!.id, email, nama_lengkap: "Bidan Dukuh Sutorejo (UJI E2E)",
+      no_whatsapp: `+6281200099${String(Date.now()).slice(-3)}`, role: "BIDAN_KELURAHAN", kelurahan_id: kelDukuh.id,
+    });
+    await masuk(page, "bidan.rs@uji.test");
+    await page.getByLabel("NIK").fill(nik);
+    await page.getByLabel("Nama lengkap ibu").fill(nama);
+    await page.getByLabel("Nomor WhatsApp aktif").fill("0812-0000-5558");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await pilihCari(page, "Kelurahan", "Dukuh Sutorejo");
+    await page.getByLabel("Alamat lengkap").fill("Jl. Uji Ekspansi Kalijudan");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await page.getByLabel("Diagnosis sebelum dipulangkan").fill("Post partum normal hari ke-2");
+    await page.getByLabel("Diagnosis perawatan").fill("Observasi nifas");
+    await page.getByLabel("Anjuran perawatan di rumah").fill("Istirahat cukup");
+    await page.getByRole("button", { name: "Lanjut" }).click();
+    await page.getByLabel("Tanggal kontrol ulang").fill(new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10));
+    const ringkasan = page.locator("dl").filter({ hasText: "Puskesmas pembina" });
+    await expect(ringkasan).toContainText("Puskesmas Kalijudan");
+    await expect(ringkasan).toContainText("Bidan Dukuh Sutorejo (UJI E2E)");
+    await page.getByRole("button", { name: "Simpan & pulangkan pasien" }).click();
+    await expect(page.getByText("Pasien sudah dipulangkan")).toBeVisible();
+    const { data: d } = await admin.from("tr_discharge").select("puskesmas_id, bidan_kelurahan_id").eq("nama_ibu", nama).single();
+    expect(d?.puskesmas_id).toBe(pkm!.id);
+    expect(d?.bidan_kelurahan_id).toBe(auth!.user!.id);
+  } finally {
+    const { data: d } = await admin.from("tr_discharge").select("id").eq("nama_ibu", nama).maybeSingle();
+    if (d) await admin.from("log_notifikasi_wa").delete().eq("discharge_id", d.id);
+    await admin.from("tr_discharge").delete().eq("nama_ibu", nama);
+    await admin.from("users").delete().eq("id", auth!.user!.id);
+    await admin.auth.admin.deleteUser(auth!.user!.id);
+  }
+});
+
 for (const { peran, email, arahan } of [
   { peran: "Bidan RS", email: "bidan.rs@uji.test", arahan: "Minta Kepala Puskesmas atau Bidan Koordinator" },
   { peran: "Bidan Koordinator", email: "bikor.gundih@uji.test", arahan: "gunakan “Ubah data ibu”" },

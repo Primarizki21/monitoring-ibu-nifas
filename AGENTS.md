@@ -107,7 +107,7 @@ Varian tanpa tautan `sinifa_assign_03`, `sinifa_remind_24h_02`, dan `sinifa_aler
 
 ### B. Aplikasi Web
 - Direktori `web/` (Next.js 15 App Router, TypeScript, Tailwind v4).
-- Skema database: `web/supabase/migrations/` (10 migrasi, 9 tabel termasuk `log_audit_admin`, RLS, trigger SLA/triase, RPC analitik, enkripsi kolom, ekstensi penjadwal).
+- Skema database: `web/supabase/migrations/` (11 migrasi, 9 tabel termasuk `log_audit_admin`, RLS, trigger SLA/triase, RPC analitik, enkripsi kolom, ekstensi penjadwal).
 - Uji E2E: `web/e2e/alur.spec.ts`.
 
 ### C. Database Lokal (Wajib untuk Development)

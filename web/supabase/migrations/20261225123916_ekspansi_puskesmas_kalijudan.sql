@@ -27,5 +27,15 @@ begin
          where p.nama_puskesmas = 'Puskesmas Kalijudan'
            and k.kecamatan = 'Mulyorejo'
            and k.nama_kelurahan in ('Dukuh Sutorejo', 'Kalijudan', 'Kalisari');
+
+        -- Jangan biarkan migrasi sukses parsial; tiga kelurahan wajib aktif di Kalijudan.
+        if (select count(*)
+              from public.m_kelurahan k
+              join public.m_puskesmas p on p.id = k.puskesmas_id
+             where p.nama_puskesmas = 'Puskesmas Kalijudan'
+               and k.aktif
+               and k.nama_kelurahan in ('Dukuh Sutorejo', 'Kalijudan', 'Kalisari')) <> 3 then
+            raise exception 'Migrasi Kalijudan gagal: tiga kelurahan tidak aktif di Puskesmas Kalijudan.';
+        end if;
     end if;
 end $$;
