@@ -265,9 +265,9 @@ function HariIni(d: Tampil) {
                   <div className="order-first w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
                     <p className="truncate text-base font-bold text-tinta">{p.nama_ibu}</p>
                     <p className="truncate text-sm text-tinta-redup">
-                      {p.kelurahan ? `Kel. ${p.kelurahan.nama_kelurahan}, ` : ""}
-                      {p.alamat_lengkap}
+                      Kel. {p.kelurahan?.nama_kelurahan ?? "-"} · {p.puskesmas?.nama_puskesmas ?? "-"}
                     </p>
+                    <p className="truncate text-sm text-tinta-redup">{p.alamat_lengkap}</p>
                     {!bidanKel && <p className="truncate text-sm text-tinta-redup">Bidan: {p.bidan?.nama_lengkap ?? "belum ada"}</p>}
                   </div>
                   <div className="flex flex-1 justify-end gap-2 sm:flex-none">
@@ -456,7 +456,7 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, cari, judul, sub, aksi }
   const [batas, setBatas] = useState(PER_HALAMAN);
   const kata = cari.trim().toLowerCase();
   const semua = kata
-    ? daftar.filter((p) => `${p.nama_ibu} ${p.alamat_lengkap} ${p.kelurahan?.nama_kelurahan ?? ""} ${p.bidan?.nama_lengkap ?? ""}`.toLowerCase().includes(kata))
+    ? daftar.filter((p) => `${p.nama_ibu} ${p.alamat_lengkap} ${p.kelurahan?.nama_kelurahan ?? ""} ${p.puskesmas?.nama_puskesmas ?? ""} ${p.bidan?.nama_lengkap ?? ""}`.toLowerCase().includes(kata))
     : daftar;
   const pasien = semua.slice(0, batas);
   const sisa = semua.length - pasien.length;
@@ -487,8 +487,10 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, cari, judul, sub, aksi }
                     <div className="min-w-0">
                       <p className="font-bold text-tinta">{p.nama_ibu}</p>
                       <p className="text-sm text-tinta-redup">
-                        {p.kelurahan ? `Kel. ${p.kelurahan.nama_kelurahan}` : p.alamat_lengkap}. Pulang {formatWaktu(p.waktu_krs)}
+                        Kel. {p.kelurahan?.nama_kelurahan ?? "-"} · {p.puskesmas?.nama_puskesmas ?? "-"}
                       </p>
+                      <p className="text-sm text-tinta-redup">{p.alamat_lengkap}</p>
+                      <p className="text-sm text-tinta-redup">Pulang {formatWaktu(p.waktu_krs)}</p>
                       <p className="text-sm text-tinta-redup">Bidan: {namaBidan(p, idSaya)}</p>
                     </div>
                     {belum && <SlaRing waktuKrs={p.waktu_krs} deadline={p.deadline_sla} statusKunjungan={p.status_kunjungan} ukuran="kecil" />}
@@ -517,7 +519,7 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, cari, judul, sub, aksi }
               <thead className="border-y border-garis bg-kapas text-xs text-tinta-redup">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Nama ibu</th>
-                  <th className="px-4 py-3 font-semibold">Alamat</th>
+                  <th className="px-4 py-3 font-semibold">Alamat &amp; wilayah</th>
                   <th className="px-4 py-3 font-semibold">Bidan penanggung jawab</th>
                   <th className="hidden px-4 py-3 font-semibold xl:table-cell">WhatsApp</th>
                   <th className="px-4 py-3 font-semibold">Pulang dari RS</th>
@@ -532,10 +534,15 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, cari, judul, sub, aksi }
                   return (
                     <tr key={p.id} className="transition-colors hover:bg-kapas/70">
                       <td className="px-5 py-3 font-semibold text-tinta">{p.nama_ibu}</td>
-                      <td className="max-w-56 px-4 py-3">
-                        <span className="line-clamp-2">
+                      <td className="w-40 max-w-40 px-4 py-3 xl:w-80 xl:max-w-80">
+                        <span className="block truncate" title={p.alamat_lengkap}>
                           {p.alamat_lengkap}
-                          {p.kelurahan && <span className="text-tinta-redup">, {p.kelurahan.nama_kelurahan}</span>}
+                        </span>
+                        <span
+                          className="mt-0.5 block truncate text-xs text-tinta-redup"
+                          title={`Kel. ${p.kelurahan?.nama_kelurahan ?? "-"} · ${p.puskesmas?.nama_puskesmas ?? "-"}`}
+                        >
+                          Kel. {p.kelurahan?.nama_kelurahan ?? "-"} · {p.puskesmas?.nama_puskesmas ?? "-"}
                         </span>
                       </td>
                       <td className="px-4 py-3">{namaBidan(p, idSaya)}</td>

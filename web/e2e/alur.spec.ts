@@ -1631,6 +1631,7 @@ test("Detail pasien: laporan lama dengan field asuhan NULL tetap tampil aman", a
   await masuk(page, "dinkes@uji.test");
   await page.goto(`/dashboard/pasien/${d!.id}`);
   await expect(page.getByRole("heading", { name: nama })).toBeVisible();
+  await expect(page.getByText("Riwayat kunjungan & wilayah")).toHaveCount(0);
 });
 
 test("Koreksi kelurahan setelah kunjungan: hanya Superadmin, laporan dan token tetap, tanpa WA penugasan baru", async ({ page }) => {
@@ -1639,7 +1640,7 @@ test("Koreksi kelurahan setelah kunjungan: hanya Superadmin, laporan dan token t
     admin.from("m_kelurahan").select("id, puskesmas_id").eq("nama_kelurahan", "Gundih").single(),
     admin.from("m_kelurahan").select("id, puskesmas_id").eq("nama_kelurahan", "Sidotopo Wetan").single(),
     admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single(),
-    admin.from("users").select("id").eq("email", "bidan.gundih@uji.test").single(),
+    admin.from("users").select("id, nama_lengkap").eq("email", "bidan.gundih@uji.test").single(),
   ]);
   const cap = Date.now();
   const emailTarget = `bidan.target${cap}@uji.test`;
@@ -1650,6 +1651,7 @@ test("Koreksi kelurahan setelah kunjungan: hanya Superadmin, laporan dan token t
   });
   expect(errAuthTarget).toBeNull();
   const idTarget = authTarget!.user!.id;
+  const namaUji = `Koreksi Setelah Kunjungan ${String(cap).slice(-6)} (UJI E2E)`;
   let idPasienUji = "";
   try {
     const { error: errUser } = await admin.from("users").insert({
@@ -1665,7 +1667,7 @@ test("Koreksi kelurahan setelah kunjungan: hanya Superadmin, laporan dan token t
       .from("tr_discharge")
       .insert({
         nik: `3578${String(cap).slice(-12)}`,
-        nama_ibu: `Koreksi Setelah Kunjungan ${String(cap).slice(-6)} (UJI E2E)`,
+        nama_ibu: namaUji,
         alamat_lengkap: "Jl. Uji Koreksi No. 1",
         kelurahan_id: kelAsal!.id,
         no_whatsapp_ibu: "+6281200005555",
@@ -1716,6 +1718,16 @@ test("Koreksi kelurahan setelah kunjungan: hanya Superadmin, laporan dan token t
     await page.getByRole("button", { name: "Simpan perubahan" }).click();
     await expect(page).toHaveURL(/pesan=edit-ok/, { timeout: 60_000 });
 
+    const panelRiwayat = page.locator("details", { hasText: "Riwayat kunjungan & wilayah" });
+    await expect(panelRiwayat).toBeVisible();
+    await expect(panelRiwayat.getByText("Dikoreksi", { exact: true })).toBeVisible();
+    await expect(panelRiwayat.getByText("Kunjungan rumah selesai")).toBeVisible();
+    await expect(panelRiwayat.getByText("Tepat waktu (≤ 48 jam)")).toBeVisible();
+    await expect(panelRiwayat.getByText(bidanAsal!.nama_lengkap)).toBeVisible();
+    await expect(panelRiwayat.getByText("Kel. Gundih → Kel. Sidotopo Wetan")).toBeVisible();
+    await expect(panelRiwayat.getByText("Puskesmas Gundih → Puskesmas Sidotopo Wetan")).toBeVisible();
+    await expect(panelRiwayat.getByText(/Koreksi kelurahan setelah crosscheck bidan/)).toBeVisible();
+
     const { data: sesudah } = await admin
       .from("tr_discharge")
       .select("kelurahan_id, puskesmas_id, bidan_kelurahan_id, token_kunjungan")
@@ -1744,6 +1756,40 @@ test("Koreksi kelurahan setelah kunjungan: hanya Superadmin, laporan dan token t
       .limit(1)
       .maybeSingle();
     expect(audit?.detail).toMatchObject({ setelah_kunjungan: true, kelurahan_lama: kelAsal!.id, kelurahan_baru: kelTujuan!.id });
+
+    const targetClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    const { error: errTargetLogin } = await targetClient.auth.signInWithPassword({ email: emailTarget, password: process.env.AKUN_UJI_PASSWORD! });
+    expect(errTargetLogin).toBeNull();
+    const { data: riwayatTarget, error: errRiwayatTarget } = await targetClient.rpc("riwayat_koreksi_pasien", { p_id: idPasienUji });
+    expect(errRiwayatTarget).toBeNull();
+    expect(riwayatTarget).toHaveLength(1);
+    expect(riwayatTarget[0]).toMatchObject({
+      kelurahan_lama_nama: "Gundih",
+      kelurahan_baru_nama: "Sidotopo Wetan",
+      puskesmas_lama_nama: "Puskesmas Gundih",
+      puskesmas_baru_nama: "Puskesmas Sidotopo Wetan",
+      lengkap: true,
+      setelah_kunjungan: true,
+    });
+    const { error: errRiwayatKapus } = await kapus.rpc("riwayat_koreksi_pasien", { p_id: idPasienUji });
+    expect(errRiwayatKapus?.message).toContain("Data pasien tidak dapat diakses.");
+
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: "Data ibu nifas", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Semua data ibu nifas" })).toBeVisible();
+    const cari = page.getByLabel("Cari ibu nifas");
+    await cari.fill(namaUji);
+    const baris = page.getByRole("row", { name: new RegExp(namaUji.replace(/[()]/g, "\\$&")) });
+    await expect(baris).toBeVisible();
+    await expect(baris).toContainText("Kel. Sidotopo Wetan · Puskesmas Sidotopo Wetan");
+    await expect(baris).toContainText("Jl. Uji Koreksi No. 1");
+    await cari.fill("Puskesmas Sidotopo Wetan");
+    await expect(baris).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const kartu = page.locator("#data-pasien ul li").filter({ hasText: namaUji });
+    await expect(kartu).toBeVisible();
+    await expect(kartu).toContainText("Kel. Sidotopo Wetan · Puskesmas Sidotopo Wetan");
+    await expect(kartu).toContainText("Jl. Uji Koreksi No. 1");
   } finally {
     if (idPasienUji) {
       await admin.from("log_notifikasi_wa").delete().eq("discharge_id", idPasienUji);
@@ -1752,6 +1798,115 @@ test("Koreksi kelurahan setelah kunjungan: hanya Superadmin, laporan dan token t
     }
     await admin.from("users").delete().eq("id", idTarget);
     await admin.auth.admin.deleteUser(idTarget);
+  }
+});
+
+test("Riwayat kunjungan menampilkan status terlambat", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const [{ data: kelAsal }, { data: kelTujuan }, { data: rs }, { data: bidanAsal }] = await Promise.all([
+    admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single(),
+    admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Bubutan").single(),
+    admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single(),
+    admin.from("users").select("id").eq("email", "bidan.gundih@uji.test").single(),
+  ]);
+  const cap = Date.now();
+  const nama = `Riwayat Terlambat ${String(cap).slice(-6)} (UJI E2E)`;
+  let idPasien = "";
+  try {
+    const { data: d, error } = await admin
+      .from("tr_discharge")
+      .insert({
+        nik: `3578${String(cap + 3).slice(-12)}`,
+        nama_ibu: nama,
+        alamat_lengkap: "Jl. Uji Riwayat Terlambat No. 1",
+        kelurahan_id: kelAsal!.id,
+        no_whatsapp_ibu: "+6281200006666",
+        diagnosis_sebelum_pulang: "Post partum normal",
+        diagnosis_perawatan: "Perawatan luka perineum",
+        rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+        jadwal_kunjungan_ulang: new Date(Date.now() + 5 * 86400e3).toISOString().slice(0, 10),
+        faskes_kunjungan_ulang: "PUSKESMAS",
+        rs_asal_id: rs!.rumah_sakit_id,
+        bidan_rs_id: rs!.id,
+        waktu_krs: new Date(Date.now() - 60 * 3600e3).toISOString(),
+      })
+      .select("id, status_kunjungan")
+      .single();
+    expect(error).toBeNull();
+    idPasien = d!.id as string;
+
+    const { error: errVisit } = await admin.from("tr_home_visit").insert({
+      discharge_id: idPasien,
+      bidan_pelaksana_id: bidanAsal!.id,
+      suhu_tubuh: 36.6,
+      status_hasil: "BAIK",
+      konfirmasi_jadwal_kontrol: new Date().toISOString().slice(0, 10),
+    });
+    expect(errVisit).toBeNull();
+    const { data: status } = await admin.from("tr_discharge").select("status_kunjungan").eq("id", idPasien).single();
+    expect(status!.status_kunjungan).toBe("VISITED_LATE");
+
+    const dinkes = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    const { error: errLogin } = await dinkes.auth.signInWithPassword({ email: "dinkes@uji.test", password: process.env.AKUN_UJI_PASSWORD! });
+    expect(errLogin).toBeNull();
+    const { error: errUbah } = await dinkes.rpc("ubah_data_ibu", {
+      p_id: idPasien,
+      p_alasan: "Uji koreksi setelah kunjungan terlambat",
+      p_data: { kelurahan_id: kelTujuan!.id },
+    });
+    expect(errUbah).toBeNull();
+
+    await masuk(page, "dinkes@uji.test");
+    await page.goto(`/dashboard/pasien/${idPasien}`);
+    const panel = page.locator("details", { hasText: "Riwayat kunjungan & wilayah" });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Terlambat (> 48 jam)")).toBeVisible();
+    await expect(panel.getByText("Kel. Gundih → Kel. Bubutan")).toBeVisible();
+  } finally {
+    if (idPasien) {
+      await admin.from("log_audit_admin").delete().eq("target_id", idPasien);
+      await admin.from("tr_discharge").delete().eq("id", idPasien);
+    }
+  }
+});
+
+test("Dashboard: antrean menunggu menampilkan kelurahan dan puskesmas", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const [{ data: kel }, { data: rs }] = await Promise.all([
+    admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single(),
+    admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single(),
+  ]);
+  const cap = Date.now();
+  const nama = `Antrean Wilayah ${String(cap).slice(-6)} (UJI E2E)`;
+  const { data: d, error } = await admin
+    .from("tr_discharge")
+    .insert({
+      nik: `3578${String(cap + 7).slice(-12)}`,
+      nama_ibu: nama,
+      alamat_lengkap: "Jl. Uji Antrean Wilayah No. 1",
+      kelurahan_id: kel!.id,
+      no_whatsapp_ibu: "+6281200007777",
+      diagnosis_sebelum_pulang: "Post partum normal",
+      diagnosis_perawatan: "Perawatan luka perineum",
+      rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+      jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10),
+      faskes_kunjungan_ulang: "PUSKESMAS",
+      rs_asal_id: rs!.rumah_sakit_id,
+      bidan_rs_id: rs!.id,
+      waktu_krs: new Date(Date.now() - 90 * 86400e3).toISOString(),
+    })
+    .select("id")
+    .single();
+  expect(error).toBeNull();
+  try {
+    await masuk(page, "dinkes@uji.test");
+    await expect(page.getByRole("heading", { name: "Menunggu kunjungan rumah" })).toBeVisible();
+    const item = page.locator("li").filter({ hasText: nama }).first();
+    await expect(item).toBeVisible();
+    await expect(item).toContainText("Kel. Gundih · Puskesmas Gundih");
+    await expect(item).toContainText("Jl. Uji Antrean Wilayah No. 1");
+  } finally {
+    await admin.from("tr_discharge").delete().eq("id", d!.id);
   }
 });
 

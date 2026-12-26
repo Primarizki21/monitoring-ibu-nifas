@@ -7,7 +7,7 @@ import { ubahDataIbuSchema } from "@/lib/validasi";
 import { antrekanPenugasan } from "@/lib/wa/penugasan";
 import { prosesAntreanWa } from "@/lib/wa/worker";
 import { revalidatePath } from "next/cache";
-import { ArrowLeft, CalendarCheck, ChevronDown, ClipboardList, House, MessageCircle, Pencil, Siren, Stethoscope, Trash2, UserRoundCheck } from "lucide-react";
+import { ArrowLeft, CalendarCheck, ChevronDown, ClipboardList, History, House, MessageCircle, Pencil, Siren, Stethoscope, Trash2, UserRoundCheck } from "lucide-react";
 import { IlustrasiRumah } from "@/components/aset/ilustrasi";
 import { Badge, labelStatus } from "@/components/badge";
 import { Header } from "@/components/header";
@@ -172,6 +172,30 @@ const STATUS_WA: Record<string, { label: string; kelas: string }> = {
 };
 
 type Alert = { id: string; jenis_masalah: string; waktu_laporan: string; is_resolved: boolean; catatan_tindakan: string | null; resolved_at: string | null; penangan: { nama_lengkap: string } | null };
+type RiwayatKoreksi = {
+  id: number;
+  waktu: string;
+  aktor: string;
+  aktor_role: string;
+  alasan: string | null;
+  setelah_kunjungan: boolean | null;
+  kelurahan_lama: string | null;
+  kelurahan_lama_nama: string | null;
+  puskesmas_lama: string | null;
+  puskesmas_lama_nama: string | null;
+  kelurahan_baru: string | null;
+  kelurahan_baru_nama: string | null;
+  puskesmas_baru: string | null;
+  puskesmas_baru_nama: string | null;
+  lengkap: boolean;
+};
+const NAMA_PERAN: Record<string, string> = {
+  SUPERADMIN_DINKES: "Superadmin Dinkes",
+  KEPALA_PUSKESMAS: "Kepala Puskesmas",
+  BIDAN_KOORDINATOR: "Bidan Koordinator",
+  BIDAN_KELURAHAN: "Bidan Kelurahan",
+  BIDAN_RS: "Bidan RS",
+};
 
 export default async function DetailPasien({
   params,
@@ -193,7 +217,7 @@ export default async function DetailPasien({
        rs:m_rumah_sakit!tr_discharge_rs_asal_id_fkey(nama_rs), pusk_asal:m_puskesmas!tr_discharge_puskesmas_asal_id_fkey(nama_puskesmas),
        rs_tujuan:m_rumah_sakit!tr_discharge_rs_kunjungan_ulang_id_fkey(nama_rs),
        penginput:users!tr_discharge_bidan_rs_id_fkey(nama_lengkap, role),
-       laporan:tr_home_visit(*),
+       laporan:tr_home_visit(*, pelaksana:users!tr_home_visit_bidan_pelaksana_id_fkey(nama_lengkap)),
        alerts:tr_emergency_alert(id, jenis_masalah, waktu_laporan, is_resolved, catatan_tindakan, resolved_at, penangan:users!tr_emergency_alert_resolved_by_fkey(nama_lengkap))`,
     )
     .eq("id", id)
@@ -216,8 +240,9 @@ export default async function DetailPasien({
   const bolehKlinis = profil.role === "SUPERADMIN_DINKES" || (!laporan && (profil.id === d.bidan_rs_id || (profil.role === "KEPALA_PUSKESMAS" && d.penginput?.role === "BIDAN_KOORDINATOR")));
   const sudahDikunjungi = !!laporan;
   const kelurahanTerkunci = sudahDikunjungi && profil.role !== "SUPERADMIN_DINKES";
-  const [{ data: dataWa }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan, anamnesis, pemeriksaan, tatalaksana]] = await Promise.all([
+  const [{ data: dataWa }, { data: dataRiwayat }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan, anamnesis, pemeriksaan, tatalaksana]] = await Promise.all([
     db.rpc("status_wa_pasien", { p_discharge: d.id }),
+    db.rpc("riwayat_koreksi_pasien", { p_id: d.id }),
     dekripsiBanyak(db, [
       d.nik,
       d.no_whatsapp_ibu,
@@ -231,6 +256,7 @@ export default async function DetailPasien({
     ]),
   ]);
   const riwayatWa = dataWa as StatusWa[] | null;
+  const riwayatKoreksi = (Array.isArray(dataRiwayat) ? dataRiwayat : []) as RiwayatKoreksi[];
   const belumDikunjungi = d.status_kunjungan === "PENDING" || d.status_kunjungan === "NOT_VISITED";
 
   return (
@@ -367,6 +393,27 @@ export default async function DetailPasien({
               </div>
             )}
           </Panel>
+
+          {riwayatKoreksi.length > 0 && (
+            <Panel
+              ikon={<History className="size-4.5" />}
+              judul="Riwayat kunjungan & wilayah"
+              buka
+              lencana={
+                <span className="rounded-full bg-waspada-50 px-2.5 py-1 text-xs font-semibold text-waspada ring-1 ring-inset ring-waspada/30">
+                  Dikoreksi
+                </span>
+              }
+            >
+              <RiwayatKunjungan
+                riwayat={riwayatKoreksi}
+                laporan={laporan}
+                statusKunjungan={d.status_kunjungan}
+                kelurahanSaatIni={d.kelurahan?.nama_kelurahan ?? null}
+                puskesmasSaatIni={d.puskesmas?.nama_puskesmas ?? null}
+              />
+            </Panel>
+          )}
 
           <Panel ikon={<CalendarCheck className="size-4.5" />} judul="Kontrol ulang & status" buka>
             <Item label="Jadwal kontrol">
@@ -556,7 +603,7 @@ export default async function DetailPasien({
 }
 
 // Lipat agar halaman tidak memusingkan: yang penting terbuka, sisanya satu ketukan.
-function Panel({ ikon, judul, buka, children }: { ikon: React.ReactNode; judul: string; buka?: boolean; children: React.ReactNode }) {
+function Panel({ ikon, judul, buka, lencana, children }: { ikon: React.ReactNode; judul: string; buka?: boolean; lencana?: React.ReactNode; children: React.ReactNode }) {
   return (
     <details open={buka} className="group panel rounded-[var(--radius-kaca)]">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 rounded-[var(--radius-kaca)] p-5 text-lg font-bold text-tinta sm:px-6 [&::-webkit-details-marker]:hidden">
@@ -564,6 +611,7 @@ function Panel({ ikon, judul, buka, children }: { ikon: React.ReactNode; judul: 
           {ikon}
         </span>
         <span className="flex-1">{judul}</span>
+        {lencana}
         <ChevronDown className="size-5 text-tinta-redup transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
       <dl className="space-y-3 px-5 pb-5 text-sm sm:px-6 sm:pb-6">{children}</dl>
@@ -577,6 +625,114 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
       <dt className="text-xs text-tinta-redup">{label}</dt>
       <dd className="font-medium text-tinta">{children}</dd>
     </div>
+  );
+}
+
+function RiwayatKunjungan({
+  riwayat,
+  laporan,
+  statusKunjungan,
+  kelurahanSaatIni,
+  puskesmasSaatIni,
+}: {
+  riwayat: RiwayatKoreksi[];
+  laporan: Record<string, string | number | boolean | null> | null;
+  statusKunjungan: string;
+  kelurahanSaatIni: string | null;
+  puskesmasSaatIni: string | null;
+}) {
+  const waktuKunjungan = laporan?.waktu_kunjungan ? String(laporan.waktu_kunjungan) : null;
+  const koreksiSetelahKunjungan = riwayat.find(
+    (k) =>
+      k.setelah_kunjungan === true ||
+      (k.setelah_kunjungan === null && !!waktuKunjungan && new Date(k.waktu).getTime() >= new Date(waktuKunjungan).getTime()),
+  );
+  const wilayahKunjungan = koreksiSetelahKunjungan
+    ? {
+        kelurahan: koreksiSetelahKunjungan.kelurahan_lama_nama,
+        puskesmas: koreksiSetelahKunjungan.puskesmas_lama_nama,
+        lengkap: koreksiSetelahKunjungan.lengkap && !!koreksiSetelahKunjungan.kelurahan_lama_nama && !!koreksiSetelahKunjungan.puskesmas_lama_nama,
+      }
+    : { kelurahan: kelurahanSaatIni, puskesmas: puskesmasSaatIni, lengkap: !!kelurahanSaatIni && !!puskesmasSaatIni };
+
+  const pelaksana = (laporan as { pelaksana?: { nama_lengkap: string } | null } | null)?.pelaksana?.nama_lengkap ?? "Bidan pelaksana tidak tercatat";
+  const durasi =
+    laporan?.durasi_jam_sejak_krs != null && Number.isFinite(Number(laporan.durasi_jam_sejak_krs))
+      ? `${Number(laporan.durasi_jam_sejak_krs).toFixed(1).replace(".", ",")} jam setelah pulang`
+      : null;
+  const statusTepatWaktu =
+    statusKunjungan === "VISITED_ON_TIME"
+      ? { label: "Tepat waktu (≤ 48 jam)", kelas: "bg-aman-50 text-aman ring-aman/25" }
+      : statusKunjungan === "VISITED_LATE"
+        ? { label: "Terlambat (> 48 jam)", kelas: "bg-waspada-50 text-waspada ring-waspada/30" }
+        : { label: labelStatus(statusKunjungan), kelas: "bg-white text-tinta-redup ring-garis" };
+
+  const peristiwa = [
+    ...(waktuKunjungan ? [{ jenis: "kunjungan" as const, waktu: waktuKunjungan, data: null as RiwayatKoreksi | null }] : []),
+    ...riwayat.map((k) => ({ jenis: "koreksi" as const, waktu: k.waktu, data: k })),
+  ].sort((a, b) => new Date(a.waktu).getTime() - new Date(b.waktu).getTime());
+
+  return (
+    <>
+      <ol className="space-y-4">
+        {peristiwa.map((p, i) => (
+          <li key={p.jenis === "kunjungan" ? "kunjungan" : `koreksi-${p.data!.id}`} className="relative flex gap-3">
+            {i < peristiwa.length - 1 && <span className="absolute left-[7px] top-5 h-[calc(100%+0.25rem)] w-0.5 bg-garis" aria-hidden="true" />}
+            <span
+              className={`relative z-10 mt-1 block size-4 shrink-0 rounded-full border-[3px] ${
+                p.jenis === "kunjungan" ? "border-selat bg-selat" : "border-kunyit bg-kunyit"
+              }`}
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-xs tabular-nums text-tinta-redup">{formatWaktu(p.waktu)}</p>
+              {p.jenis === "kunjungan" ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold text-tinta">Kunjungan rumah selesai</p>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusTepatWaktu.kelas}`}>
+                      {statusTepatWaktu.label}
+                    </span>
+                  </div>
+                  <p className="text-sm text-tinta">{pelaksana}</p>
+                  <p className="text-sm text-tinta-redup">
+                    {wilayahKunjungan.lengkap
+                      ? `Kel. ${wilayahKunjungan.kelurahan} · ${wilayahKunjungan.puskesmas}`
+                      : "Wilayah saat kunjungan tidak tercatat di audit lama."}
+                  </p>
+                  {durasi && <p className="text-xs text-tinta-redup">{durasi}</p>}
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold text-tinta">Koreksi wilayah oleh {p.data!.aktor}</p>
+                  <p className="text-xs text-tinta-redup">{NAMA_PERAN[p.data!.aktor_role] ?? p.data!.aktor_role}</p>
+                  {p.data!.lengkap && p.data!.kelurahan_lama_nama && p.data!.kelurahan_baru_nama ? (
+                    <>
+                      <p className="text-sm text-tinta">
+                        Kel. {p.data!.kelurahan_lama_nama} → Kel. {p.data!.kelurahan_baru_nama}
+                      </p>
+                      <p className="text-sm text-tinta">
+                        {p.data!.puskesmas_lama_nama ?? "-"} → {p.data!.puskesmas_baru_nama ?? "-"}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-tinta-redup">Wilayah sebelumnya tidak tercatat di audit lama.</p>
+                  )}
+                  {p.data!.alasan && (
+                    <p className="text-sm text-tinta-redup">
+                      <span className="font-semibold text-tinta">Alasan:</span> {p.data!.alasan}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="rounded-2xl bg-selat-50 px-4 py-3 text-xs font-semibold text-selat-tua">
+        Laporan kunjungan dan token dipertahankan. WA penugasan tidak dikirim ulang setelah koreksi.
+      </p>
+    </>
   );
 }
 

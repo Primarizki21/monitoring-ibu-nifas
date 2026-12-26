@@ -71,6 +71,7 @@ Di layar sempit toolbar membungkus ke beberapa baris; search menjadi full width.
 - Header tanpa background band, langsung di bawah garis panel; baris dipisah satu rule tipis.
 - Kolom aksi kanan: tombol nyata, bukan daftar link `<details>`.
 - Tinggi baris 48–56px untuk satu baris teks.
+- Kolom `Alamat & wilayah` di Data ibu nifas menampilkan alamat di baris pertama dan `Kel. X · Puskesmas Y` di baris kedua. Format yang sama dipakai di kartu ponsel dan antrean `Menunggu kunjungan rumah`; pencarian daftar mencakup nama wilayah.
 
 ### 3.4 Pagination
 20 baris per halaman, tetap. Ditampilkan di bawah tabel: `Sebelumnya` / `Berikutnya` dan
@@ -116,6 +117,13 @@ Status akun memakai pill `Aktif` (hijau) / `Nonaktif` (netral).
 ### 3.9 Tab form (segmented)
 Tombol segmented dengan 4 opsi terlihat sekaligus; opsi aktif jelas (tint `selat-50`, teks
 `selat-tua`, border `selat`), bukan dropdown. Dipakai untuk memilih satu dari beberapa form.
+
+### 3.10 Riwayat kunjungan & wilayah
+Panel read-only di detail pasien hanya tampil bila ada koreksi kelurahan; pasien normal tidak berubah.
+Header memakai badge `Dikoreksi`. Timeline berisi kunjungan rumah (pelaksana, wilayah saat kunjungan,
+status tepat waktu/terlambat, durasi setelah pulang) dan setiap koreksi wilayah (aktor, waktu,
+kelurahan/puskesmas lama ke baru, alasan). Data koreksi dibaca lewat RPC sempit, bukan membuka tabel
+audit langsung.
 
 ## 4. Pola halaman admin
 
