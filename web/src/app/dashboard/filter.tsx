@@ -319,7 +319,7 @@ export function FilterDashboard({
       {adaFilter && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tinta-redup">
           {ringkasan.length > 0 && <span>Menampilkan: <strong className="text-tinta">{ringkasan.join(" · ")}</strong></span>}
-          <button type="button" onClick={hapusFilter} className="min-h-11 rounded-xl px-2 text-sm font-semibold text-selat underline">
+          <button type="button" onClick={hapusFilter} className="btn-secondary min-h-11 px-3 py-1.5 text-sm">
             Hapus filter
           </button>
         </div>

@@ -86,7 +86,10 @@ async function ubahDataIbu(formData: FormData) {
   const { alasan, ...p_data } = v;
   const db = await createClient();
   const { data: hasil, error } = await db.rpc("ubah_data_ibu", { p_id: id, p_alasan: alasan, p_data });
-  if (error || !hasil) redirect(`/dashboard/pasien/${id}?pesan=edit-gagal`);
+  if (error || !hasil) {
+    const pesan = error?.message?.includes("puskesmas lain") ? "edit-lintas" : "edit-gagal";
+    redirect(`/dashboard/pasien/${id}?pesan=${pesan}`);
+  }
   const r = hasil as { kelurahan_berubah: boolean; token_kunjungan: string; bidan_kelurahan_id: string | null; puskesmas_id: string };
   if (r.kelurahan_berubah) {
     const admin = createAdminClient();
@@ -140,6 +143,7 @@ const PESAN: Record<string, { teks: string; ok: boolean }> = {
   "alert-ok": { teks: "Peringatan ditandai sudah ditangani.", ok: true },
   "alert-gagal": { teks: "Peringatan gagal ditutup. Mungkin sudah ditutup petugas lain; muat ulang halaman.", ok: false },
   "edit-ok": { teks: "Data ibu tersimpan.", ok: true },
+  "edit-lintas": { teks: "Pindah kelurahan ke puskesmas lain hanya dapat dilakukan Superadmin Dinkes.", ok: false },
   "edit-gagal": { teks: "Perubahan ditolak. Pastikan Anda berwenang atas pasien ini dan alasan terisi, lalu coba lagi.", ok: false },
   "hapus-ok": { teks: "Data ibu dihapus dari daftar tampil.", ok: true },
   "hapus-gagal": { teks: "Data ibu gagal dihapus. Pastikan Anda berwenang, lalu coba lagi.", ok: false },
@@ -180,7 +184,7 @@ export default async function DetailPasien({
   const info = pesan ? PESAN[pesan] : undefined;
   const db = await createClient();
 
-  const [profil, { data: d }, { data: daftarKelurahan }] = await Promise.all([
+  const [profil, { data: d }, { data: daftarKelurahan }, { data: daftarPuskesmas }] = await Promise.all([
     wajibLogin(),
     db
     .from("tr_discharge")
@@ -195,8 +199,13 @@ export default async function DetailPasien({
     .eq("id", id)
     .maybeSingle(),
     db.from("m_kelurahan").select("id, nama_kelurahan, kecamatan, puskesmas_id").eq("aktif", true).order("nama_kelurahan"),
+    db.from("m_puskesmas").select("id, nama_puskesmas"),
   ]);
+  const namaPuskesmas = new Map((daftarPuskesmas ?? []).map((p) => [p.id, p.nama_puskesmas]));
   if (!d) notFound();
+  const kelurahanPilihan = (daftarKelurahan ?? []).filter(
+    (k) => profil.role === "SUPERADMIN_DINKES" || k.puskesmas_id === d.puskesmas_id || k.id === d.kelurahan_id,
+  );
   after(() => catatAkses(d.id, profil.id, "LIHAT"));
 
   const laporan = d.laporan as Record<string, string | number | boolean | null> | null;
@@ -450,16 +459,24 @@ export default async function DetailPasien({
                   <input id="edit-alamat" name="alamat_lengkap" required defaultValue={d.alamat_lengkap} className="input" />
                 </div>
                 <div>
-                  <label htmlFor="edit-kelurahan" className="block text-xs text-tinta-redup">Kelurahan</label>
+                  <label htmlFor="edit-kelurahan" className="block text-xs text-tinta-redup">Kelurahan (sesuai KTP/KK)</label>
                   <PilihCari
                     name="kelurahan_id"
                     defaultValue={d.kelurahan_id}
                     disabled={kelurahanTerkunci}
-                    options={(daftarKelurahan ?? []).map((k) => ({ value: k.id, label: k.nama_kelurahan, hint: `Kec. ${k.kecamatan}` }))}
+                    options={kelurahanPilihan.map((k) => ({
+                      value: k.id,
+                      label: k.nama_kelurahan,
+                      hint: `Kec. ${k.kecamatan} · ${namaPuskesmas.get(k.puskesmas_id) ?? "-"}`,
+                    }))}
                     placeholder="Cari kelurahan…"
                     panelStatis
                     ariaLabel="Kelurahan"
                   />
+                  <p className="mt-1 text-xs text-tinta-redup">
+                    Pilih kelurahan administratif, bukan nama jalan/kampung. Mengubah kelurahan memindahkan pasien ke puskesmas dan bidan kelurahan baru.
+                    {profil.role !== "SUPERADMIN_DINKES" && " Pindah ke kelurahan puskesmas lain hanya melalui Superadmin Dinkes."}
+                  </p>
                   {kelurahanTerkunci && <p className="mt-1 text-xs text-tinta-redup">Kelurahan terkunci setelah laporan kunjungan masuk.</p>}
                 </div>
                 <div>

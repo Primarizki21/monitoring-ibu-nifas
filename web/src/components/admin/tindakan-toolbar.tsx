@@ -144,7 +144,7 @@ export function TindakanToolbar({ aktorOptions }: { aktorOptions: string[] }) {
             const qs = p.toString();
             router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
           }}
-          className="min-h-11 rounded-xl px-2 text-xs font-semibold text-selat underline"
+          className="btn-secondary min-h-11 px-3 py-1.5 text-xs"
         >
           Hapus filter
         </button>
