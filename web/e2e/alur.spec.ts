@@ -1870,6 +1870,62 @@ test("Riwayat kunjungan menampilkan status terlambat", async ({ page }) => {
   }
 });
 
+test("Riwayat wilayah sebelum kunjungan tidak menyebut WA penugasan tidak dikirim ulang", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const [{ data: kelAsal }, { data: kelTujuan }, { data: rs }] = await Promise.all([
+    admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single(),
+    admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Bubutan").single(),
+    admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single(),
+  ]);
+  const cap = Date.now();
+  let idPasien = "";
+  try {
+    const { data: d, error } = await admin
+      .from("tr_discharge")
+      .insert({
+        nik: `3578${String(cap + 5).slice(-12)}`,
+        nama_ibu: `Riwayat Sebelum Kunjungan ${String(cap).slice(-6)} (UJI E2E)`,
+        alamat_lengkap: "Jl. Uji Sebelum Kunjungan No. 1",
+        kelurahan_id: kelAsal!.id,
+        no_whatsapp_ibu: "+6281200005555",
+        diagnosis_sebelum_pulang: "Post partum normal",
+        diagnosis_perawatan: "Perawatan luka perineum",
+        rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+        jadwal_kunjungan_ulang: new Date(Date.now() + 5 * 86400e3).toISOString().slice(0, 10),
+        faskes_kunjungan_ulang: "PUSKESMAS",
+        rs_asal_id: rs!.rumah_sakit_id,
+        bidan_rs_id: rs!.id,
+        waktu_krs: new Date().toISOString(),
+      })
+      .select("id")
+      .single();
+    expect(error).toBeNull();
+    idPasien = d!.id as string;
+
+    const dinkes = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    const { error: errLogin } = await dinkes.auth.signInWithPassword({ email: "dinkes@uji.test", password: process.env.AKUN_UJI_PASSWORD! });
+    expect(errLogin).toBeNull();
+    const { error: errUbah } = await dinkes.rpc("ubah_data_ibu", {
+      p_id: idPasien,
+      p_alasan: "Uji koreksi sebelum kunjungan",
+      p_data: { kelurahan_id: kelTujuan!.id },
+    });
+    expect(errUbah).toBeNull();
+
+    await masuk(page, "dinkes@uji.test");
+    await page.goto(`/dashboard/pasien/${idPasien}`);
+    const panel = page.locator("details", { hasText: "Riwayat kunjungan & wilayah" });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText(/Koreksi dilakukan sebelum kunjungan/)).toBeVisible();
+    await expect(panel.getByText(/WA penugasan tidak dikirim ulang/)).toHaveCount(0);
+  } finally {
+    if (idPasien) {
+      await admin.from("log_audit_admin").delete().eq("target_id", idPasien);
+      await admin.from("tr_discharge").delete().eq("id", idPasien);
+    }
+  }
+});
+
 test("Dashboard: antrean menunggu menampilkan kelurahan dan puskesmas", async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const [{ data: kel }, { data: rs }] = await Promise.all([

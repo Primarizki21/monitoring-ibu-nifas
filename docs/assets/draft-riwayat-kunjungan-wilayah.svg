@@ -13,7 +13,7 @@
   <rect class="bg" width="1200" height="840"/>
 
   <text x="40" y="44" font-size="22" font-weight="800" class="ink">Draf: riwayat kunjungan &amp; wilayah di data ibu</text>
-  <text x="40" y="70" font-size="13" class="muted">Panel riwayat hanya muncul bila kelurahan pasien dikoreksi setelah kunjungan. Pasien normal tetap seperti sekarang.</text>
+  <text x="40" y="70" font-size="13" class="muted">Panel riwayat hanya muncul bila kelurahan pasien pernah dikoreksi. Pasien normal tetap seperti sekarang.</text>
 
   <!-- Panel laporan kunjungan yang sudah ada -->
   <rect x="40" y="100" width="536" height="470" rx="20" class="surface"/>

@@ -683,6 +683,7 @@ function RiwayatKunjungan({
       k.setelah_kunjungan === true ||
       (k.setelah_kunjungan === null && !!waktuKunjungan && new Date(k.waktu).getTime() >= new Date(waktuKunjungan).getTime()),
   );
+  const adaKoreksiSetelahKunjungan = !!koreksiSetelahKunjungan;
   const wilayahKunjungan = koreksiSetelahKunjungan
     ? {
         kelurahan: koreksiSetelahKunjungan.kelurahan_lama_nama,
@@ -766,7 +767,9 @@ function RiwayatKunjungan({
         ))}
       </ol>
       <p className="rounded-2xl bg-selat-50 px-4 py-3 text-xs font-semibold text-selat-tua">
-        Laporan kunjungan dan token dipertahankan. WA penugasan tidak dikirim ulang setelah koreksi.
+        {adaKoreksiSetelahKunjungan
+          ? "Laporan kunjungan dan token dipertahankan. WA penugasan tidak dikirim ulang setelah koreksi."
+          : "Koreksi dilakukan sebelum kunjungan. Pasien dipindahkan ke wilayah baru untuk penugasan kunjungan."}
       </p>
     </>
   );
