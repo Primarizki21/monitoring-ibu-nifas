@@ -736,6 +736,91 @@ test("Dinkes mengubah akun dan audit tercatat", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("Akun diperbarui.");
 });
 
+test("Aktivasi bidan menugaskan pasien tanpa bidan sesuai kelurahan", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const suf = Date.now().toString().slice(-6);
+  const email = `bidan-bubutan-${suf}@uji.test`;
+  const namaGundih = `Uji Tugas Gundih ${suf} (UJI E2E)`;
+  const namaBubutan = `Uji Tugas Bubutan ${suf} (UJI E2E)`;
+  const namaTerhapus = `Uji Tugas Terhapus ${suf} (UJI E2E)`;
+  const namaDikunjungi = `Uji Tugas Dikunjungi ${suf} (UJI E2E)`;
+  const besok = new Date(Date.now() + 86400e3).toISOString().slice(0, 10);
+  const { data: pusk } = await admin.from("m_puskesmas").select("id").eq("nama_puskesmas", "Puskesmas Gundih").single();
+  const { data: kelurahan } = await admin.from("m_kelurahan").select("id, nama_kelurahan").eq("puskesmas_id", pusk!.id);
+  const kelGundih = kelurahan!.find((k) => k.nama_kelurahan === "Gundih")!;
+  const kelBubutan = kelurahan!.find((k) => k.nama_kelurahan === "Bubutan")!;
+  const { data: bidanGundih } = await admin.from("users").select("id").eq("email", "bidan.gundih@uji.test").single();
+  const { data: bidanRs } = await admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single();
+  const { data: bidanPusk } = await admin
+    .from("users")
+    .select("id, is_active")
+    .eq("role", "BIDAN_KELURAHAN")
+    .in("kelurahan_id", kelurahan!.map((k) => k.id));
+  const idTarget = (await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true })).data?.user?.id;
+  const idPasien: Record<string, string> = {};
+  const nik = (n: number) => `3576${String(Date.now()).slice(-11)}${n}`;
+
+  try {
+    expect(idTarget).toBeTruthy();
+    const { error: eUser } = await admin.from("users").insert({
+      id: idTarget!, email, nama_lengkap: `Bidan Bubutan ${suf} (UJI E2E)`, no_whatsapp: `+62813${suf}`,
+      role: "BIDAN_KELURAHAN", kelurahan_id: kelBubutan.id, is_active: false,
+    });
+    expect(eUser).toBeNull();
+    if (bidanPusk?.length) {
+      const { error } = await admin.from("users").update({ is_active: false }).in("id", bidanPusk.map((b) => b.id));
+      expect(error).toBeNull();
+    }
+
+    const tambahPasien = async (nama: string, kelurahanId: string, nomor: number) => {
+      const { data, error } = await admin.from("tr_discharge").insert({
+        nik: nik(nomor), nama_ibu: nama, kelurahan_id: kelurahanId, alamat_lengkap: "Jl. Uji Penugasan",
+        no_whatsapp_ibu: "+6281200005555", diagnosis_sebelum_pulang: "Post partum normal",
+        diagnosis_perawatan: "Observasi nifas", rekomendasi_perawatan_rumah: "Istirahat cukup",
+        jadwal_kunjungan_ulang: besok, faskes_kunjungan_ulang: "PUSKESMAS",
+        rs_asal_id: bidanRs!.rumah_sakit_id, bidan_rs_id: bidanRs!.id, waktu_krs: new Date().toISOString(),
+      }).select("id").single();
+      expect(error).toBeNull();
+      idPasien[nama] = data!.id;
+    };
+    await tambahPasien(namaGundih, kelGundih.id, 1);
+    await tambahPasien(namaBubutan, kelBubutan.id, 2);
+    await tambahPasien(namaTerhapus, kelGundih.id, 3);
+    await tambahPasien(namaDikunjungi, kelGundih.id, 4);
+    await admin.from("tr_discharge").update({ dihapus_pada: new Date().toISOString() }).eq("id", idPasien[namaTerhapus]);
+    await admin.from("tr_discharge").update({ status_kunjungan: "VISITED_ON_TIME" }).eq("id", idPasien[namaDikunjungi]);
+    await admin.from("users").update({ is_active: true }).eq("id", bidanGundih!.id);
+
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/admin");
+    await page.getByPlaceholder("Cari nama, email, atau WhatsApp").fill(email);
+    const baris = page.locator("table").first().getByRole("row", { name: new RegExp(email) });
+    await expect(baris).toBeVisible();
+    await baris.getByRole("button", { name: "Aktifkan" }).click();
+    const dialog = page.getByRole("dialog", { name: "Aktifkan akun?" });
+    await dialog.getByRole("button", { name: "Aktifkan" }).click();
+    await expect(page.getByRole("status")).toContainText("Akun diaktifkan.");
+
+    const { data: hasil } = await admin
+      .from("tr_discharge")
+      .select("nama_ibu, bidan_kelurahan_id")
+      .in("nama_ibu", [namaGundih, namaBubutan, namaTerhapus, namaDikunjungi]);
+    const peta = new Map((hasil ?? []).map((p) => [p.nama_ibu, p.bidan_kelurahan_id]));
+    expect(peta.get(namaGundih)).toBe(bidanGundih!.id);
+    expect(peta.get(namaBubutan)).toBe(idTarget);
+    expect(peta.get(namaTerhapus)).toBeNull();
+    expect(peta.get(namaDikunjungi)).toBeNull();
+  } finally {
+    await admin.from("tr_discharge").delete().in("nama_ibu", [namaGundih, namaBubutan, namaTerhapus, namaDikunjungi]);
+    if (idTarget) {
+      await admin.from("log_audit_admin").delete().eq("target_id", idTarget);
+      await admin.from("users").delete().eq("id", idTarget);
+      await admin.auth.admin.deleteUser(idTarget);
+    }
+    for (const b of bidanPusk ?? []) await admin.from("users").update({ is_active: b.is_active }).eq("id", b.id);
+  }
+});
+
 test("Admin: konfirmasi buang, edit email/sandi, dan rollback Auth gagal", async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const suf = Date.now().toString().slice(-6);

@@ -9,7 +9,9 @@ import { PilihCari } from "@/components/pilih-cari";
 import { ModalForm, type ActionState } from "@/components/admin/modal-form";
 import { Pagination } from "@/components/admin/pagination";
 import { LABEL_ROLE, type PenggunaAdmin } from "@/lib/admin-labels";
+import type { Role } from "@/lib/auth";
 import type { MasterFaskes } from "@/lib/data/master";
+import { jenisFaskesRole } from "@/lib/faskes-akun";
 
 const PER_HALAMAN = 20;
 const WAKTU = new Intl.DateTimeFormat("id-ID", {
@@ -21,17 +23,124 @@ const WAKTU = new Intl.DateTimeFormat("id-ID", {
 function faskesInfo(u: PenggunaAdmin, master: MasterFaskes) {
   if (u.role === "KEPALA_PUSKESMAS" || u.role === "BIDAN_KOORDINATOR") {
     const p = master.puskesmas.find((x) => x.id === u.puskesmas_id);
-    return { kunci: p ? `p:${p.id}` : "", label: p?.nama_puskesmas ?? "-" };
+    return { kunci: p ? `p:${p.id}` : "", label: p?.nama_puskesmas ?? "-", puskesmasId: p?.id ?? null };
   }
   if (u.role === "BIDAN_RS") {
     const r = master.rs.find((x) => x.id === u.rumah_sakit_id);
-    return { kunci: r ? `rs:${r.id}` : "", label: r?.nama_rs ?? "-" };
+    return { kunci: r ? `rs:${r.id}` : "", label: r?.nama_rs ?? "-", puskesmasId: null };
   }
   if (u.role === "BIDAN_KELURAHAN") {
     const k = master.kelurahan.find((x) => x.id === u.kelurahan_id);
-    return { kunci: k ? `k:${k.id}` : "", label: k?.nama_kelurahan ?? "-" };
+    const p = k ? master.puskesmas.find((x) => x.id === k.puskesmas_id) : undefined;
+    return {
+      kunci: k ? `k:${k.id}` : "",
+      label: k ? `${k.nama_kelurahan} · ${p?.nama_puskesmas ?? "-"}` : "-",
+      puskesmasId: k?.puskesmas_id ?? null,
+    };
   }
-  return { kunci: "kota", label: "Kota Surabaya" };
+  return { kunci: "kota", label: "Kota Surabaya", puskesmasId: null };
+}
+
+function cocokFaskes(info: ReturnType<typeof faskesInfo>, filter: string) {
+  if (filter.startsWith("p:")) return info.puskesmasId === filter.slice(2);
+  return info.kunci === filter;
+}
+
+function EditAkunFields({
+  pengguna,
+  master,
+  jumlahPasienAktif,
+}: {
+  pengguna: PenggunaAdmin;
+  master: MasterFaskes;
+  jumlahPasienAktif: number;
+}) {
+  const [role, setRole] = useState<Role>(pengguna.role);
+  const [kelurahanId, setKelurahanId] = useState(pengguna.kelurahan_id ?? "");
+  const jenis = jenisFaskesRole(role);
+  const kelurahan = master.kelurahan.find((k) => k.id === kelurahanId);
+  const puskesmasTurunan = kelurahan ? master.puskesmas.find((p) => p.id === kelurahan.puskesmas_id) : undefined;
+
+  return (
+    <>
+      <Field label="Nama lengkap" wajib>
+        <input name="nama_lengkap" defaultValue={pengguna.nama_lengkap} required className="input" />
+      </Field>
+      <Field label="Email" wajib>
+        <input name="email" type="email" defaultValue={pengguna.email} required autoComplete="off" className="input" />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="WhatsApp" wajib hint="Contoh: 081234567890">
+          <input name="no_whatsapp" type="tel" defaultValue={pengguna.no_whatsapp} required className="input" />
+        </Field>
+        <Field label="Role" wajib>
+          <select name="role" value={role} onChange={(e) => setRole(e.target.value as Role)} required className="input">
+            {Object.entries(LABEL_ROLE).map(([nilai, label]) => (
+              <option key={nilai} value={nilai}>{label}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      {jenis === "puskesmas" && (
+        <Field label="Puskesmas" wajib>
+          <PilihCari
+            name="puskesmas_id"
+            defaultValue={pengguna.puskesmas_id ?? ""}
+            options={master.puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
+            panelStatis
+            className="input"
+          />
+        </Field>
+      )}
+      {jenis === "rumah_sakit" && (
+        <Field label="RS" wajib>
+          <PilihCari
+            name="rumah_sakit_id"
+            defaultValue={pengguna.rumah_sakit_id ?? ""}
+            options={master.rs.map((r) => ({ value: r.id, label: r.nama_rs }))}
+            panelStatis
+            className="input"
+          />
+        </Field>
+      )}
+      {pengguna.role === "BIDAN_KELURAHAN" && role !== "BIDAN_KELURAHAN" && jumlahPasienAktif > 0 && (
+        <p role="alert" className="rounded-xl bg-waspada-50 px-3 py-2.5 text-sm text-tinta">
+          Masih ada <strong>{jumlahPasienAktif} pasien aktif</strong> (belum dikunjungi) yang tercatat ditugaskan ke akun ini.
+          Pindahkan penugasan ke bidan lain setelah role diubah.
+        </p>
+      )}
+      {jenis === "kelurahan" && (
+        <>
+          <Field label="Kelurahan tugas" wajib hint="Puskesmas pembina mengikuti kelurahan yang dipilih.">
+            <PilihCari
+              name="kelurahan_id"
+              value={kelurahanId}
+              onChange={setKelurahanId}
+              options={master.kelurahan.map((k) => ({
+                value: k.id,
+                label: k.nama_kelurahan,
+                hint: `Kec. ${k.kecamatan} · ${master.puskesmas.find((p) => p.id === k.puskesmas_id)?.nama_puskesmas ?? "-"}`,
+              }))}
+              allowEmpty
+              kosongLabel="Pilih kelurahan…"
+              placeholder="Cari kelurahan…"
+              panelStatis
+              className="input"
+            />
+          </Field>
+          <p className="text-xs text-tinta-redup">
+            Puskesmas pembina: <strong className="text-tinta">{puskesmasTurunan?.nama_puskesmas ?? "Belum dipilih"}</strong>
+          </p>
+        </>
+      )}
+      <div className="space-y-1 border-t border-garis pt-3">
+        <p className="text-sm font-semibold text-selat-tua">Reset kata sandi (opsional)</p>
+        <Field label="Kata sandi baru" hint="Kosongkan bila tidak diubah. Minimal 8 karakter.">
+          <InputSandi name="password" minLength={8} autoComplete="new-password" placeholder="Kata sandi baru" className="input" />
+        </Field>
+      </div>
+    </>
+  );
 }
 
 export function DaftarAkun({
@@ -40,6 +149,7 @@ export function DaftarAkun({
   profilId,
   pesanServer,
   akunBaruId,
+  pasienAktif,
   aksiUbahAkun,
   aksiUbahAktif,
 }: {
@@ -48,6 +158,7 @@ export function DaftarAkun({
   profilId: string;
   pesanServer?: string;
   akunBaruId?: string;
+  pasienAktif: Record<string, number>;
   aksiUbahAkun: (state: ActionState, formData: FormData) => Promise<ActionState>;
   aksiUbahAktif: (formData: FormData) => Promise<void>;
 }) {
@@ -59,13 +170,17 @@ export function DaftarAkun({
   const [dipilih, setDipilih] = useState<PenggunaAdmin | null>(null);
   const [konfirmasiAktif, setKonfirmasiAktif] = useState<{ id: string; nama: string; aktif: boolean } | null>(null);
   const [pesan, setPesan] = useState("");
+  const [peringatan, setPeringatan] = useState("");
   const router = useRouter();
   const pathname = usePathname();
   const dialogAktifRef = useRef<HTMLDivElement>(null);
   const pemicuAktifRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (pesanServer) setPesan("");
+    if (pesanServer) {
+      setPesan("");
+      setPeringatan("");
+    }
   }, [pesanServer]);
 
   // Akun yang baru dibuat harus langsung terlihat, walau daftar sedang disaring.
@@ -124,7 +239,7 @@ export function DaftarAkun({
       if (filterRole && u.role !== filterRole) return false;
       if (filterStatus === "aktif" && !u.is_active) return false;
       if (filterStatus === "nonaktif" && u.is_active) return false;
-      if (filterFaskes && faskesInfo(u, master).kunci !== filterFaskes) return false;
+      if (filterFaskes && !cocokFaskes(faskesInfo(u, master), filterFaskes)) return false;
       return true;
     });
   }, [terurut, cari, filterRole, filterFaskes, filterStatus, master]);
@@ -163,6 +278,12 @@ export function DaftarAkun({
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
+  const akunKonfirmasi = konfirmasiAktif ? pengguna.find((u) => u.id === konfirmasiAktif.id) : undefined;
+  const pasienKonfirmasi =
+    konfirmasiAktif && !konfirmasiAktif.aktif && akunKonfirmasi?.role === "BIDAN_KELURAHAN"
+      ? (pasienAktif[konfirmasiAktif.id] ?? 0)
+      : 0;
+
   return (
     <section id="daftar-akun" className="scroll-mt-20 rounded-[var(--radius-kaca)] border border-garis bg-white">
       <div className="p-5 sm:p-6">
@@ -176,6 +297,11 @@ export function DaftarAkun({
         {pesan && (
           <p role="status" className="rounded-xl bg-aman-50 px-3 py-2.5 text-sm font-semibold text-aman">
             {pesan}
+          </p>
+        )}
+        {peringatan && (
+          <p role="alert" className="rounded-xl bg-waspada-50 px-3 py-2.5 text-sm text-tinta">
+            {peringatan}
           </p>
         )}
 
@@ -245,7 +371,7 @@ export function DaftarAkun({
             </select>
           </label>
           {adaFilter && (
-            <button type="button" onClick={hapusFilter} className="min-h-11 rounded-xl px-2 text-xs font-semibold text-selat underline">
+            <button type="button" onClick={hapusFilter} className="btn-secondary min-h-11 px-3 py-1.5 text-xs">
               Hapus filter
             </button>
           )}
@@ -378,67 +504,12 @@ export function DaftarAkun({
           onClose={() => setDipilih(null)}
           onSuccess={(s) => {
             setPesan(s.pesan ?? "Akun diperbarui.");
+            setPeringatan(s.peringatan ?? "");
             bersihkanPesanUrl();
           }}
         >
           <input type="hidden" name="id" value={dipilih.id} />
-          <Field label="Nama lengkap" wajib>
-            <input name="nama_lengkap" defaultValue={dipilih.nama_lengkap} required className="input" />
-          </Field>
-          <Field label="Email" wajib>
-            <input name="email" type="email" defaultValue={dipilih.email} required autoComplete="off" className="input" />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="WhatsApp" wajib hint="Contoh: 081234567890">
-              <input name="no_whatsapp" type="tel" defaultValue={dipilih.no_whatsapp} required className="input" />
-            </Field>
-            <Field label="Role" wajib>
-              <select name="role" defaultValue={dipilih.role} required className="input">
-                {Object.entries(LABEL_ROLE).map(([role, label]) => (
-                  <option key={role} value={role}>{label}</option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <Field label="Puskesmas">
-            <PilihCari
-              name="puskesmas_id"
-              defaultValue={dipilih.puskesmas_id ?? ""}
-              options={master.puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
-              allowEmpty
-              kosongLabel="-"
-              panelStatis
-              className="input"
-            />
-          </Field>
-          <Field label="RS">
-            <PilihCari
-              name="rumah_sakit_id"
-              defaultValue={dipilih.rumah_sakit_id ?? ""}
-              options={master.rs.map((r) => ({ value: r.id, label: r.nama_rs }))}
-              allowEmpty
-              kosongLabel="-"
-              panelStatis
-              className="input"
-            />
-          </Field>
-          <Field label="Kelurahan">
-            <PilihCari
-              name="kelurahan_id"
-              defaultValue={dipilih.kelurahan_id ?? ""}
-              options={master.kelurahan.map((k) => ({ value: k.id, label: k.nama_kelurahan, hint: `Kec. ${k.kecamatan}` }))}
-              allowEmpty
-              kosongLabel="-"
-              panelStatis
-              className="input"
-            />
-          </Field>
-          <div className="space-y-1 border-t border-garis pt-3">
-            <p className="text-sm font-semibold text-selat-tua">Reset kata sandi (opsional)</p>
-            <Field label="Kata sandi baru" hint="Kosongkan bila tidak diubah. Minimal 8 karakter.">
-              <InputSandi name="password" minLength={8} autoComplete="new-password" placeholder="Kata sandi baru" className="input" />
-            </Field>
-          </div>
+          <EditAkunFields key={dipilih.id} pengguna={dipilih} master={master} jumlahPasienAktif={pasienAktif[dipilih.id] ?? 0} />
         </ModalForm>
       )}
 
@@ -458,6 +529,12 @@ export function DaftarAkun({
                 ? `${konfirmasiAktif.nama} bisa login dan mengakses data kembali.`
                 : `${konfirmasiAktif.nama} tidak bisa login sampai diaktifkan kembali.`}
             </p>
+            {pasienKonfirmasi > 0 && (
+              <p role="alert" className="mt-3 rounded-xl bg-waspada-50 px-3 py-2.5 text-sm text-tinta">
+                Masih ada <strong>{pasienKonfirmasi} pasien aktif</strong> (belum dikunjungi) yang tercatat ditugaskan ke akun ini.
+                Setelah dinonaktifkan, pindahkan penugasan ke bidan lain.
+              </p>
+            )}
             <form action={aksiUbahAktif} onSubmit={() => setKonfirmasiAktif(null)} className="mt-5 flex justify-end gap-2">
               <input type="hidden" name="id" value={konfirmasiAktif.id} />
               <input type="hidden" name="aktif" value={String(konfirmasiAktif.aktif)} />

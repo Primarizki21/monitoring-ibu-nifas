@@ -3,7 +3,7 @@
 import { useActionState, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 
-export type ActionState = { ok?: boolean; error?: string; pesan?: string };
+export type ActionState = { ok?: boolean; error?: string; pesan?: string; peringatan?: string };
 
 function serialisasi(form: HTMLFormElement) {
   const data = new FormData(form);
@@ -24,6 +24,8 @@ function pulihkanIsian(form: HTMLFormElement, data: FormData) {
       el.value = nilai;
       if (el instanceof HTMLInputElement && el.type === "hidden") {
         el.dispatchEvent(new CustomEvent("sinifa:pilih-terpulihkan", { bubbles: true, detail: { nama, nilai } }));
+      } else if (el instanceof HTMLSelectElement) {
+        el.dispatchEvent(new Event("change", { bubbles: true }));
       }
     });
   }
