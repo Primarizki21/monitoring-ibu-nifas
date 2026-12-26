@@ -23,6 +23,7 @@ export const metadata = { title: "Master faskes & akun — SI-NIFA" };
 
 const PER_HALAMAN_TINDAKAN = 20;
 const FORM_TAMBAH: FormTambah[] = ["akun", "puskesmas", "rs", "kelurahan"];
+type RingkasanPasienAktifBidan = { bidan_id: string; jumlah: number };
 
 const WAKTU_AUDIT = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "short",
@@ -369,7 +370,8 @@ export default async function AdminPage({
     .order("created_at", { ascending: false })
     .range((halamanAudit - 1) * PER_HALAMAN_TINDAKAN, halamanAudit * PER_HALAMAN_TINDAKAN - 1);
 
-  const [master, { data }, auditHasil, aktorHasil, cron, pengirim, { count: jumlahWaGagal }, penugasanAktif] = await Promise.all([
+  const admin = createAdminClient();
+  const [master, { data }, auditHasil, aktorHasil, cron, pengirim, { count: jumlahWaGagal }, ringkasanAktif] = await Promise.all([
     ambilMasterFaskes(),
     db
       .from("users")
@@ -380,25 +382,18 @@ export default async function AdminPage({
     db.rpc("aktor_admin_unik"),
     bacaStatusCron(db),
     cekNomorPengirim(),
-    createAdminClient()
+    admin
       .from("log_notifikasi_wa")
       .select("id", { count: "exact", head: true })
       .eq("status_pengiriman", "FAILED")
       .in("kode_error", KODE_BISA_KIRIM_ULANG)
       .gte("created_at", batasKirimUlang()),
-    db
-      .from("tr_discharge")
-      .select("bidan_kelurahan_id")
-      .in("status_kunjungan", ["PENDING", "NOT_VISITED"])
-      .is("dihapus_pada", null)
-      .not("bidan_kelurahan_id", "is", null)
-      .returns<{ bidan_kelurahan_id: string | null }[]>(),
+    admin.rpc("ringkasan_pasien_aktif_bidan"),
   ]);
   const pengguna = data ?? [];
-  const pasienAktif = (penugasanAktif.data ?? []).reduce<Record<string, number>>((acc, baris) => {
-    if (baris.bidan_kelurahan_id) acc[baris.bidan_kelurahan_id] = (acc[baris.bidan_kelurahan_id] ?? 0) + 1;
-    return acc;
-  }, {});
+  const pasienAktif = Object.fromEntries(
+    ((ringkasanAktif.data as RingkasanPasienAktifBidan[] | null) ?? []).map((baris) => [baris.bidan_id, Number(baris.jumlah)]),
+  );
   const audit = auditHasil.data ?? [];
   const totalAudit = auditHasil.count ?? 0;
   const totalHalamanAudit = Math.max(1, Math.ceil(totalAudit / PER_HALAMAN_TINDAKAN));
