@@ -238,6 +238,11 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
   const kelTerpilih = kelurahan.find((k) => k.id === v.kelurahan_id);
   const bidanKelurahan = kelTerpilih?.bidan ?? [];
   const bidanSekantor = kelTerpilih?.bidan_sepuskesmas ?? [];
+  const penanggungJawabBidan = bidanKelurahan.length
+    ? bidanKelurahan.join(", ")
+    : bidanSekantor.length
+      ? `${bidanSekantor.join(", ")} (bidan kelurahan lain)`
+      : null;
 
   return (
     <>
@@ -395,9 +400,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                           </p>
                           <p className="text-tinta-redup">
                             Bidan Kelurahan:{" "}
-                            {bidanKelurahan.length
-                              ? bidanKelurahan.join(", ")
-                              : "Belum ada bidan aktif — Kepala Puskesmas akan menerima penugasan."}
+                            {penanggungJawabBidan ?? "Belum ada bidan aktif — Kepala Puskesmas akan menerima penugasan."}
                           </p>
                           <p className="mt-1 text-xs text-tinta-redup">
                             Pastikan puskesmas ini sesuai alamat ibu. Kalau tidak, ganti kelurahan di atas.
@@ -460,12 +463,8 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                     <div className="min-w-0 sm:col-span-2">
                       <dt className="text-xs text-tinta-redup">Bidan Kelurahan</dt>
                       <dd className="font-semibold text-tinta">
-                        {bidanKelurahan.length > 0
-                          ? bidanKelurahan.join(", ")
-                          : bidanSekantor.length > 0
-                            ? `${bidanSekantor.join(", ")} (bidan kelurahan lain)`
-                            : "Belum ada bidan kelurahan aktif"}
-                        {bidanKelurahan.length > 1 && (
+                        {penanggungJawabBidan ?? "Belum ada bidan kelurahan aktif"}
+                        {(bidanKelurahan.length > 1 || (bidanKelurahan.length === 0 && bidanSekantor.length > 1)) && (
                           <span className="mt-0.5 block text-xs font-normal text-tinta-redup">Salah satu ditugaskan secara bergiliran.</span>
                         )}
                       </dd>
