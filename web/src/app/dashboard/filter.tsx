@@ -206,7 +206,7 @@ export function FilterDashboard({
               type="search"
               value={cari ?? ""}
               onChange={(e) => onCari(e.target.value)}
-              placeholder="Cari nama atau alamat"
+              placeholder="Cari nama, alamat, atau wilayah"
               className="input min-h-11 py-2 pl-9 text-base"
             />
           </label>
