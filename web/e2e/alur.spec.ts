@@ -1633,6 +1633,128 @@ test("Detail pasien: laporan lama dengan field asuhan NULL tetap tampil aman", a
   await expect(page.getByRole("heading", { name: nama })).toBeVisible();
 });
 
+test("Koreksi kelurahan setelah kunjungan: hanya Superadmin, laporan dan token tetap, tanpa WA penugasan baru", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const [{ data: kelAsal }, { data: kelTujuan }, { data: rs }, { data: bidanAsal }] = await Promise.all([
+    admin.from("m_kelurahan").select("id, puskesmas_id").eq("nama_kelurahan", "Gundih").single(),
+    admin.from("m_kelurahan").select("id, puskesmas_id").eq("nama_kelurahan", "Sidotopo Wetan").single(),
+    admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single(),
+    admin.from("users").select("id").eq("email", "bidan.gundih@uji.test").single(),
+  ]);
+  const cap = Date.now();
+  const emailTarget = `bidan.target${cap}@uji.test`;
+  const { data: authTarget, error: errAuthTarget } = await admin.auth.admin.createUser({
+    email: emailTarget,
+    password: process.env.AKUN_UJI_PASSWORD!,
+    email_confirm: true,
+  });
+  expect(errAuthTarget).toBeNull();
+  const idTarget = authTarget!.user!.id;
+  let idPasienUji = "";
+  try {
+    const { error: errUser } = await admin.from("users").insert({
+      id: idTarget,
+      email: emailTarget,
+      nama_lengkap: "Bidan Sidotopo Wetan (UJI E2E)",
+      no_whatsapp: `+6281100007${String(cap).slice(-5)}`,
+      role: "BIDAN_KELURAHAN",
+      kelurahan_id: kelTujuan!.id,
+    });
+    expect(errUser).toBeNull();
+    const { data: d, error: errPasien } = await admin
+      .from("tr_discharge")
+      .insert({
+        nik: `3578${String(cap).slice(-12)}`,
+        nama_ibu: `Koreksi Setelah Kunjungan ${String(cap).slice(-6)} (UJI E2E)`,
+        alamat_lengkap: "Jl. Uji Koreksi No. 1",
+        kelurahan_id: kelAsal!.id,
+        no_whatsapp_ibu: "+6281200005555",
+        diagnosis_sebelum_pulang: "Post partum normal",
+        diagnosis_perawatan: "Perawatan luka perineum",
+        rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+        jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10),
+        faskes_kunjungan_ulang: "PUSKESMAS",
+        rs_asal_id: rs!.rumah_sakit_id,
+        bidan_rs_id: rs!.id,
+        waktu_krs: new Date().toISOString(),
+      })
+      .select("id, token_kunjungan, puskesmas_id, bidan_kelurahan_id")
+      .single();
+    expect(errPasien).toBeNull();
+    idPasienUji = d!.id as string;
+    expect(d!.puskesmas_id).toBe(kelAsal!.puskesmas_id);
+    expect(d!.bidan_kelurahan_id).toBe(bidanAsal!.id);
+
+    const { data: visit, error: errVisit } = await admin
+      .from("tr_home_visit")
+      .insert({
+        discharge_id: idPasienUji,
+        bidan_pelaksana_id: bidanAsal!.id,
+        suhu_tubuh: 36.6,
+        status_hasil: "BAIK",
+        konfirmasi_jadwal_kontrol: new Date().toISOString().slice(0, 10),
+      })
+      .select("id, bidan_pelaksana_id")
+      .single();
+    expect(errVisit).toBeNull();
+
+    const kapus = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    const { error: errMasukKapus } = await kapus.auth.signInWithPassword({ email: "kapus.gundih@uji.test", password: process.env.AKUN_UJI_PASSWORD! });
+    expect(errMasukKapus).toBeNull();
+    const { error: errKapus } = await kapus.rpc("ubah_data_ibu", {
+      p_id: idPasienUji,
+      p_alasan: "Uji koreksi setelah kunjungan",
+      p_data: { kelurahan_id: kelTujuan!.id },
+    });
+    expect(errKapus?.message).toContain("Kelurahan tidak dapat diubah setelah laporan kunjungan masuk.");
+
+    await masuk(page, "dinkes@uji.test");
+    await page.goto(`/dashboard/pasien/${idPasienUji}`);
+    await expect(page.getByLabel("Kelurahan")).toBeEnabled();
+    await pilihCari(page, "Kelurahan", "Sidotopo Wetan");
+    await page.getByLabel("Alasan perubahan").fill("Koreksi kelurahan setelah crosscheck bidan");
+    await page.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(page).toHaveURL(/pesan=edit-ok/, { timeout: 60_000 });
+
+    const { data: sesudah } = await admin
+      .from("tr_discharge")
+      .select("kelurahan_id, puskesmas_id, bidan_kelurahan_id, token_kunjungan")
+      .eq("id", idPasienUji)
+      .single();
+    expect(sesudah!.kelurahan_id).toBe(kelTujuan!.id);
+    expect(sesudah!.puskesmas_id).toBe(kelTujuan!.puskesmas_id);
+    expect(sesudah!.bidan_kelurahan_id).toBe(idTarget);
+    expect(sesudah!.token_kunjungan).toBe(d!.token_kunjungan);
+
+    const { data: visitSesudah } = await admin.from("tr_home_visit").select("bidan_pelaksana_id").eq("id", visit!.id).single();
+    expect(visitSesudah!.bidan_pelaksana_id).toBe(bidanAsal!.id);
+
+    const { count: jumlahWa } = await admin
+      .from("log_notifikasi_wa")
+      .select("id", { count: "exact", head: true })
+      .eq("discharge_id", idPasienUji);
+    expect(jumlahWa).toBe(0);
+
+    const { data: audit } = await admin
+      .from("log_audit_admin")
+      .select("detail")
+      .eq("target_id", idPasienUji)
+      .eq("aksi", "ubah_data_ibu")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    expect(audit?.detail).toMatchObject({ setelah_kunjungan: true, kelurahan_lama: kelAsal!.id, kelurahan_baru: kelTujuan!.id });
+  } finally {
+    if (idPasienUji) {
+      await admin.from("log_notifikasi_wa").delete().eq("discharge_id", idPasienUji);
+      await admin.from("log_audit_admin").delete().eq("target_id", idPasienUji);
+      await admin.from("tr_discharge").delete().eq("id", idPasienUji);
+    }
+    await admin.from("users").delete().eq("id", idTarget);
+    await admin.auth.admin.deleteUser(idTarget);
+  }
+});
+
 // Data uji tidak boleh tertinggal di data demo: hapus pasien "(UJI E2E)" beserta antrean WA-nya.
 test.afterAll(async () => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
