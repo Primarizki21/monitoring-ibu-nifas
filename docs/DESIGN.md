@@ -58,7 +58,8 @@ Di layar sempit toolbar membungkus ke beberapa baris; search menjadi full width.
   (mis. "Cari nama, email, atau WhatsApp"). Debounce 300ms untuk query server; instan untuk data client.
 - Filter: label terlihat di atas/beside kontrol, `<select>` native untuk kategori, combobox searchable
   (`PilihCari`) untuk daftar panjang Faskes pada form (mis. `/krs`). Dashboard memakai `<select>` native untuk filter wilayah (lihat §3.2 Dashboard). Selalu ada opsi "Semua". Semua filter digabung AND.
-- Tombol "Hapus filter" muncul hanya bila ada filter aktif.
+- Tombol "Hapus filter" muncul hanya bila ada filter aktif dan memakai tombol sekunder compact
+  (border `garis`, teks `selat-tua`, tinggi minimal 44px), bukan teks bergaris bawah dan bukan warna bahaya.
 - Perubahan search/filter mengembalikan halaman ke 1.
 - Dashboard Data ibu nifas dan Laporan memakai toolbar yang selalu terlihat, bukan filter tersembunyi. Kategori, Kelurahan/Puskesmas, dan Periode memakai `<select>` native dengan label terlihat. Search hanya tampil di tab Data; tab Laporan tidak menampilkan search atau Kategori.
 - Periode memakai preset (`7 hari terakhir`, `30 hari terakhir` default, `Bulan ini`, `Bulan lalu`) dan opsi `Pilih tanggal...`. Saat opsi itu dipilih, dua input tanggal (`Dari tanggal`, `Sampai tanggal`) dan tombol `Tampilkan`/`Batalkan` muncul di bawah toolbar, bukan di panel melayang. Filter aktif diringkas dalam kalimat biasa beserta `Hapus filter`.
@@ -94,10 +95,19 @@ Pop-up card di atas overlay `tinta` transparan; lebar maksimal 560px, form 2 kol
 | Bahaya | hanya untuk aksi destruktif yang dikonfirmasi; nonaktifkan akun memakai gaya netral + konfirmasi di modal/aksinya sendiri |
 
 Tombol aksi di kolom Aksi selalu tombol, bukan teks tautan berderet.
+"Hapus filter" tidak destruktif (hanya mereset filter tampilan), jadi memakai tombol sekunder compact.
 
 ### 3.7 Form
 Label terlihat di atas field; wajib diberi tanda `*`; hint di bawah. Error ditampilkan dekat field
 dan di ringkasan modal. Kata sandi memakai `InputSandi` yang sudah ada.
+- Field faskes yang tidak relevan dengan role tidak dirender; field turunan (Puskesmas dari Kelurahan
+  untuk Bidan Kelurahan) ditampilkan sebagai teks read-only, bukan input.
+- Opsi combobox yang menentukan penugasan menyertakan konteks `Kec. X · Puskesmas Y`.
+- Teks bantuan maksimal 1–2 kalimat: tindakan yang harus dilakukan + contoh konkret.
+- Setelah pilihan berdampak (mis. kelurahan) tampilkan ringkasan konfirmasi langsung: kelurahan,
+  puskesmas pembina, dan bidan kelurahan/penanggung jawab.
+- Pada edit pasien, opsi kelurahan untuk non-Superadmin dibatasi ke puskesmas pasien; pindah
+  kelurahan ke puskesmas lain hanya untuk Superadmin Dinkes.
 
 ### 3.8 Status & umpan balik
 Pesan sukses/gagal memakai `role="status"` / `role="alert"`, latar tint `aman-50` / `bahaya-50`.
@@ -117,11 +127,16 @@ Tombol segmented dengan 4 opsi terlihat sekaligus; opsi aktif jelas (tint `selat
 - **Tabel Akun tenaga kesehatan**:
   - Kolom: Nama, Email, WhatsApp, Role, Faskes, Status, **Dibuat**, Aksi.
   - Default sort: `created_at` baru → lama. `Dibuat` format tanggal + waktu WIB.
-  - Search: nama, email, WhatsApp. Filter: Role, Faskes, Status.
+  - Search: nama, email, WhatsApp. Filter: Role, Faskes, Status. Faskes Bidan Kelurahan ditampilkan
+    sebagai `Nama Kelurahan · Nama Puskesmas`; filter Puskesmas mencakup semua role di puskesmas itu.
   - Aksi: tombol `Edit akun` (modal) dan tombol terpisah `Nonaktifkan`/`Aktifkan`.
-  - Modal `Edit akun`: nama, email, WhatsApp, role, puskesmas, RS, kelurahan, **kata sandi baru
-    (opsional, ≥ 8 karakter; kosong = tidak diubah)**. Satu `Simpan`; audit mencatat `ubah` dan
-    `reset_sandi` terpisah bila sandi diisi. Email diubah di Auth + tabel `users`.
+  - Modal `Edit akun`: nama, email, WhatsApp, role, field faskes sesuai role (Puskesmas untuk Kepala
+    Puskesmas/Bidan Koordinator, RS untuk Bidan RS, Kelurahan untuk Bidan Kelurahan), **kata sandi baru
+    (opsional, ≥ 8 karakter; kosong = tidak diubah)**. Untuk Bidan Kelurahan, Puskesmas pembina
+    ditampilkan read-only dari kelurahan. Satu `Simpan`; audit mencatat `ubah` dan `reset_sandi`
+    terpisah bila sandi diisi. Email diubah di Auth + tabel `users`. Bila akun Bidan Kelurahan masih
+    memegang pasien aktif (`PENDING`/`NOT_VISITED`), ubah role dan nonaktifkan menampilkan peringatan
+    jumlah pasien; aksi tetap boleh dilanjutkan agar akun bisa dinonaktifkan darurat.
   - Data akun di-fetch sekali di client (jumlah kecil), search/filter/pagination di client.
 - **Tabel Tindakan admin** (jangan pakai kata "audit" di UI):
   - Kolom: Waktu, Admin, Tindakan, Target. Default sort: `created_at` baru → lama.
@@ -133,6 +148,8 @@ Tombol segmented dengan 4 opsi terlihat sekaligus; opsi aktif jelas (tint `selat
 Tiga tabel terpisah (Puskesmas, RS, Kelurahan) memakai toolbar, pagination 20, modal edit, dan
 aturan tanpa horizontal scroll yang sama. Edit memakai modal `Batal`/`Simpan` + konfirmasi buang
 perubahan. Data master kecil → fetch sekali, filter/pagination client.
+Perubahan puskesmas pembina pada kelurahan yang sudah dipakai data pasien ditolak server;
+modal menampilkan hint bahwa perpindahan wilayah harus lewat migrasi backfill.
 
 ### 4.3 Mobile
 Di bawah 1024px tabel menjadi daftar kartu; toolbar membungkus; modal full-width dengan margin 16px.

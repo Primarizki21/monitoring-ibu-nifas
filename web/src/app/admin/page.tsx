@@ -13,6 +13,7 @@ import { LABEL_AKSI, LABEL_TARGET, type AuditAdmin, type PenggunaAdmin } from "@
 import { catatAudit } from "@/lib/audit";
 import { wajibLogin } from "@/lib/auth";
 import { ambilMasterFaskes } from "@/lib/data/master";
+import { normalisasiFaskesAkun } from "@/lib/faskes-akun";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { bacaStatusCron } from "@/lib/cron-status";
 import { cekNomorPengirim } from "@/lib/wa/meta";
@@ -22,6 +23,7 @@ export const metadata = { title: "Master faskes & akun — SI-NIFA" };
 
 const PER_HALAMAN_TINDAKAN = 20;
 const FORM_TAMBAH: FormTambah[] = ["akun", "puskesmas", "rs", "kelurahan"];
+type RingkasanPasienAktifBidan = { bidan_id: string; jumlah: number };
 
 const WAKTU_AUDIT = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "short",
@@ -133,25 +135,32 @@ async function tambahKelurahan(formData: FormData) {
   return berhasil("Kelurahan ditambahkan.", { asal: "kelurahan" });
 }
 
-// Audit B4: pasien yang dipulangkan saat puskesmasnya belum punya bidan kelurahan aktif ikut
-// ditugaskan ke bidan yang baru dibuat/diaktifkan. Hanya pasien yang belum dikunjungi.
-async function tugaskanPasienTanpaBidan(bidanId: string, kelurahanId: string | null | undefined) {
-  if (!kelurahanId) return 0;
+// Audit B4: pasien tanpa bidan di puskesmas bidan yang baru dibuat/diaktifkan
+// dipilih ulang lewat pilih_bidan_kelurahan di database agar aturan wilayah tetap satu sumber.
+async function tugaskanPasienTanpaBidan(bidanId: string) {
   const admin = createAdminClient();
-  const { data: kel } = await admin.from("m_kelurahan").select("puskesmas_id").eq("id", kelurahanId).maybeSingle();
-  if (!kel) return 0;
-  const { data, error } = await admin
-    .from("tr_discharge")
-    .update({ bidan_kelurahan_id: bidanId })
-    .eq("puskesmas_id", kel.puskesmas_id)
-    .is("bidan_kelurahan_id", null)
-    .in("status_kunjungan", ["PENDING", "NOT_VISITED"])
-    .select("id");
+  const { data, error } = await admin.rpc("tugaskan_pasien_tanpa_bidan", { p_bidan: bidanId });
   if (error) console.error("gagal menugaskan pasien tanpa bidan:", error.message);
-  return data?.length ?? 0;
+  return typeof data === "number" ? data : 0;
 }
 
-const infoTugas = (n: number) => (n ? ` ${n} ibu yang belum punya bidan kini ditugaskan ke akun ini; mereka tampil di dashboard bidan.` : "");
+const infoTugas = (n: number) => (n ? ` ${n} ibu yang belum punya bidan kini sudah ditugaskan ke bidan di puskesmas ini; mereka tampil di dashboard bidan.` : "");
+const peringatanPasien = (n: number) =>
+  n ? `Masih ada ${n} pasien aktif (belum dikunjungi) yang tercatat ditugaskan ke akun ini; pindahkan penugasan ke bidan lain.` : undefined;
+
+// Jumlah pasien aktif (belum dikunjungi) yang masih tercatat ditugaskan ke bidan.
+// Superadmin perlu tahu sebelum menonaktifkan atau mengubah role akun.
+async function hitungPasienAktifBidan(bidanId: string) {
+  const admin = createAdminClient();
+  const { count, error } = await admin
+    .from("tr_discharge")
+    .select("id", { count: "exact", head: true })
+    .eq("bidan_kelurahan_id", bidanId)
+    .in("status_kunjungan", ["PENDING", "NOT_VISITED"])
+    .is("dihapus_pada", null);
+  if (error) console.error("gagal menghitung pasien aktif bidan:", error.message);
+  return count ?? 0;
+}
 
 async function tambahAkun(formData: FormData) {
   "use server";
@@ -185,9 +194,7 @@ async function tambahAkun(formData: FormData) {
     email: a.email,
     no_whatsapp: a.no_whatsapp,
     role: a.role,
-    puskesmas_id: a.role === "KEPALA_PUSKESMAS" || a.role === "BIDAN_KOORDINATOR" ? a.puskesmas_id : null,
-    rumah_sakit_id: a.role === "BIDAN_RS" ? a.rumah_sakit_id : null,
-    kelurahan_id: a.role === "BIDAN_KELURAHAN" ? a.kelurahan_id : null,
+    ...normalisasiFaskesAkun(a.role, a),
     is_active: true,
   });
   if (eUser) {
@@ -196,7 +203,7 @@ async function tambahAkun(formData: FormData) {
     return gagal(eUser.message, { asal: "akun" });
   }
   await catatAudit(profil, "tambah", "users", auth.user.id, { nama_lengkap: a.nama_lengkap, email: a.email, role: a.role });
-  const ditugaskan = a.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(auth.user.id, a.kelurahan_id) : 0;
+  const ditugaskan = a.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(auth.user.id) : 0;
   revalidatePath("/admin");
   return berhasil(`Akun berhasil dibuat.${infoTugas(ditugaskan)}`, { asal: "akun", baru: auth.user.id });
 }
@@ -210,12 +217,13 @@ async function ubahAktif(formData: FormData) {
   if (id === profil.id) return gagal("Akun sendiri tidak bisa dinonaktifkan.");
 
   const db = await createClient();
-  const { data: akun, error } = await db.from("users").update({ is_active: aktif }).eq("id", id).select("role, kelurahan_id").maybeSingle();
+  const { data: akun, error } = await db.from("users").update({ is_active: aktif }).eq("id", id).select("role").maybeSingle();
   if (error) return gagal(error.message);
   await catatAudit(profil, aktif ? "aktifkan" : "nonaktifkan", "users", id);
-  const ditugaskan = aktif && akun?.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(id, akun.kelurahan_id) : 0;
+  const ditugaskan = aktif && akun?.role === "BIDAN_KELURAHAN" ? await tugaskanPasienTanpaBidan(id) : 0;
+  const pasienTertinggal = !aktif && akun?.role === "BIDAN_KELURAHAN" ? await hitungPasienAktifBidan(id) : 0;
   revalidatePath("/admin");
-  return berhasil(aktif ? `Akun diaktifkan.${infoTugas(ditugaskan)}` : "Akun dinonaktifkan.");
+  return berhasil(aktif ? `Akun diaktifkan.${infoTugas(ditugaskan)}` : `Akun dinonaktifkan.${peringatanPasien(pasienTertinggal) ? ` ${peringatanPasien(pasienTertinggal)}` : ""}`);
 }
 
 // Pesan yang ditolak Meta karena nomor pengirim masih nomor uji (131030). Setelah WA_PHONE_NUMBER_ID
@@ -243,7 +251,7 @@ async function kirimUlangWaGagal() {
   return berhasil(`${data?.length ?? 0} pesan WhatsApp dimasukkan lagi ke antrean dan akan terkirim dalam beberapa menit.`);
 }
 
-type AkunRingkas = Pick<PenggunaAdmin, "nama_lengkap" | "email" | "no_whatsapp" | "role" | "puskesmas_id" | "rumah_sakit_id" | "kelurahan_id">;
+type AkunRingkas = Pick<PenggunaAdmin, "nama_lengkap" | "email" | "no_whatsapp" | "role" | "puskesmas_id" | "rumah_sakit_id" | "kelurahan_id" | "is_active">;
 
 async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionState> {
   "use server";
@@ -269,7 +277,7 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
   const db = await createClient();
   const { data: sebelum } = await db
     .from("users")
-    .select("nama_lengkap, email, no_whatsapp, role, puskesmas_id, rumah_sakit_id, kelurahan_id")
+    .select("nama_lengkap, email, no_whatsapp, role, puskesmas_id, rumah_sakit_id, kelurahan_id, is_active")
     .eq("id", id)
     .maybeSingle<AkunRingkas>();
   if (!sebelum) return { error: "Akun tidak ditemukan." };
@@ -279,12 +287,13 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
     email: a.email,
     no_whatsapp: a.no_whatsapp,
     role: a.role,
-    puskesmas_id: a.role === "KEPALA_PUSKESMAS" || a.role === "BIDAN_KOORDINATOR" ? (a.puskesmas_id ?? null) : null,
-    rumah_sakit_id: a.role === "BIDAN_RS" ? (a.rumah_sakit_id ?? null) : null,
-    kelurahan_id: a.role === "BIDAN_KELURAHAN" ? (a.kelurahan_id ?? null) : null,
+    ...normalisasiFaskesAkun(a.role, a),
+    is_active: sebelum.is_active,
   };
   const emailBerubah = sesudah.email !== sebelum.email;
   const sandi = a.password || undefined;
+  const pasienTertinggal =
+    sebelum.role === "BIDAN_KELURAHAN" && sesudah.role !== "BIDAN_KELURAHAN" ? await hitungPasienAktifBidan(id) : 0;
   const { error: eUpdate } = await db.from("users").update(sesudah).eq("id", id);
   if (eUpdate) return { error: eUpdate.message };
 
@@ -312,10 +321,15 @@ async function ubahAkun(_prev: ActionState, formData: FormData): Promise<ActionS
   const profilBerubah = JSON.stringify(sebelum) !== JSON.stringify(sesudah);
   if (profilBerubah || sandi) await catatAudit(profil, "ubah", "users", id, { sebelum, sesudah });
   if (sandi) await catatAudit(profil, "reset_sandi", "users", id);
-  const { data: status } = await db.from("users").select("is_active").eq("id", id).maybeSingle();
-  const ditugaskan = sesudah.role === "BIDAN_KELURAHAN" && status?.is_active ? await tugaskanPasienTanpaBidan(id, sesudah.kelurahan_id) : 0;
+  const jadiBidanKelurahan = sebelum.role !== "BIDAN_KELURAHAN" && sesudah.role === "BIDAN_KELURAHAN";
+  const pindahKelurahan =
+    sebelum.role === "BIDAN_KELURAHAN" && sesudah.role === "BIDAN_KELURAHAN" && sebelum.kelurahan_id !== sesudah.kelurahan_id;
+  const ditugaskan =
+    sesudah.role === "BIDAN_KELURAHAN" && sesudah.is_active && (jadiBidanKelurahan || pindahKelurahan)
+      ? await tugaskanPasienTanpaBidan(id)
+      : 0;
   revalidatePath("/admin");
-  return { ok: true, pesan: `Akun diperbarui.${infoTugas(ditugaskan)}` };
+  return { ok: true, pesan: `Akun diperbarui.${infoTugas(ditugaskan)}`, peringatan: peringatanPasien(pasienTertinggal) };
 }
 
 export default async function AdminPage({
@@ -356,7 +370,8 @@ export default async function AdminPage({
     .order("created_at", { ascending: false })
     .range((halamanAudit - 1) * PER_HALAMAN_TINDAKAN, halamanAudit * PER_HALAMAN_TINDAKAN - 1);
 
-  const [master, { data }, auditHasil, aktorHasil, cron, pengirim, { count: jumlahWaGagal }] = await Promise.all([
+  const admin = createAdminClient();
+  const [master, { data }, auditHasil, aktorHasil, cron, pengirim, { count: jumlahWaGagal }, ringkasanAktif] = await Promise.all([
     ambilMasterFaskes(),
     db
       .from("users")
@@ -367,14 +382,18 @@ export default async function AdminPage({
     db.rpc("aktor_admin_unik"),
     bacaStatusCron(db),
     cekNomorPengirim(),
-    createAdminClient()
+    admin
       .from("log_notifikasi_wa")
       .select("id", { count: "exact", head: true })
       .eq("status_pengiriman", "FAILED")
       .in("kode_error", KODE_BISA_KIRIM_ULANG)
       .gte("created_at", batasKirimUlang()),
+    admin.rpc("ringkasan_pasien_aktif_bidan"),
   ]);
   const pengguna = data ?? [];
+  const pasienAktif = Object.fromEntries(
+    ((ringkasanAktif.data as RingkasanPasienAktifBidan[] | null) ?? []).map((baris) => [baris.bidan_id, Number(baris.jumlah)]),
+  );
   const audit = auditHasil.data ?? [];
   const totalAudit = auditHasil.count ?? 0;
   const totalHalamanAudit = Math.max(1, Math.ceil(totalAudit / PER_HALAMAN_TINDAKAN));
@@ -470,6 +489,7 @@ export default async function AdminPage({
           profilId={profil.id}
           pesanServer={q.ok ?? q.error ?? ""}
           akunBaruId={akunBaru?.id}
+          pasienAktif={pasienAktif}
           aksiUbahAkun={ubahAkun}
           aksiUbahAktif={ubahAktif}
         />

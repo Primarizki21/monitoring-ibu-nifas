@@ -101,8 +101,32 @@ async function ubahKelurahan(_prev: ActionState, formData: FormData): Promise<Ac
   if (!hasil.success) return { error: hasil.error.issues[0]?.message ?? "Data kelurahan tidak valid." };
 
   const db = await createClient();
+  const { data: lama, error: bacaError } = await db
+    .from("m_kelurahan")
+    .select("puskesmas_id")
+    .eq("id", id)
+    .maybeSingle<{ puskesmas_id: string }>();
+  if (bacaError) return { error: bacaError.message };
+  if (!lama) return { error: "Kelurahan tidak ditemukan." };
+
+  if (lama.puskesmas_id !== hasil.data.puskesmas_id) {
+    const { count, error: hitungError } = await db
+      .from("tr_discharge")
+      .select("id", { count: "exact", head: true })
+      .eq("kelurahan_id", id);
+    if (hitungError) return { error: hitungError.message };
+    if ((count ?? 0) > 0) {
+      return { error: "Kelurahan sudah dipakai data pasien. Puskesmas pembina tidak dapat diubah langsung; gunakan migrasi backfill." };
+    }
+  }
+
   const { error } = await db.from("m_kelurahan").update(hasil.data).eq("id", id);
-  if (error) return { error: error.message };
+  if (error) {
+    const pesan = error.message.includes("Kelurahan sudah dipakai data pasien")
+      ? "Kelurahan sudah dipakai data pasien. Puskesmas pembina tidak dapat diubah langsung; gunakan migrasi backfill."
+      : error.message;
+    return { error: pesan };
+  }
   await catatAudit(profil, "ubah", "m_kelurahan", id, { nama_kelurahan: hasil.data.nama_kelurahan });
   revalidateTag("master_data");
   revalidatePath("/admin");

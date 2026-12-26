@@ -58,6 +58,8 @@ PRD tidak memuat field kontak darurat suami/pendamping. Jangan menambahkannya ta
 
 Halaman `/admin` tersedia untuk Superadmin Dinkes: tambah master Puskesmas/RS/kelurahan, buat akun tenaga kesehatan, ubah profil akun (nama, WhatsApp, role, faskes), aktifkan/nonaktifkan akun, reset kata sandi, dan baca audit perubahan admin (`log_audit_admin`). Halaman `/admin/master` dipakai untuk mengubah master faskes. Akun uji awal tetap dapat dibuat melalui `web/scripts/buat-akun-uji.mjs`.
 
+Pindah kelurahan pasien ke kelurahan di puskesmas lain hanya boleh dilakukan `SUPERADMIN_DINKES`; `KEPALA_PUSKESMAS` dan `BIDAN_KOORDINATOR` hanya boleh mengoreksi kelurahan di puskesmasnya sendiri. Mengubah `puskesmas_id` master kelurahan yang sudah dipakai `tr_discharge` ditolak; perpindahan wilayah harus lewat migrasi backfill.
+
 ---
 
 ## 5. Arsitektur Komunikasi WhatsApp
@@ -465,6 +467,20 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
    - **Fungsional lokal**: `npx tsc --noEmit`, `npm run lint`, `npm run build` di `web/` lolos **setelah edit terakhir**, dan test yang menyentuh jalur berubah dijalankan (unit/E2E relevan, misalnya `template-wa`/`alur` untuk jalur WA/KRS).
    - **Urutan dependensi eksternal**: bila PR mengubah skema, migrasi hosted wajib sudah diterapkan user (`db push`, poin 3) **sebelum** kode hasil merge ter-deploy — kode yang mengacu kolom baru akan langsung gagal bila didahului. Bila PR mengubah teks/template WA, status template di Meta harus `APPROVED` pada WABA yang benar (§5) sebelum merge diandalkan untuk pengiriman; template yang masih `PENDING`/`REJECTED` adalah blocker bila PR itu sendiri mengubahnya.
    - **Kebersihan branch**: `git status` bersih; tidak ada kredensial, `.env*`, atau file terlarang ter-track; diff terhadap `main` sesuai tujuan PR (tidak ada perubahan tak terkait atau commit setengah jadi); tidak ada `console.log` data pasien yang baru.
+
+---
+
+## 16. Mindset Maintainability & Kontrak Form–Server
+
+- Aturan peran (`role` → field faskes, kewenangan, label) disimpan di satu helper bersama; UI dan server action memakai helper yang sama, bukan ternary duplikat.
+- Jangan tampilkan field yang akan dibuang server. Field turunan (mis. Puskesmas dari Kelurahan untuk Bidan Kelurahan) ditampilkan read-only atau tidak ditampilkan, bukan input yang bisa diubah.
+- Daftar/filter lintas entitas memakai relasi ID (mis. `kelurahan.puskesmas_id`), bukan menyamakan label atau kunci buatan UI.
+- Aturan wilayah yang menyangkut integritas data (batas pindah kelurahan, larangan pindah puskesmas pada master terpakai) ditegakkan di RPC/trigger database, bukan hanya di UI atau server action.
+- Efek samping domain (penugasan pasien, kirim WA, audit) hanya dipicu oleh perubahan yang relevan (transisi peran/status/wilayah), bukan setiap simpan.
+- Penugasan ulang pasien tanpa bidan wajib memakai RPC `tugaskan_pasien_tanpa_bidan` yang memanggil `pilih_bidan_kelurahan`; dilarang update massal hanya berdasarkan `puskesmas_id`.
+- Perubahan role atau penonaktifan akun Bidan Kelurahan wajib menghitung dan menampilkan peringatan bila masih ada pasien aktif (`PENDING`/`NOT_VISITED`) yang ditugaskan; jangan memblokir penonaktifan darurat, tetapi jangan sembunyikan dampaknya.
+- Setiap form baru/ubah wajib diuji untuk semua role dan perubahan role; nilai yang tersimpan harus sama dengan yang terlihat di UI.
+- Perbaikan bug wajib menelusuri pola serupa di form/filter lain dan mencatat temuan di luar scope sebagai follow-up.
 
 ---
 

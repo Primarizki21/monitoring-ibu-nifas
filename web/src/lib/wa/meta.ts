@@ -1,5 +1,6 @@
 // Klien WhatsApp Cloud API (Meta). Semua pesan keluar berupa template yang sudah disetujui.
 import { env } from "@/lib/env";
+import { rapikanParameter } from "./template";
 
 export type HasilKirim =
   | { ok: true; wamid: string; respons: string }
@@ -91,8 +92,7 @@ export async function kirimWa(templateId: string, nomor: string, parameter: stri
       name: template.nama,
       language: { code: template.bahasa },
       components: parameter.length
-        // Meta menolak baris baru/tab di nilai variabel; rapikan ke satu spasi.
-        ? [{ type: "body", parameters: parameter.map((text) => ({ type: "text", text: text.replace(/\s+/g, " ").trim() || "-" })) }]
+        ? [{ type: "body", parameters: parameter.map((text) => ({ type: "text", text: rapikanParameter(text) })) }]
         : [],
     },
   };

@@ -60,7 +60,10 @@ export function FormTersimpan({ kunci, action, children, ...props }: Props) {
             el.dispatchEvent(new CustomEvent("sinifa:pilih-terpulihkan", { bubbles: true, detail: { nama, nilai: v } }));
           } else if (el.type === "checkbox" || el.type === "radio") el.checked = el.value === v;
           else el.value = v;
-        } else if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+        } else if (el instanceof HTMLSelectElement) {
+          el.value = v;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        } else if (el instanceof HTMLTextAreaElement) {
           el.value = v;
         }
       });

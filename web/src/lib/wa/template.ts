@@ -9,6 +9,17 @@ const PENUTUP = "\n\nPesan otomatis SI-NIFA Kota Surabaya.";
 
 export type PesanWa = { teks: string; parameter: string[] };
 
+// Meta menolak baris baru/tab di nilai variabel template. Baris baru dari isian
+// petugas tetap dipertahankan sebagai pemisah agar daftar tidak menempel.
+export function rapikanParameter(teks: string) {
+  const baris = teks
+    .split(/\r?\n/)
+    .map((b) => b.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  if (!baris.length) return "-";
+  return baris.map((b, i) => (i > 0 ? b.replace(/^[-•*]\s*/, "") : b)).join(" • ");
+}
+
 export function formatTanggal(iso: string) {
   return new Date(iso).toLocaleDateString("id-ID", { ...zonaWIB, day: "numeric", month: "long", year: "numeric" });
 }

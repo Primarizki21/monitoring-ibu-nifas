@@ -66,7 +66,12 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
   const isiRef = useRef<HTMLDivElement>(null);
 
   const opsiKelurahan = useMemo(
-    () => kelurahan.map((k) => ({ value: k.id, label: k.nama_kelurahan, hint: `Kec. ${k.kecamatan}` })),
+    () =>
+      kelurahan.map((k) => ({
+        value: k.id,
+        label: k.nama_kelurahan,
+        hint: `Kec. ${k.kecamatan} · ${k.puskesmas_nama}`,
+      })),
     [kelurahan],
   );
   const opsiRs = useMemo(() => (rumahSakit ?? []).map((r) => ({ value: r.id, label: r.nama_rs })), [rumahSakit]);
@@ -152,7 +157,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
       return;
     }
     if (langkah === 1 && !kelTetap && !kelurahanId) {
-      setError("kelurahan_id", { message: "Pilih kelurahan tempat ibu tinggal" });
+      setError("kelurahan_id", { message: "Kelurahan belum dipilih. Ketik nama kelurahan, lalu pilih dari daftar." });
       return;
     }
     if (langkah === 3 && pilihAsal && asalFaskes === "PUSKESMAS" && jenisKontrol === "RS" && !rsKontrolId) {
@@ -233,6 +238,11 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
   const kelTerpilih = kelurahan.find((k) => k.id === v.kelurahan_id);
   const bidanKelurahan = kelTerpilih?.bidan ?? [];
   const bidanSekantor = kelTerpilih?.bidan_sepuskesmas ?? [];
+  const penanggungJawabBidan = bidanKelurahan.length
+    ? bidanKelurahan.join(", ")
+    : bidanSekantor.length
+      ? `${bidanSekantor.join(", ")} (bidan kelurahan lain)`
+      : null;
 
   return (
     <>
@@ -368,14 +378,36 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                       <p className="text-tinta-redup">Hanya ibu yang tinggal di kelurahan ini yang dapat dicatat di sini.</p>
                     </div>
                   ) : (
-                    <Field label="Kelurahan" wajib hint="Klik kotak ini, ketik nama kelurahan, lalu pilih dari daftar. Contoh: Airlangga." error={errors.kelurahan_id && "Pilih kelurahan tempat ibu tinggal"}>
-                      <PilihCari
-                        options={opsiKelurahan}
-                        value={kelurahanId}
-                        onChange={(v) => setValue("kelurahan_id", v, { shouldValidate: true, shouldDirty: true })}
-                        placeholder="Cari kelurahan…"
-                      />
-                    </Field>
+                    <>
+                      <p className="rounded-2xl bg-kapas px-4 py-3 text-sm text-tinta-redup">
+                        Pilih kelurahan sesuai <strong>KTP/KK</strong> ibu, bukan nama jalan atau kampung. Kalau ragu, tanyakan ke Bidan Koordinator.
+                      </p>
+                      <Field label="Kelurahan tempat ibu tinggal" wajib hint="Ketik nama kelurahan, lalu pilih dari daftar. Contoh: Airlangga." error={errors.kelurahan_id?.message}>
+                        <PilihCari
+                          options={opsiKelurahan}
+                          value={kelurahanId}
+                          onChange={(v) => setValue("kelurahan_id", v, { shouldValidate: true, shouldDirty: true })}
+                          placeholder="Cari kelurahan…"
+                        />
+                      </Field>
+                      {kelTerpilih && (
+                        <div className="rounded-2xl bg-selat-50 px-4 py-3 text-sm text-tinta">
+                          <p className="font-semibold">
+                            Kel. {kelTerpilih.nama_kelurahan}, Kec. {kelTerpilih.kecamatan}
+                          </p>
+                          <p>
+                            Puskesmas pembina: <strong>{kelTerpilih.puskesmas_nama}</strong>
+                          </p>
+                          <p className="text-tinta-redup">
+                            Bidan Kelurahan:{" "}
+                            {penanggungJawabBidan ?? "Belum ada bidan aktif — Kepala Puskesmas akan menerima penugasan."}
+                          </p>
+                          <p className="mt-1 text-xs text-tinta-redup">
+                            Pastikan puskesmas ini sesuai alamat ibu. Kalau tidak, ganti kelurahan di atas.
+                          </p>
+                        </div>
+                      )}
+                    </>
                   )}
                   <Field label="Alamat lengkap" wajib hint="Nama jalan, nomor rumah/gang, RT/RW. Contoh: Jl. Dharmawangsa Dalam No. 12 RT 02/RW 05." error={errors.alamat_lengkap?.message}>
                     <textarea {...register("alamat_lengkap")} rows={2} autoComplete="street-address" className="input" aria-invalid={!!errors.alamat_lengkap} />
@@ -391,7 +423,7 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                   <Field label="Diagnosis perawatan" wajib hint="Kondisi yang masih perlu dipantau selama nifas. Contoh: Luka jahitan perineum derajat 2." error={errors.diagnosis_perawatan?.message}>
                     <input {...register("diagnosis_perawatan")} className="input" aria-invalid={!!errors.diagnosis_perawatan} />
                   </Field>
-                  <Field label="Anjuran perawatan di rumah" wajib hint="Pesan ini dikirim ke WhatsApp ibu — tulis dengan bahasa yang mudah dipahami." error={errors.rekomendasi_perawatan_rumah?.message}>
+                  <Field label="Anjuran perawatan di rumah" wajib hint="Pesan ini dikirim ke WhatsApp ibu. Gunakan titik koma atau tanda hubung untuk daftar; baris baru akan digabung menjadi satu baris di WhatsApp." error={errors.rekomendasi_perawatan_rumah?.message}>
                     <textarea {...register("rekomendasi_perawatan_rumah")} rows={3} className="input" aria-invalid={!!errors.rekomendasi_perawatan_rumah} />
                   </Field>
                 </>
@@ -431,12 +463,8 @@ export function FormKrs({ kelurahan, rumahSakit, kelurahanTetap = false, namaPus
                     <div className="min-w-0 sm:col-span-2">
                       <dt className="text-xs text-tinta-redup">Bidan Kelurahan</dt>
                       <dd className="font-semibold text-tinta">
-                        {bidanKelurahan.length > 0
-                          ? bidanKelurahan.join(", ")
-                          : bidanSekantor.length > 0
-                            ? `${bidanSekantor.join(", ")} (bidan kelurahan lain)`
-                            : "Belum ada bidan kelurahan aktif"}
-                        {bidanKelurahan.length > 1 && (
+                        {penanggungJawabBidan ?? "Belum ada bidan kelurahan aktif"}
+                        {(bidanKelurahan.length > 1 || (bidanKelurahan.length === 0 && bidanSekantor.length > 1)) && (
                           <span className="mt-0.5 block text-xs font-normal text-tinta-redup">Salah satu ditugaskan secara bergiliran.</span>
                         )}
                       </dd>

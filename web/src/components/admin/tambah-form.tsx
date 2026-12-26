@@ -8,7 +8,9 @@ import { Field } from "@/components/form";
 import { InputSandi } from "@/components/input-sandi";
 import { PilihCari } from "@/components/pilih-cari";
 import { LABEL_ROLE, type PenggunaAdmin } from "@/lib/admin-labels";
+import type { Role } from "@/lib/auth";
 import type { MasterFaskes } from "@/lib/data/master";
+import { jenisFaskesRole } from "@/lib/faskes-akun";
 
 export type FormTambah = "akun" | "puskesmas" | "rs" | "kelurahan";
 export type HasilTambah = { asal: FormTambah; ok: boolean; pesan: string; f: string };
@@ -118,7 +120,19 @@ export function TambahForm({
 }) {
   const [tab, setTab] = useState<FormTambah>(hasil?.asal ?? "akun");
   const [ditutup, setDitutup] = useState("");
+  const [roleAkun, setRoleAkun] = useState<Role>("BIDAN_KELURAHAN");
+  const [kelurahanId, setKelurahanId] = useState("");
+  const jenisFaskes = jenisFaskesRole(roleAkun);
+  const kelurahan = master.kelurahan.find((k) => k.id === kelurahanId);
+  const puskesmasTurunan = kelurahan ? master.puskesmas.find((p) => p.id === kelurahan.puskesmas_id) : undefined;
   const gagal = hasil && !hasil.ok && hasil.asal === tab ? <PesanGagal hasil={hasil} /> : null;
+
+  useEffect(() => {
+    if (hasil?.ok) {
+      setRoleAkun("BIDAN_KELURAHAN");
+      setKelurahanId("");
+    }
+  }, [hasil]);
 
   function tutupBerhasil() {
     if (hasil) setDitutup(hasil.f);
@@ -180,9 +194,9 @@ export function TambahForm({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Role" wajib>
-                <select name="role" required className="input" defaultValue="BIDAN_KELURAHAN">
-                  {Object.entries(LABEL_ROLE).map(([role, label]) => (
-                    <option key={role} value={role}>{label}</option>
+                <select name="role" required className="input" value={roleAkun} onChange={(e) => setRoleAkun(e.target.value as Role)}>
+                  {Object.entries(LABEL_ROLE).map(([rule, label]) => (
+                    <option key={rule} value={rule}>{label}</option>
                   ))}
                 </select>
               </Field>
@@ -190,35 +204,50 @@ export function TambahForm({
                 <InputSandi name="password" aria-label="Kata sandi awal" required minLength={8} autoComplete="new-password" className="input" />
               </Field>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Puskesmas" hint="Untuk Kepala Puskesmas / Bidan Koordinator">
+            {jenisFaskes === "puskesmas" && (
+              <Field label="Puskesmas" wajib hint="Untuk Kepala Puskesmas / Bidan Koordinator">
                 <PilihCari
                   name="puskesmas_id"
                   options={master.puskesmas.map((p) => ({ value: p.id, label: p.nama_puskesmas }))}
                   allowEmpty
-                  kosongLabel="-"
-                  placeholder="-"
+                  kosongLabel="Pilih Puskesmas…"
+                  placeholder="Cari Puskesmas…"
                 />
               </Field>
-              <Field label="RS" hint="Untuk Bidan RS">
+            )}
+            {jenisFaskes === "rumah_sakit" && (
+              <Field label="RS" wajib hint="Untuk Bidan RS">
                 <PilihCari
                   name="rumah_sakit_id"
                   options={master.rs.map((r) => ({ value: r.id, label: r.nama_rs }))}
                   allowEmpty
-                  kosongLabel="-"
-                  placeholder="-"
+                  kosongLabel="Pilih RS…"
+                  placeholder="Cari RS…"
                 />
               </Field>
-              <Field label="Kelurahan" hint="Untuk Bidan Kelurahan">
-                <PilihCari
-                  name="kelurahan_id"
-                  options={master.kelurahan.map((k) => ({ value: k.id, label: k.nama_kelurahan, hint: `Kec. ${k.kecamatan}` }))}
-                  allowEmpty
-                  kosongLabel="-"
-                  placeholder="-"
-                />
-              </Field>
-            </div>
+            )}
+            {jenisFaskes === "kelurahan" && (
+              <>
+                <Field label="Kelurahan tugas" wajib hint="Puskesmas pembina mengikuti kelurahan yang dipilih.">
+                  <PilihCari
+                    name="kelurahan_id"
+                    value={kelurahanId}
+                    onChange={setKelurahanId}
+                    options={master.kelurahan.map((k) => ({
+                      value: k.id,
+                      label: k.nama_kelurahan,
+                      hint: `Kec. ${k.kecamatan} · ${master.puskesmas.find((p) => p.id === k.puskesmas_id)?.nama_puskesmas ?? "-"}`,
+                    }))}
+                    allowEmpty
+                    kosongLabel="Pilih kelurahan…"
+                    placeholder="Cari kelurahan…"
+                  />
+                </Field>
+                <p className="-mt-1 text-xs text-tinta-redup">
+                  Puskesmas pembina: <strong className="text-tinta">{puskesmasTurunan?.nama_puskesmas ?? "Belum dipilih"}</strong>
+                </p>
+              </>
+            )}
             {gagal}
             <TombolSimpan label="Buat akun" proses="Membuat akun…" />
           </FormTersimpan>

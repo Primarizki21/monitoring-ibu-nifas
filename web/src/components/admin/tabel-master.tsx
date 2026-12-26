@@ -48,7 +48,7 @@ function Toolbar({
       </label>
       {children}
       {adaFilter && (
-        <button type="button" onClick={hapusFilter} className="min-h-11 rounded-xl px-2 text-xs font-semibold text-selat underline">
+        <button type="button" onClick={hapusFilter} className="btn-secondary min-h-11 px-3 py-1.5 text-xs">
           Hapus filter
         </button>
       )}
@@ -441,7 +441,7 @@ function TabelKelurahan({
           <Field label="Kecamatan" wajib>
             <input name="kecamatan" defaultValue={dipilih.kecamatan} required className="input" />
           </Field>
-          <Field label="Puskesmas" wajib>
+          <Field label="Puskesmas" wajib hint="Puskesmas pembina tidak dapat dipindah bila kelurahan sudah dipakai data pasien. Gunakan migrasi backfill.">
             <PilihCari
               name="puskesmas_id"
               defaultValue={dipilih.puskesmas_id}
