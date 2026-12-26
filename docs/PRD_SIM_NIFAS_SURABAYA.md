@@ -167,6 +167,9 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
    $$\Delta t = \text{Waktu Kunjungan} - T_0$$
    * Jika $\Delta t \le 48\text{ jam}$, status kunjungan tercatat `VISITED_ON_TIME`.
    * Jika $\Delta t > 48\text{ jam}$, status kunjungan tercatat `VISITED_LATE`.
+5. Bila bidan sudah datang tetapi **tidak bertemu ibu**, bidan memilih **"Catat ibu tidak ditemui"** pada tautan yang sama: ibu tidak ada di rumah, alamat tidak ditemukan, ibu sudah pindah alamat, atau alasan lain, dengan keterangan.
+   * Catatan ini tidak menutup tugas kunjungan dan tidak mengubah status kunjungan, SLA, pengingat 24 jam, maupun eskalasi 48 jam. Bidan boleh mencatat lebih dari satu kali.
+   * Catatan tampil di dashboard dan detail pasien bagi petugas yang berwenang. Tidak ada pesan WhatsApp tambahan.
 
 ### Tahap 5: Triase Otomatis & Eskalasi Kedaruratan (Red Alert)
 1. Logika triase sistem mengevaluasi input:
@@ -235,6 +238,7 @@ Skema aktual dikelola di `web/supabase/migrations/` (11 migrasi) dan menjadi sum
 - **`m_kelurahan` dan `m_rumah_sakit`:** memiliki kolom `kecamatan`.
 - **`tr_discharge`:** kolom tambahan `token_expires_at`, `puskesmas_id`, `bidan_kelurahan_id`, `is_readmission`, `nik_hash`, `reminder_24h_sent_at`, dan `alert_48h_sent_at`; NIK, nomor WA, dan diagnosis terenkripsi. `deadline_sla` saat ini nullable walau selalu diisi trigger.
 - **`tr_home_visit`:** `bidan_pelaksana_id` dan `durasi_jam_sejak_krs` nullable serta diisi trigger; `status_hasil` memakai enum `status_hasil_kunjungan`.
+- **`tr_kunjungan_gagal`:** upaya kunjungan yang tidak bertemu ibu (banyak per pasien): `alasan`, `catatan` terenkripsi, dan `pelapor_id` (null bila dikirim lewat tautan tanpa login).
 - **`log_notifikasi_wa`:** default `QUEUED`, status hingga `DELIVERED`/`READ`, plus `prioritas`, `jumlah_percobaan`, `next_retry_at`, `wamid`, dan `parameter_template` terenkripsi.
 - **`log_audit_admin`:** mencatat perubahan master faskes dan akun oleh admin.
 
