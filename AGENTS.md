@@ -58,7 +58,7 @@ PRD tidak memuat field kontak darurat suami/pendamping. Jangan menambahkannya ta
 
 Halaman `/admin` tersedia untuk Superadmin Dinkes: tambah master Puskesmas/RS/kelurahan, buat akun tenaga kesehatan, ubah profil akun (nama, WhatsApp, role, faskes), aktifkan/nonaktifkan akun, reset kata sandi, dan baca audit perubahan admin (`log_audit_admin`). Halaman `/admin/master` dipakai untuk mengubah master faskes. Akun uji awal tetap dapat dibuat melalui `web/scripts/buat-akun-uji.mjs`.
 
-Pindah kelurahan pasien ke kelurahan di puskesmas lain hanya boleh dilakukan `SUPERADMIN_DINKES`; `KEPALA_PUSKESMAS` dan `BIDAN_KOORDINATOR` hanya boleh mengoreksi kelurahan di puskesmasnya sendiri. Mengubah `puskesmas_id` master kelurahan yang sudah dipakai `tr_discharge` ditolak; perpindahan wilayah harus lewat migrasi backfill.
+Pindah kelurahan pasien ke kelurahan di puskesmas lain hanya boleh dilakukan `SUPERADMIN_DINKES`; `KEPALA_PUSKESMAS` dan `BIDAN_KOORDINATOR` hanya boleh mengoreksi kelurahan di puskesmasnya sendiri. Setelah laporan kunjungan masuk, koreksi kelurahan hanya boleh dilakukan `SUPERADMIN_DINKES`; laporan kunjungan dan token dipertahankan, dan WA penugasan tidak dikirim ulang. Mengubah `puskesmas_id` master kelurahan yang sudah dipakai `tr_discharge` ditolak; perpindahan wilayah harus lewat migrasi backfill.
 
 ---
 

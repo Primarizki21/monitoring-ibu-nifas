@@ -90,8 +90,8 @@ async function ubahDataIbu(formData: FormData) {
     const pesan = error?.message?.includes("puskesmas lain") ? "edit-lintas" : "edit-gagal";
     redirect(`/dashboard/pasien/${id}?pesan=${pesan}`);
   }
-  const r = hasil as { kelurahan_berubah: boolean; token_kunjungan: string; bidan_kelurahan_id: string | null; puskesmas_id: string };
-  if (r.kelurahan_berubah) {
+  const r = hasil as { kelurahan_berubah: boolean; token_kunjungan: string; bidan_kelurahan_id: string | null; puskesmas_id: string; sudah_dikunjungi: boolean };
+  if (r.kelurahan_berubah && !r.sudah_dikunjungi) {
     const admin = createAdminClient();
     const { data: baris } = await admin.from("tr_discharge").select("rs_asal_id, puskesmas_asal_id, rs_kunjungan_ulang_id, deadline_sla, diagnosis_sebelum_pulang, diagnosis_perawatan, rekomendasi_perawatan_rumah").eq("id", id).single();
     const [d1, d2, d3] = await dekripsiBanyak(admin, [baris?.diagnosis_sebelum_pulang ?? null, baris?.diagnosis_perawatan ?? null, baris?.rekomendasi_perawatan_rumah ?? null]);
@@ -214,7 +214,8 @@ export default async function DetailPasien({
   const dihapus = !!d.dihapus_pada;
   const bolehKelola = ["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"].includes(profil.role);
   const bolehKlinis = profil.role === "SUPERADMIN_DINKES" || (!laporan && (profil.id === d.bidan_rs_id || (profil.role === "KEPALA_PUSKESMAS" && d.penginput?.role === "BIDAN_KOORDINATOR")));
-  const kelurahanTerkunci = !!laporan;
+  const sudahDikunjungi = !!laporan;
+  const kelurahanTerkunci = sudahDikunjungi && profil.role !== "SUPERADMIN_DINKES";
   const [{ data: dataWa }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan, anamnesis, pemeriksaan, tatalaksana]] = await Promise.all([
     db.rpc("status_wa_pasien", { p_discharge: d.id }),
     dekripsiBanyak(db, [
@@ -475,9 +476,10 @@ export default async function DetailPasien({
                   />
                   <p className="mt-1 text-xs text-tinta-redup">
                     Pilih kelurahan administratif, bukan nama jalan/kampung. Mengubah kelurahan memindahkan pasien ke puskesmas dan bidan kelurahan baru.
+                    {sudahDikunjungi && profil.role === "SUPERADMIN_DINKES" && " Pasien sudah dikunjungi: laporan kunjungan dan token tidak diubah, dan WA penugasan tidak dikirim ulang."}
                     {profil.role !== "SUPERADMIN_DINKES" && " Pindah ke kelurahan puskesmas lain hanya melalui Superadmin Dinkes."}
                   </p>
-                  {kelurahanTerkunci && <p className="mt-1 text-xs text-tinta-redup">Kelurahan terkunci setelah laporan kunjungan masuk.</p>}
+                  {kelurahanTerkunci && <p className="mt-1 text-xs text-tinta-redup">Kelurahan terkunci setelah laporan kunjungan masuk. Hanya Superadmin Dinkes yang dapat mengoreksi.</p>}
                 </div>
                 <div>
                   <label htmlFor="edit-jadwal" className="block text-xs text-tinta-redup">Jadwal kontrol ulang</label>
