@@ -1804,3 +1804,85 @@ test("Detail pasien: petunjuk mengikuti batas 48 jam dan peran", async ({ browse
     await admin.from("tr_discharge").delete().in("id", [lewat, baru]);
   }
 });
+
+test("Ibu tidak ditemui: tercatat tanpa menutup tugas, terlihat petugas lain, dan ditolak setelah laporan masuk", async ({ browser, page, request }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const [{ data: kel }, { data: rs }] = await Promise.all([
+    admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single(),
+    admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single(),
+  ]);
+  const cap = Date.now();
+  const { data: d, error } = await admin.from("tr_discharge").insert({
+    nik: `3578${String(cap).slice(-12)}`, nama_ibu: `Tidak Ditemui ${String(cap).slice(-6)} (UJI E2E)`, alamat_lengkap: "Jl. Uji Tidak Ditemui No. 1",
+    kelurahan_id: kel!.id, no_whatsapp_ibu: "+6281200007777", diagnosis_sebelum_pulang: "Post partum normal",
+    diagnosis_perawatan: "Perawatan luka perineum", rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+    jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10), faskes_kunjungan_ulang: "PUSKESMAS",
+    rs_asal_id: rs!.rumah_sakit_id, bidan_rs_id: rs!.id, waktu_krs: new Date(cap - 40 * 3600e3).toISOString(),
+  }).select("id, token_kunjungan, deadline_sla").single();
+  expect(error).toBeNull();
+  const kirim = (data: Record<string, unknown>) => request.post("/api/v1/visit/tidak-bertemu", { data: { token_kunjungan: d!.token_kunjungan, ...data } });
+  try {
+    // Lewat tautan WhatsApp, tanpa login.
+    await page.goto(`/visit/${d!.token_kunjungan}`);
+    await page.getByRole("button", { name: "Catat ibu tidak ditemui" }).click();
+    await page.getByRole("button", { name: "Simpan catatan" }).click();
+    await expect(page.getByText("Pilih salah satu")).toBeVisible();
+    await page.getByLabel("Ibu tidak ada di rumah").check();
+    await page.getByLabel("Keterangan").fill("Sedang di rumah orang tua");
+    await page.getByRole("button", { name: "Simpan catatan" }).click();
+    await expect(page.getByText("Tugas ini tetap terbuka")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kunjungan yang belum bertemu ibu" })).toBeVisible();
+    await expect(page.getByText("Sedang di rumah orang tua")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Simpan laporan kunjungan" })).toBeVisible();
+
+    const { data: sesudah } = await admin.from("tr_discharge").select("status_kunjungan, deadline_sla").eq("id", d!.id).single();
+    expect(sesudah).toEqual({ status_kunjungan: "PENDING", deadline_sla: d!.deadline_sla });
+    const { data: baris } = await admin.from("tr_kunjungan_gagal").select("alasan, catatan, pelapor_id").eq("discharge_id", d!.id);
+    expect(baris).toHaveLength(1);
+    expect(baris![0]).toMatchObject({ alasan: "TIDAK_DI_RUMAH", pelapor_id: null });
+    expect(baris![0].catatan).not.toContain("orang tua");
+    const { count: wa } = await admin.from("log_notifikasi_wa").select("id", { count: "exact", head: true }).eq("discharge_id", d!.id);
+    expect(wa).toBe(0);
+
+    for (const [email, petunjuk] of [
+      ["bidan.rs@uji.test", "sampaikan alamat yang benar ke puskesmas"],
+      ["bidan.gundih@uji.test", "lalu ulangi kunjungan"],
+      ["kapus.gundih@uji.test", "lalu atur kunjungan ulang"],
+    ]) {
+      const konteks = await browser.newContext();
+      const hal = await konteks.newPage();
+      await masuk(hal, email);
+      await hal.goto(`/dashboard/pasien/${d!.id}`);
+      await expect(hal.getByText(petunjuk)).toBeVisible();
+      await expect(hal.getByText("Sedang di rumah orang tua")).toBeVisible();
+      await expect(hal.getByText("lewat tautan WhatsApp", { exact: false }).first()).toBeVisible();
+      if (email.startsWith("bidan.gundih")) {
+        // Bidan yang login tercatat namanya.
+        const res = await konteks.request.post("/api/v1/visit/tidak-bertemu", { data: { token_kunjungan: d!.token_kunjungan, alasan: "ALAMAT_TIDAK_DITEMUKAN" } });
+        expect(res.status()).toBe(201);
+      }
+      await konteks.close();
+    }
+    const { data: bidan } = await admin.from("users").select("id").eq("email", "bidan.gundih@uji.test").single();
+    const { count: olehBidan } = await admin.from("tr_kunjungan_gagal").select("id", { count: "exact", head: true }).eq("discharge_id", d!.id).eq("pelapor_id", bidan!.id);
+    expect(olehBidan).toBe(1);
+
+    // Tamu tidak bisa membaca tabelnya; petugas login tidak bisa menulis langsung.
+    const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    expect((await anon.from("tr_kunjungan_gagal").select("id")).data ?? []).toHaveLength(0);
+    await anon.auth.signInWithPassword({ email: "bidan.gundih@uji.test", password: process.env.AKUN_UJI_PASSWORD! });
+    expect((await anon.from("tr_kunjungan_gagal").insert({ discharge_id: d!.id, alasan: "LAINNYA" })).error).not.toBeNull();
+
+    expect((await kirim({ alasan: "LAINNYA" })).status()).toBe(422);
+    expect((await kirim({ alasan: "TIDAK_DI_RUMAH", token_kunjungan: "0".repeat(64) })).status()).toBe(404);
+    await admin.from("tr_discharge").update({ token_expires_at: new Date(cap - 1000).toISOString() }).eq("id", d!.id);
+    expect((await kirim({ alasan: "TIDAK_DI_RUMAH" })).status()).toBe(410);
+    await admin.from("tr_discharge").update({ token_expires_at: new Date(cap + 86_400_000).toISOString() }).eq("id", d!.id);
+
+    const { error: errVisit } = await admin.from("tr_home_visit").insert({ discharge_id: d!.id, suhu_tubuh: 36.6, status_hasil: "BAIK", konfirmasi_jadwal_kontrol: new Date().toISOString().slice(0, 10) });
+    expect(errVisit).toBeNull();
+    expect((await kirim({ alasan: "TIDAK_DI_RUMAH" })).status()).toBe(409);
+  } finally {
+    await admin.from("tr_discharge").delete().eq("id", d!.id);
+  }
+});

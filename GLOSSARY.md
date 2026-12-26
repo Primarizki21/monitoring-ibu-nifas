@@ -20,6 +20,9 @@ Tautan akses sekali pakai yang diberikan kepada Bidan Kelurahan untuk mengisi la
 ## Kunjungan rumah
 Pemeriksaan fisik langsung di rumah ibu nifas oleh Bidan Kelurahan dalam batas SLA, meliputi suhu tubuh dan lima tanda bahaya nifas.
 
+## Kunjungan belum bertemu
+Upaya kunjungan rumah ketika bidan sudah datang tetapi tidak bertemu ibu, misalnya ibu tidak ada di rumah atau alamat tidak ditemukan. Hanya catatan: tugas kunjungan tetap terbuka dan status kunjungan serta SLA tidak berubah.
+
 ## Status kunjungan
 - PENDING: belum ada laporan dan deadline belum terlewati.
 - VISITED_ON_TIME: laporan masuk pada atau sebelum deadline SLA.

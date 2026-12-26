@@ -1,6 +1,7 @@
 import { Header } from "@/components/header";
 import { wajibLogin, type Profil } from "@/lib/auth";
 import { ambilAlertAktif, ambilAnalitik, ambilAntreanKunjungan, ambilDaftarPasien, filterBawaan, type Filter } from "@/lib/data/dashboard";
+import { ambilUpayaTerakhir } from "@/lib/data/upaya-kunjungan";
 import { ambilMasterFaskes, type MasterFaskes } from "@/lib/data/master";
 import { createClient } from "@/lib/supabase/server";
 import { TANGGAL, UUID } from "@/lib/validasi";
@@ -30,13 +31,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const profil = await wajibLogin();
   const db = await createClient();
   const token = profil.role === "BIDAN_KELURAHAN"; // token hanya untuk Bidan Kelurahan
-  const [{ metrics, chart_series }, daftar, antrean, alerts, master] = await Promise.all([
+  const [{ metrics, chart_series }, daftar, antrean, alerts, master, upaya] = await Promise.all([
     ambilAnalitik(db, filter),
     // shortcut: 500 baris terbaru per periode, disaring di browser; pindah ke paginasi server bila periode > 500 pasien.
     ambilDaftarPasien(db, filter, { halaman: 1, perHalaman: 500, sertakanToken: token }),
     ambilAntreanKunjungan(db, filter, token),
     ambilAlertAktif(db),
     ambilMasterFaskes(),
+    ambilUpayaTerakhir(db),
   ]);
 
   const bisaPilihPuskesmas = profil.role === "SUPERADMIN_DINKES" || profil.role === "BIDAN_RS";
@@ -62,6 +64,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         pasien={daftar.rows}
         totalPasien={daftar.total}
         antrean={antrean}
+        upaya={upaya}
         alerts={alerts}
         puskesmas={bisaPilihPuskesmas ? master.puskesmas.map((p) => ({ id: p.id, nama: p.nama_puskesmas })) : null}
         kelurahan={kelurahan.map((k) => ({ id: k.id, nama: k.nama_kelurahan, puskesmas_id: k.puskesmas_id }))}
