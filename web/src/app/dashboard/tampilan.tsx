@@ -31,6 +31,8 @@ import { Angka, butir, daftar } from "@/components/gerak";
 import { SlaRing } from "@/components/sla-ring";
 import type { Role } from "@/lib/auth";
 import { KATEGORI, type AlertAktif, type BarisPasien, type Kategori, type Metrics, type TitikGrafik } from "@/lib/data/dashboard";
+import type { UpayaTerakhir } from "@/lib/data/upaya-kunjungan";
+import { ALASAN_GAGAL } from "@/lib/validasi";
 import { formatWaktu } from "@/lib/wa/template";
 import { FilterDashboard, OPSI_KATEGORI } from "./filter";
 import { PilBahaya, RedAlert, useDataLangsung } from "./red-alert";
@@ -54,6 +56,7 @@ export type DataTampilan = {
   pasien: BarisPasien[];
   totalPasien: number;
   antrean: BarisPasien[];
+  upaya: UpayaTerakhir;
   alerts: AlertAktif[];
   puskesmas: Opsi[] | null;
   kelurahan: (Opsi & { puskesmas_id: string })[] | null;
@@ -269,6 +272,11 @@ function HariIni(d: Tampil) {
                     </p>
                     <p className="truncate text-sm text-tinta-redup">{p.alamat_lengkap}</p>
                     {!bidanKel && <p className="truncate text-sm text-tinta-redup">Bidan: {p.bidan?.nama_lengkap ?? "belum ada"}</p>}
+                    {d.upaya[p.id] && (
+                      <p className="text-sm font-medium text-waspada">
+                        Belum bertemu: {ALASAN_GAGAL[d.upaya[p.id].alasan].toLowerCase()}, {formatWaktu(d.upaya[p.id].waktu)}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-1 justify-end gap-2 sm:flex-none">
                     <a

@@ -73,6 +73,23 @@ export const kunjunganSchema = z.object({
     .refine((t) => t >= hariIniWib(), "Jadwal kontrol tidak boleh tanggal yang sudah lewat"),
 });
 
+// Kunjungan yang tidak bertemu ibu: hanya catatan, tidak menutup tugas kunjungan.
+export const ALASAN_GAGAL = {
+  TIDAK_DI_RUMAH: "Ibu tidak ada di rumah",
+  ALAMAT_TIDAK_DITEMUKAN: "Alamat tidak ditemukan",
+  PINDAH_ALAMAT: "Ibu sudah pindah alamat",
+  LAINNYA: "Alasan lain",
+} as const;
+export type AlasanGagal = keyof typeof ALASAN_GAGAL;
+
+export const tidakBertemuSchema = z
+  .object({
+    token_kunjungan: z.string().regex(/^[0-9a-f]{64}$/),
+    alasan: z.enum(Object.keys(ALASAN_GAGAL) as [AlasanGagal, ...AlasanGagal[]], { error: "Pilih salah satu" }),
+    catatan: z.string().trim().max(500, "Maksimal 500 karakter").optional(),
+  })
+  .refine((v) => v.alasan !== "LAINNYA" || (v.catatan?.length ?? 0) >= 5, { path: ["catatan"], message: "Jelaskan alasannya, minimal 5 huruf" });
+
 // Form admin Dinkes. Semua field faskes opsional di level skema; aturan role
 // ditegakkan di superRefine agar payload tidak bergantung pada UI.
 export const rolePenggunaSchema = z.enum(["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KELURAHAN", "BIDAN_RS", "BIDAN_KOORDINATOR"]);

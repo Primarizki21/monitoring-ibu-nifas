@@ -8,7 +8,11 @@ import { SlaRing } from "@/components/sla-ring";
 import Link from "next/link";
 import { ambilKunjungan, peranBerakses, type LaporanKunjungan } from "@/lib/data/kunjungan";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
+import { ambilUpayaPasien } from "@/lib/data/upaya-kunjungan";
+import { createAdminClient } from "@/lib/supabase/server";
+import { ALASAN_GAGAL } from "@/lib/validasi";
 import { BersihDrafLama, FormKunjungan } from "./form-kunjungan";
+import { FormTidakBertemu } from "./tidak-bertemu";
 
 export const metadata = { title: "Laporan kunjungan rumah" };
 
@@ -23,6 +27,8 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
   if (!peran && (data.is_expired || data.laporan)) {
     return <TautanTertutup token={token} sudahLapor={Boolean(data.laporan)} />;
   }
+
+  const upaya = data.laporan ? [] : await ambilUpayaPasien(createAdminClient(), data.discharge_id);
 
   return (
     <main id="isi" className="mx-auto max-w-xl space-y-4 px-4 pb-10 pt-4">
@@ -62,6 +68,18 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
           <p className="font-semibold text-kunyit-tua">Anjuran perawatan dari RS</p>
           <p className="mt-0.5 text-tinta">{data.rekomendasi_rs}</p>
         </div>
+        {upaya.length > 0 && (
+          <div className="mt-4 border-t border-garis pt-4 text-sm">
+            <h2 className="font-semibold text-tinta">Kunjungan yang belum bertemu ibu</h2>
+            <ul className="mt-1 space-y-1 text-tinta-redup">
+              {upaya.map((u) => (
+                <li key={u.id}>
+                  {ALASAN_GAGAL[u.alasan]}, {formatWaktu(u.created_at)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {data.laporan ? (
@@ -76,7 +94,10 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
           </Link>
         </section>
       ) : (
-        <FormKunjungan token={token} jadwalKontrol={data.jadwal_kunjungan_ulang} dischargeId={peran ? data.discharge_id : null} />
+        <>
+          <FormTidakBertemu token={token} />
+          <FormKunjungan token={token} jadwalKontrol={data.jadwal_kunjungan_ulang} dischargeId={peran ? data.discharge_id : null} />
+        </>
       )}
     </main>
   );

@@ -3,7 +3,8 @@ import { tautanWaIbu } from "@/lib/wa/tautan";
 import { after } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { ubahDataIbuSchema } from "@/lib/validasi";
+import { ambilUpayaPasien } from "@/lib/data/upaya-kunjungan";
+import { ALASAN_GAGAL, ubahDataIbuSchema } from "@/lib/validasi";
 import { antrekanPenugasan } from "@/lib/wa/penugasan";
 import { prosesAntreanWa } from "@/lib/wa/worker";
 import { revalidatePath } from "next/cache";
@@ -152,6 +153,20 @@ const PESAN: Record<string, { teks: string; ok: boolean }> = {
   "hard-gagal": { teks: "Hapus permanen gagal. Hanya Superadmin dan hanya untuk data yang sudah dihapus nonaktif.", ok: false },
 };
 
+// Petunjuk saat batas 48 jam sudah lewat dan belum ada laporan kunjungan.
+const LANGKAH_LEWAT_BATAS: Record<string, string> = {
+  BIDAN_KELURAHAN: "Batas 48 jam sudah lewat. Segera kunjungi ibu di rumah, lalu isi laporan kunjungannya.",
+  BIDAN_RS: "Batas 48 jam sudah lewat dan bidan puskesmas belum melaporkan kunjungan. Hubungi ibu untuk menanyakan kondisinya dan mengingatkan jadwal kontrol.",
+};
+const LANGKAH_LEWAT_BATAS_PENGAWAS = "Batas 48 jam sudah lewat. Hubungi bidan kelurahan agar ibu segera dikunjungi dan laporannya diisi.";
+
+// Petunjuk saat bidan sudah datang tetapi belum bertemu ibu.
+const LANGKAH_BELUM_BERTEMU: Record<string, string> = {
+  BIDAN_KELURAHAN: "Ibu belum berhasil ditemui. Hubungi ibu untuk membuat janji, lalu ulangi kunjungan.",
+  BIDAN_RS: "Bidan sudah datang tetapi belum bertemu ibu. Hubungi ibu, lalu sampaikan alamat yang benar ke puskesmas.",
+};
+const LANGKAH_BELUM_BERTEMU_PENGAWAS = "Bidan sudah datang tetapi belum bertemu ibu. Pastikan alamat dan nomornya benar, lalu atur kunjungan ulang.";
+
 type StatusWa = { template_id: string; peran_penerima: string; status_pengiriman: string; kode_error: string | null; jumlah_percobaan: number; created_at: string };
 
 const NAMA_TEMPLATE: Record<string, string> = {
@@ -240,7 +255,7 @@ export default async function DetailPasien({
   const bolehKlinis = profil.role === "SUPERADMIN_DINKES" || (!laporan && (profil.id === d.bidan_rs_id || (profil.role === "KEPALA_PUSKESMAS" && d.penginput?.role === "BIDAN_KOORDINATOR")));
   const sudahDikunjungi = !!laporan;
   const kelurahanTerkunci = sudahDikunjungi && profil.role !== "SUPERADMIN_DINKES";
-  const [{ data: dataWa }, { data: dataRiwayat }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan, anamnesis, pemeriksaan, tatalaksana]] = await Promise.all([
+  const [{ data: dataWa }, { data: dataRiwayat }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan, anamnesis, pemeriksaan, tatalaksana], upaya] = await Promise.all([
     db.rpc("status_wa_pasien", { p_discharge: d.id }),
     db.rpc("riwayat_koreksi_pasien", { p_id: d.id }),
     dekripsiBanyak(db, [
@@ -254,10 +269,12 @@ export default async function DetailPasien({
       laporan?.hasil_pemeriksaan ? String(laporan.hasil_pemeriksaan) : null,
       laporan?.tata_laksana ? String(laporan.tata_laksana) : null,
     ]),
+    ambilUpayaPasien(db, d.id),
   ]);
   const riwayatWa = dataWa as StatusWa[] | null;
   const riwayatKoreksi = (Array.isArray(dataRiwayat) ? dataRiwayat : []) as RiwayatKoreksi[];
   const belumDikunjungi = d.status_kunjungan === "PENDING" || d.status_kunjungan === "NOT_VISITED";
+  const lewatBatas = new Date(d.deadline_sla) < new Date();
 
   return (
     <>
@@ -349,9 +366,13 @@ export default async function DetailPasien({
             {alerts.some((a) => !a.is_resolved)
               ? "Langkah berikutnya: tangani tanda bahaya di atas, lalu catat tindakannya."
               : belumDikunjungi
-                ? profil.role === "BIDAN_KELURAHAN"
-                  ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
-                  : "Langkah berikutnya: pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis."
+                ? upaya.length
+                  ? (LANGKAH_BELUM_BERTEMU[profil.role] ?? LANGKAH_BELUM_BERTEMU_PENGAWAS)
+                  : lewatBatas
+                    ? (LANGKAH_LEWAT_BATAS[profil.role] ?? LANGKAH_LEWAT_BATAS_PENGAWAS)
+                    : profil.role === "BIDAN_KELURAHAN"
+                      ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
+                      : "Langkah berikutnya: pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis."
                 : `Kunjungan rumah selesai. Pantau sampai kontrol ulang ${formatTanggal(d.jadwal_kunjungan_ulang)}.`}
           </p>
           <Linimasa
@@ -390,6 +411,21 @@ export default async function DetailPasien({
               <div className="py-2 text-center">
                 <IlustrasiRumah className="mx-auto w-40" />
                 <p className="mt-1 text-sm text-tinta-redup">{belumDikunjungi ? "Bidan belum mengirim laporan kunjungan." : "Belum ada laporan."}</p>
+              </div>
+            )}
+            {upaya.length > 0 && (
+              <div className="border-t border-garis pt-3">
+                <dt className="text-xs text-tinta-redup">Kunjungan yang belum bertemu ibu</dt>
+                {upaya.map((u) => (
+                  <dd key={u.id} className="mt-2">
+                    <span className="font-medium text-tinta">{ALASAN_GAGAL[u.alasan]}</span>
+                    {u.catatan && <span className="block text-tinta">{u.catatan}</span>}
+                    <span className="block text-xs text-tinta-redup">
+                      {formatWaktu(u.created_at)}
+                      {u.pelapor ? `, ${u.pelapor.nama_lengkap}` : !u.pelapor_id && ", lewat tautan WhatsApp"}
+                    </span>
+                  </dd>
+                ))}
               </div>
             )}
           </Panel>
