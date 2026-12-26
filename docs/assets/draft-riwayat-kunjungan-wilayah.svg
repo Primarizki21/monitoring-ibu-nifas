@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840" role="img" aria-label="Draf panel riwayat kunjungan dan koreksi wilayah di halaman data ibu">
+  <style>
+    text { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+    .bg { fill: #f3f6f5; }
+    .surface { fill: #ffffff; }
+    .line { stroke: #dce5e3; stroke-width: 1; fill: none; }
+    .ink { fill: #0e2a2f; }
+    .muted { fill: #3d5359; }
+    .accent { fill: #0a6b5d; }
+    .accent-dark { fill: #064a40; }
+  </style>
+
+  <rect class="bg" width="1200" height="840"/>
+
+  <text x="40" y="44" font-size="22" font-weight="800" class="ink">Draf: riwayat kunjungan &amp; wilayah di data ibu</text>
+  <text x="40" y="70" font-size="13" class="muted">Panel riwayat hanya muncul bila kelurahan pasien dikoreksi setelah kunjungan. Pasien normal tetap seperti sekarang.</text>
+
+  <!-- Panel laporan kunjungan yang sudah ada -->
+  <rect x="40" y="100" width="536" height="470" rx="20" class="surface"/>
+  <rect x="40" y="100" width="536" height="470" rx="20" class="line"/>
+
+  <rect x="64" y="124" width="32" height="32" rx="8" fill="#e3f2ee"/>
+  <rect x="73" y="131" width="14" height="18" rx="2" fill="none" stroke="#0a6b5d" stroke-width="1.8"/>
+  <line x1="77" y1="137" x2="84" y2="137" stroke="#0a6b5d" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="77" y1="142" x2="84" y2="142" stroke="#0a6b5d" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="106" y="146" font-size="18" font-weight="700" class="ink">Laporan kunjungan rumah</text>
+  <path d="M536 140 l6 -6 l6 6" fill="none" stroke="#3d5359" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="64" y="184" font-size="12" class="muted">Waktu kunjungan</text>
+  <text x="64" y="204" font-size="14" font-weight="700" class="ink">26 Des 2026 pukul 17.00 WIB, 9,7 jam setelah pulang</text>
+
+  <text x="64" y="236" font-size="12" class="muted">Suhu tubuh</text>
+  <text x="64" y="256" font-size="14" font-weight="700" class="ink">36,4 °C</text>
+
+  <text x="64" y="288" font-size="12" class="muted">Tanda bahaya</text>
+  <text x="64" y="308" font-size="14" font-weight="700" class="ink">Tidak ditemukan</text>
+
+  <text x="64" y="340" font-size="12" class="muted">Hasil</text>
+  <text x="64" y="360" font-size="14" font-weight="700" class="ink">Ada masalah</text>
+
+  <text x="64" y="392" font-size="12" class="muted">Hasil anamnesis</text>
+  <text x="64" y="412" font-size="13" class="ink">Pasien tidak ada keluhan alamat domisili pasien</text>
+  <text x="64" y="430" font-size="13" class="ink">tidak sesuai kelurahan</text>
+
+  <text x="64" y="462" font-size="12" class="muted">Hasil pemeriksaan</text>
+  <text x="64" y="482" font-size="13" class="ink">Pasien tidak ada keluhan alamat domisili pasien</text>
+  <text x="64" y="500" font-size="13" class="ink">tidak sesuai kelurahan</text>
+
+  <text x="64" y="532" font-size="12" class="muted">Tata laksana</text>
+  <text x="64" y="552" font-size="13" class="ink">Koordinasi dengan Bikel wilayah domisili pasien</text>
+
+  <!-- Panel riwayat baru -->
+  <rect x="624" y="100" width="536" height="470" rx="20" class="surface"/>
+  <rect x="624" y="100" width="536" height="470" rx="20" class="line"/>
+
+  <rect x="648" y="124" width="32" height="32" rx="8" fill="#e3f2ee"/>
+  <circle cx="664" cy="140" r="7" fill="none" stroke="#0a6b5d" stroke-width="1.8"/>
+  <path d="M664 136 v4 l3 2" fill="none" stroke="#0a6b5d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="690" y="146" font-size="18" font-weight="700" class="ink">Riwayat kunjungan &amp; wilayah</text>
+  <rect x="1034" y="127" width="66" height="24" rx="12" fill="#fdf0dc"/>
+  <text x="1067" y="143" text-anchor="middle" font-size="11" font-weight="700" fill="#a65f00">Dikoreksi</text>
+  <path d="M1120 140 l6 -6 l6 6" fill="none" stroke="#3d5359" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Garis waktu -->
+  <line x1="666" y1="190" x2="666" y2="368" stroke="#dce5e3" stroke-width="2"/>
+  <circle cx="666" cy="196" r="5" fill="#0a6b5d"/>
+  <circle cx="666" cy="316" r="5" fill="#a65f00"/>
+
+  <text x="686" y="190" font-size="12" class="muted">26 Des 2026 pukul 17.00 WIB</text>
+  <rect x="930" y="178" width="154" height="22" rx="11" fill="#e3f3ea"/>
+  <text x="1007" y="193" text-anchor="middle" font-size="11" font-weight="700" fill="#1d7a4c">Tepat waktu (≤ 48 jam)</text>
+  <text x="686" y="212" font-size="14" font-weight="700" class="ink">Kunjungan rumah selesai</text>
+  <text x="686" y="232" font-size="13" class="muted">Bidan Kelurahan Bulak Banteng · Puskesmas Bulak Banteng</text>
+  <text x="686" y="250" font-size="12" class="muted">9,7 jam setelah pulang · laporan tersimpan</text>
+
+  <text x="686" y="310" font-size="12" class="muted">[tanggal dan jam koreksi dari log tindakan]</text>
+  <text x="686" y="332" font-size="14" font-weight="700" class="ink">Koreksi wilayah oleh Superadmin Dinkes</text>
+  <text x="686" y="352" font-size="13" class="ink">Kel. Bulak Banteng → Kel. Sidotopo Wetan</text>
+  <text x="686" y="370" font-size="13" class="ink">Puskesmas Bulak Banteng → Puskesmas Sidotopo Wetan</text>
+
+  <line x1="648" y1="392" x2="1136" y2="392" class="line"/>
+
+  <text x="648" y="418" font-size="12" class="muted">Alasan koreksi</text>
+  <text x="648" y="438" font-size="13" class="ink">[alasan yang diisi Superadmin saat mengubah kelurahan]</text>
+
+  <rect x="648" y="462" width="488" height="76" rx="12" fill="#e3f2ee"/>
+  <text x="664" y="488" font-size="12" font-weight="700" fill="#064a40">Laporan kunjungan lama tetap tersedia</text>
+  <text x="664" y="508" font-size="12" fill="#064a40">Token kunjungan dan laporan kunjungan tidak diubah.</text>
+  <text x="664" y="526" font-size="12" fill="#064a40">WA penugasan tidak dikirim ulang setelah koreksi.</text>
+
+  <!-- Perbandingan pasien normal -->
+  <text x="40" y="614" font-size="14" font-weight="700" class="ink">Pasien tanpa koreksi (normal)</text>
+  <rect x="40" y="630" width="536" height="162" rx="20" class="surface"/>
+  <rect x="40" y="630" width="536" height="162" rx="20" class="line"/>
+  <text x="64" y="672" font-size="16" font-weight="700" class="ink">Laporan kunjungan rumah</text>
+  <text x="64" y="696" font-size="13" class="muted">Panel riwayat wilayah tidak dirender.</text>
+  <text x="64" y="718" font-size="13" class="muted">Urutan panel dan tampilan tetap seperti sekarang.</text>
+  <text x="64" y="754" font-size="12" class="muted">Tidak ada badge koreksi, sehingga tampilan bersih untuk pasien biasa.</text>
+
+  <!-- Sumber data -->
+  <text x="624" y="614" font-size="14" font-weight="700" class="ink">Data yang ditampilkan</text>
+  <rect x="624" y="630" width="536" height="162" rx="20" class="surface"/>
+  <rect x="624" y="630" width="536" height="162" rx="20" class="line"/>
+  <circle cx="650" cy="658" r="3" fill="#0a6b5d"/>
+  <text x="664" y="663" font-size="13" class="ink">Kunjungan: waktu, bidan, durasi, status tepat waktu/terlambat.</text>
+  <circle cx="650" cy="684" r="3" fill="#0a6b5d"/>
+  <text x="664" y="689" font-size="13" class="ink">Koreksi: aktor, waktu, wilayah lama/baru, alasan.</text>
+  <circle cx="650" cy="710" r="3" fill="#0a6b5d"/>
+  <text x="664" y="715" font-size="13" class="ink">Varian terlambat: badge waspada "Terlambat (&gt; 48 jam)".</text>
+  <circle cx="650" cy="736" r="3" fill="#0a6b5d"/>
+  <text x="664" y="741" font-size="13" class="ink">Tidak menambah tampilan NIK atau nomor WhatsApp.</text>
+  <text x="664" y="766" font-size="12" class="muted">Hanya untuk nakes yang berhak melihat pasien ini.</text>
+
+  <text x="40" y="822" font-size="12" class="muted">Draft desain, belum diimplementasikan. Warna dan komponen mengikuti docs/DESIGN.md.</text>
+</svg>
