@@ -1764,3 +1764,43 @@ test.afterAll(async () => {
   await admin.from("log_notifikasi_wa").delete().in("discharge_id", id);
   await admin.from("tr_discharge").delete().in("id", id);
 });
+
+test("Detail pasien: petunjuk mengikuti batas 48 jam dan peran", async ({ browser }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const [{ data: kel }, { data: rs }] = await Promise.all([
+    admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single(),
+    admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single(),
+  ]);
+  const cap = Date.now();
+  const pasien = (jamLalu: number, i: number) => ({
+    nik: `3578${String(cap + i).slice(-12)}`, nama_ibu: `Petunjuk ${i} ${String(cap).slice(-6)} (UJI E2E)`, alamat_lengkap: "Jl. Uji Petunjuk No. 1",
+    kelurahan_id: kel!.id, no_whatsapp_ibu: "+6281200006666", diagnosis_sebelum_pulang: "Post partum normal",
+    diagnosis_perawatan: "Perawatan luka perineum", rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+    jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10), faskes_kunjungan_ulang: "PUSKESMAS",
+    rs_asal_id: rs!.rumah_sakit_id, bidan_rs_id: rs!.id, waktu_krs: new Date(cap - jamLalu * 3600e3).toISOString(),
+  });
+  const { data: baris, error } = await admin.from("tr_discharge").insert([pasien(72, 1), pasien(1, 2)]).select("id, nama_ibu");
+  expect(error).toBeNull();
+  const lewat = baris!.find((b) => b.nama_ibu.startsWith("Petunjuk 1"))!.id;
+  const baru = baris!.find((b) => b.nama_ibu.startsWith("Petunjuk 2"))!.id;
+  try {
+    for (const [email, teksLewat, teksBaru] of [
+      ["bidan.rs@uji.test", "bidan puskesmas belum melaporkan kunjungan", "pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis"],
+      ["bidan.gundih@uji.test", "Segera kunjungi ibu di rumah", "kunjungi ibu di rumah sebelum batas 48 jam habis"],
+      ["kapus.gundih@uji.test", "Hubungi bidan kelurahan agar ibu segera dikunjungi", "pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis"],
+    ]) {
+      const konteks = await browser.newContext();
+      const page = await konteks.newPage();
+      await masuk(page, email);
+      await page.goto(`/dashboard/pasien/${lewat}`);
+      await expect(page.getByText(teksLewat)).toBeVisible();
+      await expect(page.getByText("sebelum batas 48 jam habis")).toHaveCount(0);
+      await page.goto(`/dashboard/pasien/${baru}`);
+      await expect(page.getByText(teksBaru)).toBeVisible();
+      await expect(page.getByText("Batas 48 jam sudah lewat")).toHaveCount(0);
+      await konteks.close();
+    }
+  } finally {
+    await admin.from("tr_discharge").delete().in("id", [lewat, baru]);
+  }
+});
