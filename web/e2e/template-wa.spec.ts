@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { waAlert48h, waAssign01, waEduPasien, waEmergency, waNomorPasienGagal, waRemind24h } from "../src/lib/wa/template";
+import { rapikanParameter, waAlert48h, waAssign01, waEduPasien, waEmergency, waNomorPasienGagal, waRemind24h } from "../src/lib/wa/template";
 
 // Batas template Meta: tidak berakhir variabel dan setiap variabel wajib punya nilai.
 // Panjang 1024 diperiksa pada template body di WhatsApp Manager, bukan pada pesan
@@ -43,4 +43,12 @@ test("template WhatsApp memenuhi aturan Meta", () => {
     for (const v of p.parameter) expect(v.length).toBeGreaterThan(0);
   }
   expect(pesan[0].teks).toContain("9 Desember 2026");
+});
+
+test("baris baru parameter WhatsApp menjadi pemisah yang terbaca", () => {
+  expect(
+    rapikanParameter("Tanda bahaya nifas :\n-Nyeri kepala hebat\n-Perdarahan banyak\n-Demam > 38"),
+  ).toBe("Tanda bahaya nifas : • Nyeri kepala hebat • Perdarahan banyak • Demam > 38");
+  expect(rapikanParameter("satu\n\ndua")).toBe("satu • dua");
+  expect(rapikanParameter("   ")).toBe("-");
 });
