@@ -24,4 +24,3 @@ drop trigger if exists trg_cegah_pindah_puskesmas_kelurahan on public.m_keluraha
 create trigger trg_cegah_pindah_puskesmas_kelurahan
  before update of puskesmas_id on public.m_kelurahan
  for each row execute function public.cegah_pindah_puskesmas_kelurahan();
-
