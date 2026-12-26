@@ -152,6 +152,13 @@ const PESAN: Record<string, { teks: string; ok: boolean }> = {
   "hard-gagal": { teks: "Hapus permanen gagal. Hanya Superadmin dan hanya untuk data yang sudah dihapus nonaktif.", ok: false },
 };
 
+// Petunjuk saat batas 48 jam sudah lewat dan belum ada laporan kunjungan.
+const LANGKAH_LEWAT_BATAS: Record<string, string> = {
+  BIDAN_KELURAHAN: "Batas 48 jam sudah lewat. Segera kunjungi ibu di rumah, lalu isi laporan kunjungannya.",
+  BIDAN_RS: "Batas 48 jam sudah lewat dan bidan puskesmas belum melaporkan kunjungan. Hubungi ibu untuk menanyakan kondisinya dan mengingatkan jadwal kontrol.",
+};
+const LANGKAH_LEWAT_BATAS_PENGAWAS = "Batas 48 jam sudah lewat. Hubungi bidan kelurahan agar ibu segera dikunjungi dan laporannya diisi.";
+
 type StatusWa = { template_id: string; peran_penerima: string; status_pengiriman: string; kode_error: string | null; jumlah_percobaan: number; created_at: string };
 
 const NAMA_TEMPLATE: Record<string, string> = {
@@ -232,6 +239,7 @@ export default async function DetailPasien({
   ]);
   const riwayatWa = dataWa as StatusWa[] | null;
   const belumDikunjungi = d.status_kunjungan === "PENDING" || d.status_kunjungan === "NOT_VISITED";
+  const lewatBatas = new Date(d.deadline_sla) < new Date();
 
   return (
     <>
@@ -323,9 +331,11 @@ export default async function DetailPasien({
             {alerts.some((a) => !a.is_resolved)
               ? "Langkah berikutnya: tangani tanda bahaya di atas, lalu catat tindakannya."
               : belumDikunjungi
-                ? profil.role === "BIDAN_KELURAHAN"
-                  ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
-                  : "Langkah berikutnya: pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis."
+                ? lewatBatas
+                  ? (LANGKAH_LEWAT_BATAS[profil.role] ?? LANGKAH_LEWAT_BATAS_PENGAWAS)
+                  : profil.role === "BIDAN_KELURAHAN"
+                    ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
+                    : "Langkah berikutnya: pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis."
                 : `Kunjungan rumah selesai. Pantau sampai kontrol ulang ${formatTanggal(d.jadwal_kunjungan_ulang)}.`}
           </p>
           <Linimasa
