@@ -11,7 +11,7 @@ import { Pagination } from "@/components/admin/pagination";
 import { LABEL_ROLE, type PenggunaAdmin } from "@/lib/admin-labels";
 import type { Role } from "@/lib/auth";
 import type { MasterFaskes } from "@/lib/data/master";
-import { jenisFaskesRole } from "@/lib/faskes-akun";
+import { infoFaskesAkun, jenisFaskesRole, type InfoFaskesAkun } from "@/lib/faskes-akun";
 
 const PER_HALAMAN = 20;
 const WAKTU = new Intl.DateTimeFormat("id-ID", {
@@ -20,28 +20,7 @@ const WAKTU = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
 });
 
-function faskesInfo(u: PenggunaAdmin, master: MasterFaskes) {
-  if (u.role === "KEPALA_PUSKESMAS" || u.role === "BIDAN_KOORDINATOR") {
-    const p = master.puskesmas.find((x) => x.id === u.puskesmas_id);
-    return { kunci: p ? `p:${p.id}` : "", label: p?.nama_puskesmas ?? "-", puskesmasId: p?.id ?? null };
-  }
-  if (u.role === "BIDAN_RS") {
-    const r = master.rs.find((x) => x.id === u.rumah_sakit_id);
-    return { kunci: r ? `rs:${r.id}` : "", label: r?.nama_rs ?? "-", puskesmasId: null };
-  }
-  if (u.role === "BIDAN_KELURAHAN") {
-    const k = master.kelurahan.find((x) => x.id === u.kelurahan_id);
-    const p = k ? master.puskesmas.find((x) => x.id === k.puskesmas_id) : undefined;
-    return {
-      kunci: k ? `k:${k.id}` : "",
-      label: k ? `${k.nama_kelurahan} · ${p?.nama_puskesmas ?? "-"}` : "-",
-      puskesmasId: k?.puskesmas_id ?? null,
-    };
-  }
-  return { kunci: "kota", label: "Kota Surabaya", puskesmasId: null };
-}
-
-function cocokFaskes(info: ReturnType<typeof faskesInfo>, filter: string) {
+function cocokFaskes(info: InfoFaskesAkun, filter: string) {
   if (filter.startsWith("p:")) return info.puskesmasId === filter.slice(2);
   return info.kunci === filter;
 }
@@ -239,7 +218,7 @@ export function DaftarAkun({
       if (filterRole && u.role !== filterRole) return false;
       if (filterStatus === "aktif" && !u.is_active) return false;
       if (filterStatus === "nonaktif" && u.is_active) return false;
-      if (filterFaskes && !cocokFaskes(faskesInfo(u, master), filterFaskes)) return false;
+      if (filterFaskes && !cocokFaskes(infoFaskesAkun(u, master), filterFaskes)) return false;
       return true;
     });
   }, [terurut, cari, filterRole, filterFaskes, filterStatus, master]);
@@ -410,7 +389,7 @@ export function DaftarAkun({
                 </thead>
                 <tbody className="divide-y divide-garis/70">
                   {baris.map((u) => {
-                    const f = faskesInfo(u, master);
+                    const f = infoFaskesAkun(u, master);
                     return (
                       <tr key={u.id} className={`transition-colors ${u.id === akunBaruId ? "bg-aman-50/60" : "hover:bg-kapas/50"}`}>
                         <td className="truncate px-1.5 py-1.5 font-semibold" title={u.nama_lengkap}>{u.id === akunBaruId && <span className="mr-1.5 rounded-full bg-aman-50 px-1.5 py-0.5 text-aman">Baru</span>}{u.nama_lengkap}</td>
@@ -453,7 +432,7 @@ export function DaftarAkun({
 
             <div className="space-y-3 lg:hidden">
               {baris.map((u) => {
-                const f = faskesInfo(u, master);
+                const f = infoFaskesAkun(u, master);
                 return (
                   <article key={u.id} className={`rounded-2xl border p-4 ${u.id === akunBaruId ? "border-aman bg-aman-50/40" : "border-garis bg-white"}`}>
                     <div className="flex items-start justify-between gap-3">

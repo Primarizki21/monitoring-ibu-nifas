@@ -143,7 +143,7 @@ async function tugaskanPasienTanpaBidan(bidanId: string) {
   return typeof data === "number" ? data : 0;
 }
 
-const infoTugas = (n: number) => (n ? ` ${n} ibu yang belum punya bidan kini ditugaskan ke akun ini; mereka tampil di dashboard bidan.` : "");
+const infoTugas = (n: number) => (n ? ` ${n} ibu yang belum punya bidan kini sudah ditugaskan ke bidan di puskesmas ini; mereka tampil di dashboard bidan.` : "");
 const peringatanPasien = (n: number) =>
   n ? `Masih ada ${n} pasien aktif (belum dikunjungi) yang tercatat ditugaskan ke akun ini; pindahkan penugasan ke bidan lain.` : undefined;
 
