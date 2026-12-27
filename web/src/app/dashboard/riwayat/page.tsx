@@ -142,12 +142,16 @@ export default async function RiwayatPage({
   }
   const q = await searchParams;
   const bawaan = filterBawaan();
+  const master = await ambilMasterFaskes();
+  const puskesmasSaya =
+    profil.role === "BIDAN_KELURAHAN"
+      ? master.kelurahan.find((k) => k.id === profil.kelurahan_id)?.puskesmas_id
+      : profil.puskesmas_id;
   const rentang = filterTanggalSchema.safeParse({
     mulai: TANGGAL.test(q.mulai ?? "") ? q.mulai : bawaan.mulai,
     selesai: TANGGAL.test(q.selesai ?? "") ? q.selesai : bawaan.selesai,
   });
   const { mulai, selesai } = rentang.success ? rentang.data : bawaan;
-  const kelurahanId = UUID.test(q.kelurahan_id ?? "") ? q.kelurahan_id : undefined;
   const statusKunjungan = (OPSI_STATUS_KUNJUNGAN.some((o) => o.nilai === q.status_kunjungan)
     ? q.status_kunjungan
     : undefined) as StatusKunjungan | undefined;
@@ -159,7 +163,19 @@ export default async function RiwayatPage({
   const urutan = (URUTAN_BIDAN as readonly string[]).includes(q.urut ?? "") ? (q.urut as UrutanBidan) : "perhatian";
   const halamanDiminta = Math.max(1, Number.parseInt(q.page ?? "1", 10) || 1);
   const pkmDiminta =
-    profil.role === "SUPERADMIN_DINKES" && UUID.test(q.puskesmas_id ?? "") ? q.puskesmas_id : undefined;
+    profil.role === "SUPERADMIN_DINKES" && master.puskesmas.some((p) => p.id === q.puskesmas_id)
+      ? q.puskesmas_id
+      : undefined;
+  const kelurahanTersedia =
+    profil.role === "BIDAN_KELURAHAN"
+      ? []
+      : master.kelurahan.filter(
+          (k) =>
+            profil.role === "SUPERADMIN_DINKES"
+              ? !pkmDiminta || k.puskesmas_id === pkmDiminta
+              : !puskesmasSaya || k.puskesmas_id === puskesmasSaya,
+        );
+  const kelurahanId = UUID.test(q.kelurahan_id ?? "") ? q.kelurahan_id : undefined;
   const bidanDiminta = UUID.test(q.bidan_id ?? "") ? q.bidan_id : undefined;
 
   const db = await createClient();
@@ -200,25 +216,11 @@ export default async function RiwayatPage({
     if (dari + 500 >= 5000) terpotong = true;
   }
   const rows = semuaBaris;
-  const master = await ambilMasterFaskes();
-
-  const puskesmasSaya =
-    profil.role === "BIDAN_KELURAHAN"
-      ? master.kelurahan.find((k) => k.id === profil.kelurahan_id)?.puskesmas_id
-      : profil.puskesmas_id;
   const kelurahanTerkunci =
     profil.role === "BIDAN_KELURAHAN"
       ? master.kelurahan.find((k) => k.id === profil.kelurahan_id)?.nama_kelurahan
       : undefined;
-  const opsiKelurahan =
-    profil.role === "BIDAN_KELURAHAN"
-      ? []
-      : master.kelurahan.filter(
-          (k) =>
-            profil.role === "SUPERADMIN_DINKES" ||
-            !puskesmasSaya ||
-            k.puskesmas_id === puskesmasSaya,
-        );
+  const opsiKelurahan = kelurahanTersedia;
   const opsiPuskesmas =
     profil.role === "SUPERADMIN_DINKES"
       ? master.puskesmas.map((p) => ({ id: p.id, nama: p.nama_puskesmas }))
@@ -311,6 +313,7 @@ export default async function RiwayatPage({
           puskesmas={opsiPuskesmas}
           kelurahan={profil.role === "BIDAN_KELURAHAN" ? null : opsiKelurahan.map((k) => ({ id: k.id, nama: k.nama_kelurahan, puskesmas_id: k.puskesmas_id }))}
           kelurahanTerkunci={kelurahanTerkunci}
+          kelurahanTerkunciId={profil.kelurahan_id ?? undefined}
           statusKunjungan={statusKunjungan}
           statusKesehatan={statusKesehatan}
         />

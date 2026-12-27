@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PilihPeriode } from "@/components/pilih-periode";
 import { labelPeriode, periodeAktif } from "@/lib/periode";
+import { UUID } from "@/lib/validasi";
 import {
   LABEL_STATUS_KESEHATAN,
   LABEL_STATUS_KUNJUNGAN,
@@ -37,6 +38,7 @@ export function RiwayatToolbar({
   puskesmas,
   kelurahan,
   kelurahanTerkunci,
+  kelurahanTerkunciId,
   statusKunjungan,
   statusKesehatan,
 }: {
@@ -45,6 +47,7 @@ export function RiwayatToolbar({
   puskesmas: Opsi[] | null;
   kelurahan: OpsiKelurahan[] | null;
   kelurahanTerkunci?: string;
+  kelurahanTerkunciId?: string;
   statusKunjungan?: StatusKunjungan;
   statusKesehatan?: StatusKesehatan;
 }) {
@@ -57,11 +60,16 @@ export function RiwayatToolbar({
   const pkmAktif = puskesmas?.some((p) => p.id === pkmMentah) ? pkmMentah : "";
   const kelurahanTampil = kelurahan?.filter((k) => !pkmAktif || k.puskesmas_id === pkmAktif) ?? [];
   const kelMentah = params.get("kelurahan_id") ?? "";
-  const kelAktif = kelurahanTampil.some((k) => k.id === kelMentah) ? kelMentah : "";
+  const kelAktif = kelurahan && UUID.test(kelMentah) ? kelMentah : "";
+  const kelDiLuarOpsi = Boolean(kelAktif && !kelurahanTampil.some((k) => k.id === kelAktif));
+  const kelurahanOpsi = kelDiLuarOpsi ? [...kelurahanTampil, { id: kelAktif, nama: "Di luar cakupan" }] : kelurahanTampil;
+  const kelDiLuarCakupan =
+    !kelurahan && Boolean(kelurahanTerkunciId) && UUID.test(kelMentah) && kelMentah !== kelurahanTerkunciId;
   const aktif = periodeAktif(mulai, selesai);
   const adaFilter = Boolean(
     pkmAktif ||
       kelAktif ||
+      kelDiLuarCakupan ||
       statusKunjungan ||
       statusKesehatan ||
       params.has("mulai") ||
@@ -91,11 +99,15 @@ export function RiwayatToolbar({
   }
 
   const pkmNama = pkmAktif ? puskesmas?.find((p) => p.id === pkmAktif)?.nama : undefined;
-  const kelNama = kelAktif ? kelurahan?.find((k) => k.id === kelAktif)?.nama : undefined;
+  const kelNama = kelAktif ? (kelurahan?.find((k) => k.id === kelAktif)?.nama ?? "Di luar cakupan") : undefined;
   const cakupan = [
     labelPeriode(mulai, selesai),
     ...(puskesmas ? [pkmNama ?? "Semua puskesmas"] : []),
-    kelurahan ? (kelNama ?? "Semua kelurahan") : (kelurahanTerkunci ?? "Semua kelurahan"),
+    kelurahan
+      ? (kelNama ?? "Semua kelurahan")
+      : kelDiLuarCakupan
+        ? "Di luar cakupan"
+        : (kelurahanTerkunci ?? "Semua kelurahan"),
     statusKunjungan ? LABEL_STATUS_KUNJUNGAN[statusKunjungan] : "Semua status kunjungan",
     statusKesehatan ? LABEL_STATUS_KESEHATAN[statusKesehatan] : "Semua status kesehatan",
   ];
@@ -142,7 +154,7 @@ export function RiwayatToolbar({
               className="input min-h-11 w-full py-2 text-base"
             >
               <option value="">Semua kelurahan</option>
-              {kelurahanTampil.map((k) => (
+              {kelurahanOpsi.map((k) => (
                 <option key={k.id} value={k.id}>{k.nama}</option>
               ))}
             </select>
