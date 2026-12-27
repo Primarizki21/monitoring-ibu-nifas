@@ -5,9 +5,7 @@ import { Search } from "lucide-react";
 import { Field } from "@/components/form";
 import { PilihCari } from "@/components/pilih-cari";
 import { ModalForm, type ActionState } from "@/components/admin/modal-form";
-import { Pagination } from "@/components/pagination";
-
-const PER_HALAMAN = 20;
+import { Pagination, PER_HALAMAN } from "@/components/pagination";
 
 type Puskesmas = { id: string; nama_puskesmas: string; kecamatan: string; no_telp_operasional: string | null };
 type Rs = { id: string; nama_rs: string; tipe_rs: string | null; kecamatan: string | null; alamat_rs: string | null };
