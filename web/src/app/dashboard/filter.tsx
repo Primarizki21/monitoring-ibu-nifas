@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, Search } from "lucide-react";
+import { PilihPeriode } from "@/components/pilih-periode";
 import type { Kategori, Metrics } from "@/lib/data/dashboard";
+import { LABEL_PERIODE, formatTanggal, periodeAktif } from "@/lib/periode";
 
 type Opsi = { id: string; nama: string };
 
@@ -19,57 +21,6 @@ export const OPSI_KATEGORI: { kategori?: Kategori; label: string; kunci: keyof M
   { kategori: "meninggal", label: "Meninggal", kunci: "meninggal" },
   { kategori: "sehat", label: "Sehat", kunci: "sehat" },
 ];
-
-const PRESET_PERIODE = ["7", "30", "bulan_ini", "bulan_lalu"] as const;
-type PresetPeriode = (typeof PRESET_PERIODE)[number];
-
-const LABEL_PERIODE: Record<PresetPeriode, string> = {
-  "7": "7 hari terakhir",
-  "30": "30 hari terakhir",
-  bulan_ini: "Bulan ini",
-  bulan_lalu: "Bulan lalu",
-};
-
-const HARI = 86_400_000;
-
-function tanggalHariIniWIB() {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-}
-
-function tanggalBergeser(tanggal: string, jumlahHari: number) {
-  const [tahun, bulan, hari] = tanggal.split("-").map(Number);
-  return new Date(Date.UTC(tahun, bulan - 1, hari + jumlahHari)).toISOString().slice(0, 10);
-}
-
-function rentangPeriode(periode: PresetPeriode) {
-  const hariIni = tanggalHariIniWIB();
-  if (periode === "7") return { mulai: tanggalBergeser(hariIni, -6), selesai: hariIni };
-  if (periode === "30") return { mulai: tanggalBergeser(hariIni, -29), selesai: hariIni };
-  const [tahun, bulan] = hariIni.split("-").map(Number);
-  if (periode === "bulan_ini") {
-    return { mulai: `${tahun}-${String(bulan).padStart(2, "0")}-01`, selesai: hariIni };
-  }
-  const awalLalu = new Date(Date.UTC(tahun, bulan - 2, 1)).toISOString().slice(0, 10);
-  const akhirLalu = new Date(Date.UTC(tahun, bulan - 1, 0)).toISOString().slice(0, 10);
-  return { mulai: awalLalu, selesai: akhirLalu };
-}
-
-function periodeAktif(mulai: string, selesai: string): PresetPeriode | "custom" {
-  const preset = PRESET_PERIODE.find((p) => {
-    const r = rentangPeriode(p);
-    return r.mulai === mulai && r.selesai === selesai;
-  });
-  return preset ?? "custom";
-}
-
-function formatTanggal(tanggal: string) {
-  return new Date(`${tanggal}T00:00:00+07:00`).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  });
-}
 
 // Filter satu baris di atas dashboard. Mengubah URL -> server merender ulang data tanpa muat ulang halaman.
 export function FilterDashboard({
@@ -88,29 +39,18 @@ export function FilterDashboard({
   kelurahan: (Opsi & { puskesmas_id: string })[] | null;
   kategori?: Kategori;
   metrics?: Metrics;
-   cari?: string;
-   onCari?: (nilai: string) => void;
+  cari?: string;
+  onCari?: (nilai: string) => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [memuat, startTransition] = useTransition();
   const aktif = periodeAktif(mulai, selesai);
-  const [kustomBuka, setKustomBuka] = useState(aktif === "custom");
-  const [dari, setDari] = useState(mulai);
-  const [sampai, setSampai] = useState(selesai);
-  const [galat, setGalat] = useState("");
-
-  useEffect(() => {
-    setDari(mulai);
-    setSampai(selesai);
-  }, [mulai, selesai]);
 
   const pkmAktif = params.get("puskesmas_id") ?? "";
   const kelAktif = params.get("kelurahan_id") ?? "";
   const kelurahanTampil = kelurahan?.filter((k) => !pkmAktif || k.puskesmas_id === pkmAktif) ?? [];
-  const tampilKustom = kustomBuka || aktif === "custom";
-  const nilaiPeriode = tampilKustom ? "custom" : aktif;
   const cariAktif = cari?.trim() ?? "";
   const adaFilter = Boolean(kategori || pkmAktif || kelAktif || params.has("start_date") || params.has("end_date") || cariAktif);
 
@@ -124,51 +64,7 @@ export function FilterDashboard({
     startTransition(() => router.replace(`${pathname}?${p}`, { scroll: false }));
   }
 
-  function pilihPeriode(nilai: string) {
-    setGalat("");
-    if (nilai === "custom") {
-      setDari(mulai);
-      setSampai(selesai);
-      setKustomBuka(true);
-      return;
-    }
-    const preset = PRESET_PERIODE.find((p) => p === nilai);
-    if (!preset) return;
-    setKustomBuka(false);
-    const r = rentangPeriode(preset);
-    // 30 hari terakhir adalah default: hapus parameter agar rentangnya mengikuti hari ini.
-    ubah(preset === "30" ? { start_date: undefined, end_date: undefined } : { start_date: r.mulai, end_date: r.selesai });
-  }
-
-  function terapkanTanggal() {
-    if (!dari || !sampai) {
-      setGalat("Isi tanggal Dari dan Sampai.");
-      return;
-    }
-    if (dari > sampai) {
-      setGalat("Tanggal Dari tidak boleh setelah tanggal Sampai.");
-      return;
-    }
-    const selisih = (Date.parse(sampai) - Date.parse(dari)) / HARI;
-    if (selisih > 366) {
-      setGalat("Rentang maksimal 366 hari.");
-      return;
-    }
-    setGalat("");
-    setKustomBuka(true);
-    ubah({ start_date: dari, end_date: sampai });
-  }
-
-  function batalkanTanggal() {
-    setDari(mulai);
-    setSampai(selesai);
-    setGalat("");
-    setKustomBuka(false);
-  }
-
   function hapusFilter() {
-    setGalat("");
-    setKustomBuka(false);
     onCari?.("");
     ubah({
       start_date: undefined,
@@ -264,57 +160,22 @@ export function FilterDashboard({
           </div>
         )}
 
-        <div className="flex flex-col gap-1 text-sm font-semibold text-tinta-redup sm:flex-row sm:items-center sm:gap-2">
-          <label htmlFor="filter-periode">Periode KRS</label>
-          <select
-            id="filter-periode"
-            value={nilaiPeriode}
-            onChange={(e) => pilihPeriode(e.target.value)}
-            className="input min-h-11 w-auto max-w-full py-2 text-base"
-          >
-            {PRESET_PERIODE.map((p) => (
-              <option key={p} value={p}>{LABEL_PERIODE[p]}</option>
-            ))}
-            <option value="custom">Pilih tanggal...</option>
-          </select>
-        </div>
-
         {memuat && <LoaderCircle className="mb-2.5 size-5 animate-spin text-selat" aria-label="Memuat data" />}
-      </div>
 
-      {tampilKustom && (
-        <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-garis bg-white p-3">
-          <label className="flex flex-col gap-1 text-sm font-semibold text-tinta-redup">
-            Dari tanggal
-            <input
-              type="date"
-              value={dari}
-              max={sampai || undefined}
-              onChange={(e) => setDari(e.target.value)}
-              className="input min-h-11 w-auto py-2 text-base"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold text-tinta-redup">
-            Sampai tanggal
-            <input
-              type="date"
-              value={sampai}
-              min={dari || undefined}
-              onChange={(e) => setSampai(e.target.value)}
-              className="input min-h-11 w-auto py-2 text-base"
-            />
-          </label>
-          <button type="button" onClick={terapkanTanggal} className="btn-primary min-h-11 px-5 py-2 text-base">
-            Tampilkan
-          </button>
-          {aktif !== "custom" && (
-            <button type="button" onClick={batalkanTanggal} className="min-h-11 rounded-xl px-2 text-sm font-semibold text-selat underline">
-              Batalkan
-            </button>
-          )}
-          {galat && <p role="alert" className="w-full text-sm font-medium text-bahaya">{galat}</p>}
-        </div>
-      )}
+        <PilihPeriode
+          mulai={mulai}
+          selesai={selesai}
+          className="flex flex-col gap-1 text-sm font-semibold text-tinta-redup sm:flex-row sm:items-center sm:gap-2"
+          panelClassName="w-full"
+          onUbah={(rentang) =>
+            ubah(
+              rentang
+                ? { start_date: rentang.mulai, end_date: rentang.selesai }
+                : { start_date: undefined, end_date: undefined },
+            )
+          }
+        />
+      </div>
 
       {adaFilter && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tinta-redup">
