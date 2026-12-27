@@ -1,21 +1,25 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+export const PER_HALAMAN = 20;
+
 const KELAS_TOMBOL =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-garis bg-white px-3.5 text-xs font-semibold text-selat-tua transition-colors hover:bg-selat-50 disabled:cursor-not-allowed disabled:opacity-45";
 
 export function Pagination({
   halaman,
   total,
-  perHalaman = 20,
+  perHalaman = PER_HALAMAN,
   onHalaman,
   hrefHalaman,
+  className = "pt-4",
 }: {
   halaman: number;
   total: number;
   perHalaman?: number;
   onHalaman?: (halaman: number) => void;
   hrefHalaman?: (halaman: number) => string;
+  className?: string;
 }) {
   const totalHalaman = Math.max(1, Math.ceil(total / perHalaman));
   const aman = Math.min(Math.max(1, halaman), totalHalaman);
@@ -25,7 +29,7 @@ export function Pagination({
   const bisaMaju = aman < totalHalaman;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+    <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`.trim()}>
       <p className="text-xs text-tinta-redup">
         {mulai}–{akhir} dari {total}
       </p>

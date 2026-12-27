@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import { Field } from "@/components/form";
 import { PilihCari } from "@/components/pilih-cari";
 import { ModalForm, type ActionState } from "@/components/admin/modal-form";
-import { Pagination } from "@/components/admin/pagination";
+import { Pagination } from "@/components/pagination";
 
 const PER_HALAMAN = 20;
 
