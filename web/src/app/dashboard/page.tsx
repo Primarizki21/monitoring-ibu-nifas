@@ -42,7 +42,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     tab === "data"
       ? ambilDaftarPasien(db, filter, { halaman: halamanDiminta, perHalaman: PER_HALAMAN, kategori, cari, sertakanToken: token })
       : Promise.resolve({ rows: [], total: 0 }),
-    ambilAntreanKunjungan(db, filter, token),
+    ambilAntreanKunjungan(db, filter, { fokusBidanId: token ? profil.id : undefined, sertakanToken: token }),
     ambilAlertAktif(db),
     ambilMasterFaskes(),
     ambilUpayaTerakhir(db),

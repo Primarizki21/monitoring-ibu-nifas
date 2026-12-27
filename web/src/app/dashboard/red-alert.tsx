@@ -4,12 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { tautanWaIbu } from "@/lib/wa/tautan";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import { Phone, Siren, Volume2, VolumeX } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import type { AlertAktif } from "@/lib/data/dashboard";
 import { formatWaktu } from "@/lib/wa/template";
-import { butir, daftar } from "@/components/gerak";
 
 // Nada pendek untuk alert baru. Dibuat saat dipanggil agar tidak ada aset audio
 // dan tidak menahan AudioContext saat tidak ada alert.
@@ -40,14 +37,22 @@ function bunyiAlarm() {
 export function useDataLangsung() {
   const router = useRouter();
   useEffect(() => {
-    const supabase = createClient();
-    const kanal = supabase
-      .channel("dashboard-nifas")
-      .on("postgres_changes", { event: "*", schema: "public", table: "tr_emergency_alert" }, () => router.refresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "tr_discharge" }, () => router.refresh())
-      .subscribe();
+    let aktif = true;
+    let hentikan: (() => void) | undefined;
+    // Klien Supabase (±71 kB) dimuat setelah halaman tampil agar tidak menahan hidrasi awal.
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      if (!aktif) return;
+      const supabase = createClient();
+      const kanal = supabase
+        .channel("dashboard-nifas")
+        .on("postgres_changes", { event: "*", schema: "public", table: "tr_emergency_alert" }, () => router.refresh())
+        .on("postgres_changes", { event: "*", schema: "public", table: "tr_discharge" }, () => router.refresh())
+        .subscribe();
+      hentikan = () => supabase.removeChannel(kanal);
+    });
     return () => {
-      supabase.removeChannel(kanal);
+      aktif = false;
+      hentikan?.();
     };
   }, [router]);
 }
@@ -91,9 +96,9 @@ export function RedAlert({ alerts }: { alerts: AlertAktif[] }) {
           <span className="hidden sm:inline">Alarm {bunyiAktif ? "aktif" : "mati"}</span>
         </button>
       </div>
-      <motion.ul variants={daftar} initial="awal" animate="tampil" className="mt-5 grid gap-3 md:grid-cols-2">
+      <ul className="mt-5 grid gap-3 md:grid-cols-2">
         {alerts.slice(0, 4).map((a) => (
-          <motion.li variants={butir} key={a.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 text-tinta">
+          <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 text-tinta">
             <div className="min-w-0 flex-1">
               <p className="font-bold">{a.discharge?.nama_ibu}</p>
               <p className="text-sm font-medium text-bahaya">{a.jenis_masalah}</p>
@@ -113,9 +118,9 @@ export function RedAlert({ alerts }: { alerts: AlertAktif[] }) {
                 </Link>
               </div>
             )}
-          </motion.li>
+          </li>
         ))}
-      </motion.ul>
+      </ul>
       {alerts.length > 4 && <p className="mt-3 text-sm text-white/85">dan {alerts.length - 4} ibu lainnya</p>}
     </section>
   );
@@ -123,20 +128,14 @@ export function RedAlert({ alerts }: { alerts: AlertAktif[] }) {
 
 // Penanda mengambang di tab lain, supaya peringatan tidak terlupa saat membaca data.
 export function PilBahaya({ jumlah, href }: { jumlah: number; href: string }) {
+  if (jumlah <= 0) return null;
   return (
-    <AnimatePresence>
-      {jumlah > 0 && (
-        <motion.a
-          href={href}
-          initial={{ y: 40, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 40, opacity: 0 }}
-          className="fixed bottom-20 right-4 z-30 inline-flex min-h-11 items-center gap-2 rounded-full bg-bahaya py-2.5 pl-3 pr-4 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgb(196_43_60/0.7)] sm:bottom-6"
-        >
-          <Siren className="size-4.5" aria-hidden="true" />
-          {jumlah} tanda bahaya
-        </motion.a>
-      )}
-    </AnimatePresence>
+    <a
+      href={href}
+      className="fixed bottom-20 right-4 z-30 inline-flex min-h-11 items-center gap-2 rounded-full bg-bahaya py-2.5 pl-3 pr-4 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgb(196_43_60/0.7)] transition-transform active:scale-[0.97] sm:bottom-6"
+    >
+      <Siren className="size-4.5" aria-hidden="true" />
+      {jumlah} tanda bahaya
+    </a>
   );
 }

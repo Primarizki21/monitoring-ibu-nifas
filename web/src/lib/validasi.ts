@@ -1,10 +1,8 @@
 import { z } from "zod";
+import { ALASAN_GAGAL, hariIniWib, TANGGAL, UUID, type AlasanGagal } from "@/lib/validasi-dasar";
 
-export const TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
-
-// Tanggal hari ini menurut WIB (YYYY-MM-DD), dipakai klien & server.
-export const hariIniWib = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export { ALASAN_GAGAL, hariIniWib, TANGGAL, UUID };
+export type { AlasanGagal };
 
 // Rentang filter dashboard: tanggal WIB, maksimal 366 hari agar RPC tetap ringan.
 export const filterTanggalSchema = z
@@ -72,15 +70,6 @@ export const kunjunganSchema = z.object({
     .date({ error: "Pilih tanggal" })
     .refine((t) => t >= hariIniWib(), "Jadwal kontrol tidak boleh tanggal yang sudah lewat"),
 });
-
-// Kunjungan yang tidak bertemu ibu: hanya catatan, tidak menutup tugas kunjungan.
-export const ALASAN_GAGAL = {
-  TIDAK_DI_RUMAH: "Ibu tidak ada di rumah",
-  ALAMAT_TIDAK_DITEMUKAN: "Alamat tidak ditemukan",
-  PINDAH_ALAMAT: "Ibu sudah pindah alamat",
-  LAINNYA: "Alasan lain",
-} as const;
-export type AlasanGagal = keyof typeof ALASAN_GAGAL;
 
 export const tidakBertemuSchema = z
   .object({

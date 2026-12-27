@@ -7,13 +7,12 @@ import { Field } from "@/components/form";
 import { InputSandi } from "@/components/input-sandi";
 import { PilihCari } from "@/components/pilih-cari";
 import { ModalForm, type ActionState } from "@/components/admin/modal-form";
-import { Pagination } from "@/components/pagination";
+import { Pagination, PER_HALAMAN } from "@/components/pagination";
 import { LABEL_ROLE, type PenggunaAdmin } from "@/lib/admin-labels";
 import type { Role } from "@/lib/auth";
 import type { MasterFaskes } from "@/lib/data/master";
 import { infoFaskesAkun, jenisFaskesRole, type InfoFaskesAkun } from "@/lib/faskes-akun";
 
-const PER_HALAMAN = 20;
 const WAKTU = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "short",
   timeStyle: "short",

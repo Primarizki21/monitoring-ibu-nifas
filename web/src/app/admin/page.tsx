@@ -7,7 +7,7 @@ import { Header } from "@/components/header";
 import { DaftarAkun } from "@/components/admin/daftar-akun";
 import { TindakanToolbar } from "@/components/admin/tindakan-toolbar";
 import { TambahForm, type FormTambah } from "@/components/admin/tambah-form";
-import { Pagination } from "@/components/pagination";
+import { Pagination, PER_HALAMAN } from "@/components/pagination";
 import type { ActionState } from "@/components/admin/modal-form";
 import { LABEL_AKSI, LABEL_TARGET, type AuditAdmin, type PenggunaAdmin } from "@/lib/admin-labels";
 import { catatAudit } from "@/lib/audit";
@@ -21,7 +21,6 @@ import { adminAkunEditSchema, adminAkunSchema, adminKelurahanSchema, adminPuskes
 
 export const metadata = { title: "Master faskes & akun — SI-NIFA" };
 
-const PER_HALAMAN_TINDAKAN = 20;
 const FORM_TAMBAH: FormTambah[] = ["akun", "puskesmas", "rs", "kelurahan"];
 type RingkasanPasienAktifBidan = { bidan_id: string; jumlah: number };
 
@@ -368,7 +367,7 @@ export default async function AdminPage({
   if (atarget) auditQuery = auditQuery.eq("target_tabel", atarget);
   auditQuery = auditQuery
     .order("created_at", { ascending: false })
-    .range((halamanAudit - 1) * PER_HALAMAN_TINDAKAN, halamanAudit * PER_HALAMAN_TINDAKAN - 1);
+    .range((halamanAudit - 1) * PER_HALAMAN, halamanAudit * PER_HALAMAN - 1);
 
   const admin = createAdminClient();
   const [master, { data }, auditHasil, aktorHasil, cron, pengirim, { count: jumlahWaGagal }, ringkasanAktif] = await Promise.all([
@@ -396,7 +395,7 @@ export default async function AdminPage({
   );
   const audit = auditHasil.data ?? [];
   const totalAudit = auditHasil.count ?? 0;
-  const totalHalamanAudit = Math.max(1, Math.ceil(totalAudit / PER_HALAMAN_TINDAKAN));
+  const totalHalamanAudit = Math.max(1, Math.ceil(totalAudit / PER_HALAMAN));
   if (halamanAudit > totalHalamanAudit) redirect(hrefHalamanAudit(1));
   const aktorOptions = ((aktorHasil.data as string[] | null) ?? [])
     .filter(Boolean)
@@ -562,7 +561,7 @@ export default async function AdminPage({
             <Pagination
               halaman={halamanAudit}
               total={totalAudit}
-              perHalaman={PER_HALAMAN_TINDAKAN}
+              perHalaman={PER_HALAMAN}
               hrefHalaman={hrefHalamanAudit}
             />
           </div>

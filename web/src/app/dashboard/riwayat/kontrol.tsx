@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PilihPeriode } from "@/components/pilih-periode";
 import { labelPeriode, periodeAktif } from "@/lib/periode";
-import { UUID } from "@/lib/validasi";
+import { UUID } from "@/lib/validasi-dasar";
 import {
   LABEL_STATUS_KESEHATAN,
   LABEL_STATUS_KUNJUNGAN,

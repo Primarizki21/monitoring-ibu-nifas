@@ -49,6 +49,14 @@ export type OpsiDaftarPasien = {
 
 export type HasilDaftarPasien = { rows: BarisPasien[]; total: number };
 
+export type RingkasanAntrean = {
+  tampil: BarisPasien[];
+  jumlah: number;
+  mendesak: number;
+  tanpaBidan: number;
+  milikRekan: number;
+};
+
 export type AlertAktif = {
   id: string;
   jenis_masalah: string;
@@ -214,21 +222,62 @@ export async function ambilDaftarPasien(db: SupabaseClient, f: Filter, opsi: Ops
   return { rows, total: count ?? 0 };
 }
 
-// Antrean kunjungan tidak dibatasi filter tanggal: pasien yang belum dikunjungi tetap tampil
-// meski pulang sebelum rentang dashboard (paling mendesak/terlambat di atas).
-export async function ambilAntreanKunjungan(db: SupabaseClient, f: Filter, sertakanToken = false): Promise<BarisPasien[]> {
+const JAM_MS = 3_600_000;
+
+function queryAntrean(
+  db: SupabaseClient,
+  f: Filter,
+  fokusBidanId: string | undefined,
+  kolom: string,
+  opsi?: { count: "exact"; head: boolean },
+) {
   let q = db
     .from("tr_discharge")
-    .select(sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN)
+    .select(kolom, opsi)
     .is("dihapus_pada", null)
     .in("status_kunjungan", ["PENDING", "NOT_VISITED"]);
   if (f.puskesmas_id) q = q.eq("puskesmas_id", f.puskesmas_id);
   if (f.kelurahan_id) q = q.eq("kelurahan_id", f.kelurahan_id);
-  const { data, error } = await q.order("deadline_sla", { ascending: true }).limit(500).returns<BarisPasien[]>();
-  if (error) throw error;
-  const rows = data ?? [];
+  if (fokusBidanId) q = q.eq("bidan_kelurahan_id", fokusBidanId);
+  return q;
+}
+
+// Antrean kunjungan tidak dibatasi filter tanggal: pasien yang belum dikunjungi tetap tampil
+// meski pulang sebelum rentang dashboard (paling mendesak/terlambat di atas).
+// Halaman hanya butuh 6 baris teratas + hitungan; jangan kirim seluruh antrean ke browser.
+export async function ambilAntreanKunjungan(
+  db: SupabaseClient,
+  f: Filter,
+  opsi: { fokusBidanId?: string; sertakanToken?: boolean } = {},
+): Promise<RingkasanAntrean> {
+  const { fokusBidanId, sertakanToken = false } = opsi;
+  const hitung = (fokus: string | undefined) => queryAntrean(db, f, fokus, "id", { count: "exact", head: true });
+  const [utama, seluruh, mendesak, tanpaBidan, tampil] = await Promise.all([
+    hitung(fokusBidanId),
+    fokusBidanId ? hitung(undefined) : Promise.resolve(null),
+    hitung(fokusBidanId).lt("deadline_sla", new Date(Date.now() + 12 * JAM_MS).toISOString()),
+    fokusBidanId ? Promise.resolve(null) : hitung(undefined).is("bidan_kelurahan_id", null),
+    queryAntrean(db, f, fokusBidanId, sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN)
+      .order("deadline_sla", { ascending: true })
+      .limit(6)
+      .returns<BarisPasien[]>(),
+  ]);
+  if (utama.error) throw utama.error;
+  if (seluruh?.error) throw seluruh.error;
+  if (mendesak.error) throw mendesak.error;
+  if (tanpaBidan?.error) throw tanpaBidan.error;
+  if (tampil.error) throw tampil.error;
+  const rows = tampil.data ?? [];
   await dekripsiWaPasien(db, rows);
-  return rows;
+  const jumlah = utama.count ?? 0;
+  const total = seluruh?.count ?? jumlah;
+  return {
+    tampil: rows,
+    jumlah,
+    mendesak: mendesak.count ?? 0,
+    tanpaBidan: tanpaBidan?.count ?? 0,
+    milikRekan: Math.max(0, total - jumlah),
+  };
 }
 
 // Ekspor butuh seluruh baris, bukan satu halaman. PostgREST membatasi jumlah baris

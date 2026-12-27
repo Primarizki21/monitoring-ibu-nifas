@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CircleAlert } from "lucide-react";
+import { Gerak } from "@/components/gerak";
 import { JendelaAplikasi } from "@/components/landing/jendela";
 import { Logo } from "@/components/aset/logo";
 import { halamanAwal, type Profil } from "@/lib/auth";
@@ -150,7 +151,9 @@ export default async function LoginPage({
           Rumah sakit, Puskesmas, dan bidan kelurahan di Surabaya memantau ibu nifas dari satu tempat, dari hari kepulangan sampai kontrol ulang.
         </p>
         <div className="mt-8">
-          <JendelaAplikasi />
+          <Gerak>
+            <JendelaAplikasi />
+          </Gerak>
         </div>
       </section>
     </main>
