@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { tautanWaIbu } from "@/lib/wa/tautan";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import {
   Activity,
@@ -28,6 +27,7 @@ import {
 import { IlustrasiRumah } from "@/components/aset/ilustrasi";
 import { Badge } from "@/components/badge";
 import { Angka, butir, daftar } from "@/components/gerak";
+import { Pagination, PER_HALAMAN } from "@/components/pagination";
 import { SlaRing } from "@/components/sla-ring";
 import type { Role } from "@/lib/auth";
 import { KATEGORI, type AlertAktif, type BarisPasien, type Kategori, type Metrics, type TitikGrafik } from "@/lib/data/dashboard";
@@ -55,6 +55,7 @@ export type DataTampilan = {
   chart_series: TitikGrafik[];
   pasien: BarisPasien[];
   totalPasien: number;
+  halaman: number;
   antrean: BarisPasien[];
   upaya: UpayaTerakhir;
   alerts: AlertAktif[];
@@ -104,16 +105,18 @@ function persen(n: number, total: number) {
   return total ? `${((n / total) * 100).toFixed(1).replace(".", ",")}%` : "–";
 }
 
-// Tab & kategori hanya mengubah URL lewat history.pushState: tanpa request ke server, jadi instan.
-function Pindah({ href, ...props }: React.ComponentProps<"a"> & { href: string }) {
+// Navigasi tab/kartu memakai router agar halaman Data meminta data terbaru ke server.
+function Pindah({ href, onClick, ...props }: React.ComponentProps<"a"> & { href: string }) {
+  const router = useRouter();
   return (
     <a
       href={href}
       {...props}
       onClick={(e) => {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        onClick?.(e);
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        window.history.pushState(null, "", href);
+        router.push(href);
       }}
     />
   );
@@ -130,10 +133,7 @@ export function TampilanDashboard(data: DataTampilan) {
   const tab: Tab = t === "data" || t === "laporan" ? t : "hari-ini";
   const k = sp.get("kategori");
   const kategori = tab === "data" && k && k in KATEGORI ? (k as Kategori) : undefined;
-  // shortcut: kategori disaring di browser dari maksimal 500 pasien terbaru; pindahkan ke server bila data periode > 500.
-  const pasien = kategori ? data.pasien.filter((p) => p[KATEGORI[kategori][0]] === KATEGORI[kategori][1]) : data.pasien;
-  const d: Tampil = { ...data, tab, kategori, pasien, params: Object.fromEntries(sp) };
-  const [cari, setCari] = useState("");
+  const d: Tampil = { ...data, tab, kategori, params: Object.fromEntries(sp) };
 
   return (
     <main id="isi" className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:pb-16 sm:pt-10">
@@ -145,13 +145,13 @@ export function TampilanDashboard(data: DataTampilan) {
       </header>
 
       <nav className="mt-6 flex gap-1 overflow-x-auto border-b border-garis sm:gap-4" aria-label="Tampilan dashboard">
-        <TabLink href={tautan(d.params, { tab: undefined, kategori: undefined })} aktif={tab === "hari-ini"} ikon={ListChecks}>
+        <TabLink href={tautan(d.params, { tab: undefined, kategori: undefined, page: undefined, cari: undefined })} aktif={tab === "hari-ini"} ikon={ListChecks}>
           Hari ini
         </TabLink>
         <TabLink href={tautan(d.params, { tab: "data" })} aktif={tab === "data"} ikon={Users}>
           Data ibu nifas
         </TabLink>
-        <TabLink href={tautan(d.params, { tab: "laporan", kategori: undefined })} aktif={tab === "laporan"} ikon={BarChart3}>
+        <TabLink href={tautan(d.params, { tab: "laporan", kategori: undefined, page: undefined, cari: undefined })} aktif={tab === "laporan"} ikon={BarChart3}>
           Laporan
         </TabLink>
       </nav>
@@ -165,14 +165,12 @@ export function TampilanDashboard(data: DataTampilan) {
             kelurahan={d.kelurahan}
             kategori={tab === "data" ? d.kategori : undefined}
             metrics={tab === "data" ? d.metrics : undefined}
-            cari={tab === "data" ? cari : undefined}
-            onCari={tab === "data" ? setCari : undefined}
           />
         </div>
       )}
 
       <div key={tab} className="mt-6 space-y-6">
-        {tab === "hari-ini" ? <HariIni {...d} /> : tab === "data" ? <TabData {...d} cari={cari} /> : <Laporan {...d} />}
+        {tab === "hari-ini" ? <HariIni {...d} /> : tab === "data" ? <TabData {...d} /> : <Laporan {...d} />}
       </div>
 
       {tab !== "hari-ini" && (
@@ -250,7 +248,7 @@ function HariIni(d: Tampil) {
           {bidanKel && milikRekan > 0 && (
             <p className="text-sm text-tinta-redup">
               {milikRekan} ibu lain di puskesmas Anda sedang ditangani rekan bidan.{" "}
-              <Pindah href={tautan(d.params, { tab: "data", kategori: "menunggu" })} className="tautan">
+              <Pindah href={tautan(d.params, { tab: "data", kategori: "menunggu", page: undefined, cari: undefined })} className="tautan">
                 Lihat semua
               </Pindah>
             </p>
@@ -304,7 +302,7 @@ function HariIni(d: Tampil) {
             </div>
           )}
           {antrean.length > 6 && (
-            <Pindah href={tautan(d.params, { tab: "data", kategori: "menunggu" })} className="tautan mt-4 inline-flex min-h-11 items-center">
+            <Pindah href={tautan(d.params, { tab: "data", kategori: "menunggu", page: undefined, cari: undefined })} className="tautan mt-4 inline-flex min-h-11 items-center">
               Lihat {antrean.length - 6} ibu lainnya yang menunggu
             </Pindah>
           )}
@@ -389,7 +387,7 @@ function Laporan(d: Tampil) {
       <motion.section variants={daftar} initial="awal" animate="tampil" aria-label="Indikator utama" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {daftarIndikator(m).map((k, i) => (
           <motion.div variants={butir} key={k.judul} whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
-            <Pindah href={tautan(d.params, { tab: "data", kategori: k.kategori })} className="panel flex h-full flex-col rounded-2xl p-4">
+            <Pindah href={tautan(d.params, { tab: "data", kategori: k.kategori, page: undefined, cari: undefined })} className="panel flex h-full flex-col rounded-2xl p-4">
               <span className={`grid size-9 place-items-center rounded-xl ${WARNA[k.warna]}`} aria-hidden="true">
                 <k.ikon className="size-5" />
               </span>
@@ -403,7 +401,7 @@ function Laporan(d: Tampil) {
           </motion.div>
         ))}
         <motion.div variants={butir} whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
-          <Pindah href={tautan(d.params, { tab: "data", kategori: undefined })} className="flex h-full flex-col rounded-2xl bg-tinta p-4 text-white">
+          <Pindah href={tautan(d.params, { tab: "data", kategori: undefined, page: undefined, cari: undefined })} className="flex h-full flex-col rounded-2xl bg-tinta p-4 text-white">
             <span className="grid size-9 place-items-center rounded-xl bg-white/10" aria-hidden="true">
               <FileText className="size-5" />
             </span>
@@ -429,16 +427,18 @@ function Laporan(d: Tampil) {
 }
 
 // Tab data: seluruh ibu nifas, bisa dipersempit per kategori.
-function TabData(d: Tampil & { cari: string }) {
+function TabData(d: Tampil) {
   const aktif = OPSI_KATEGORI.find((c) => c.kategori === d.kategori) ?? OPSI_KATEGORI[0];
   return (
     <DaftarPasien
       pasien={d.pasien}
+      total={d.totalPasien}
+      halaman={d.halaman}
       role={d.role}
       idSaya={d.idSaya}
-      cari={d.cari}
       judul={aktif.kategori ? `Ibu nifas: ${aktif.label.toLowerCase()}` : "Semua data ibu nifas"}
-      sub={d.totalPasien > d.pasien.length && !d.kategori ? `${d.pasien.length} dari ${d.totalPasien} ibu terbaru; persempit rentang tanggal atau unduh CSV untuk semuanya` : `${d.pasien.length} ibu, kepulangan terbaru di atas`}
+      sub={d.totalPasien ? `${d.totalPasien} ibu, kepulangan terbaru di atas` : "Tidak ada ibu pada pilihan ini"}
+      hrefHalaman={(h) => tautan(d.params, { page: h <= 1 ? undefined : String(h) })}
       aksi={
         <a href={`/api/v1/dashboard/export?${new URLSearchParams(d.params)}`} className="btn-secondary min-h-11 text-sm">
           Unduh CSV
@@ -448,26 +448,21 @@ function TabData(d: Tampil & { cari: string }) {
   );
 }
 
-type PropsDaftar = { pasien: BarisPasien[]; role: Role; idSaya: string; cari: string; judul: string; sub: string; aksi?: React.ReactNode };
-
-function DaftarPasien(props: PropsDaftar) {
-  // key = judul: batas tampilan kembali ke awal saat kategori berganti
-  return <DaftarBertahap key={props.judul} {...props} />;
-}
-
-const PER_HALAMAN = 50;
+type PropsDaftar = {
+  pasien: BarisPasien[];
+  total: number;
+  halaman: number;
+  role: Role;
+  idSaya: string;
+  judul: string;
+  sub: string;
+  hrefHalaman: (halaman: number) => string;
+  aksi?: React.ReactNode;
+};
 
 const namaBidan = (p: BarisPasien, idSaya: string) => (p.bidan_kelurahan_id === idSaya ? "Anda" : (p.bidan?.nama_lengkap ?? "Belum ada"));
 
-// Menggambar 50 baris dulu: 500 baris sekaligus membuat pindah tab terasa lambat.
-function DaftarBertahap({ pasien: daftar, role, idSaya, cari, judul, sub, aksi }: PropsDaftar) {
-  const [batas, setBatas] = useState(PER_HALAMAN);
-  const kata = cari.trim().toLowerCase();
-  const semua = kata
-    ? daftar.filter((p) => `${p.nama_ibu} ${p.alamat_lengkap} ${p.kelurahan?.nama_kelurahan ?? ""} ${p.puskesmas?.nama_puskesmas ?? ""} ${p.bidan?.nama_lengkap ?? ""}`.toLowerCase().includes(kata))
-    : daftar;
-  const pasien = semua.slice(0, batas);
-  const sisa = semua.length - pasien.length;
+function DaftarPasien({ pasien, total, halaman, role, idSaya, judul, sub, hrefHalaman, aksi }: PropsDaftar) {
   return (
     <section id="data-pasien" className="panel overflow-hidden rounded-[var(--radius-kaca)]">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
@@ -477,7 +472,7 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, cari, judul, sub, aksi }
         </div>
         {aksi}
       </div>
-      {semua.length === 0 ? (
+      {pasien.length === 0 ? (
         <div className="px-6 pb-10 text-center">
           <IlustrasiRumah className="mx-auto w-44" />
           <p className="mt-2 text-lg font-bold">Tidak ada ibu nifas pada pilihan ini</p>
@@ -584,12 +579,9 @@ function DaftarBertahap({ pasien: daftar, role, idSaya, cari, judul, sub, aksi }
               </tbody>
             </table>
           </div>
-          {sisa > 0 && (
-            <div className="border-t border-garis p-4 text-center">
-              <button type="button" onClick={() => setBatas((b) => b + PER_HALAMAN)} className="btn-secondary min-h-11 text-sm">
-                Tampilkan {Math.min(sisa, PER_HALAMAN)} lagi
-                <span className="font-normal text-tinta-redup">dari sisa {sisa}</span>
-              </button>
+          {total > PER_HALAMAN && (
+            <div className="border-t border-garis p-4 sm:px-5">
+              <Pagination halaman={halaman} total={total} perHalaman={PER_HALAMAN} hrefHalaman={hrefHalaman} className="" />
             </div>
           )}
         </>

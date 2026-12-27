@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { History } from "lucide-react";
 import { Badge } from "@/components/badge";
 import { Header } from "@/components/header";
+import { Pagination, PER_HALAMAN } from "@/components/pagination";
 import { wajibLogin } from "@/lib/auth";
 import { filterBawaan } from "@/lib/data/dashboard";
 import { ambilMasterFaskes } from "@/lib/data/master";
@@ -27,8 +28,6 @@ import { formatWaktu } from "@/lib/wa/template";
 import { PilihBidan, PilihUrut, RiwayatToolbar } from "./kontrol";
 
 export const metadata = { title: "Riwayat aktivitas bidan — SI-NIFA" };
-
-const PER_HALAMAN = 20;
 
 function formatJam(nilai: number | null) {
   return nilai == null ? "-" : `${nilai.toFixed(1).replace(".", ",")} jam`;
@@ -162,6 +161,7 @@ export default async function RiwayatPage({
       : undefined) as StatusKesehatan | undefined;
   const urutan = (URUTAN_BIDAN as readonly string[]).includes(q.urut ?? "") ? (q.urut as UrutanBidan) : "perhatian";
   const halamanDiminta = Math.max(1, Number.parseInt(q.page ?? "1", 10) || 1);
+  const halamanBebanDiminta = Math.max(1, Number.parseInt(q.page_bidan ?? "1", 10) || 1);
   const pkmDiminta =
     profil.role === "SUPERADMIN_DINKES" && master.puskesmas.some((p) => p.id === q.puskesmas_id)
       ? q.puskesmas_id
@@ -266,6 +266,9 @@ export default async function RiwayatPage({
   if (kelurahanId) opsiBidanMentah = opsiBidanMentah.filter((b) => b.kelurahan_id === kelurahanId);
   const opsiBidan = opsiBidanMentah.map((b) => ({ id: b.id, nama: b.nama_lengkap }));
   const ringkasanBidan = urutkanBidan(kelompokkanBidan(rows), urutan);
+  const totalHalamanBeban = Math.max(1, Math.ceil(ringkasanBidan.length / PER_HALAMAN));
+  const halamanBeban = Math.min(halamanBebanDiminta, totalHalamanBeban);
+  const ringkasanTampil = ringkasanBidan.slice((halamanBeban - 1) * PER_HALAMAN, halamanBeban * PER_HALAMAN);
   const fokusBidanId =
     profil.role === "BIDAN_KELURAHAN"
       ? undefined
@@ -397,7 +400,7 @@ export default async function RiwayatPage({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-garis">
-                    {ringkasanBidan.map((r) => {
+                    {ringkasanTampil.map((r) => {
                       const fokus = !!r.bidanId && fokusBidanId === r.bidanId;
                       return (
                         <tr key={r.kunci} className={fokus ? "bg-selat-50" : ""}>
@@ -444,7 +447,7 @@ export default async function RiwayatPage({
               </div>
 
               <ul className="mt-3 space-y-2 lg:hidden">
-                {ringkasanBidan.map((r) => {
+                {ringkasanTampil.map((r) => {
                   const fokus = !!r.bidanId && fokusBidanId === r.bidanId;
                   const isi = (
                     <>
@@ -478,6 +481,17 @@ export default async function RiwayatPage({
                   );
                 })}
               </ul>
+              {ringkasanBidan.length > PER_HALAMAN && (
+                <div className="mt-3 rounded-[1.25rem] border border-garis bg-white p-4 sm:px-5">
+                  <Pagination
+                    halaman={halamanBeban}
+                    total={ringkasanBidan.length}
+                    perHalaman={PER_HALAMAN}
+                    hrefHalaman={(h) => buatHref({ page_bidan: h <= 1 ? undefined : String(h) })}
+                    className=""
+                  />
+                </div>
+              )}
             </section>
             )}
 
@@ -543,28 +557,14 @@ export default async function RiwayatPage({
                   </ul>
 
                   {totalDetail > PER_HALAMAN && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-garis p-4 sm:px-5">
-                      {halaman > 1 ? (
-                        <Link href={buatHref({ page: String(halaman - 1) })} className="btn-secondary min-h-11 px-4 py-2 text-sm">
-                          Sebelumnya
-                        </Link>
-                      ) : (
-                        <span className="inline-flex min-h-11 items-center rounded-xl border border-garis bg-kapas px-4 py-2 text-sm font-semibold text-tinta-redup/60">
-                          Sebelumnya
-                        </span>
-                      )}
-                      <span className="text-sm text-tinta-redup">
-                        {(halaman - 1) * PER_HALAMAN + 1}–{Math.min(halaman * PER_HALAMAN, totalDetail)} dari {totalDetail}
-                      </span>
-                      {halaman < totalHalaman ? (
-                        <Link href={buatHref({ page: String(halaman + 1) })} className="btn-secondary min-h-11 px-4 py-2 text-sm">
-                          Berikutnya
-                        </Link>
-                      ) : (
-                        <span className="inline-flex min-h-11 items-center rounded-xl border border-garis bg-kapas px-4 py-2 text-sm font-semibold text-tinta-redup/60">
-                          Berikutnya
-                        </span>
-                      )}
+                    <div className="border-t border-garis p-4 sm:px-5">
+                      <Pagination
+                        halaman={halaman}
+                        total={totalDetail}
+                        perHalaman={PER_HALAMAN}
+                        hrefHalaman={(h) => buatHref({ page: h <= 1 ? undefined : String(h) })}
+                        className=""
+                      />
                     </div>
                   )}
                 </div>

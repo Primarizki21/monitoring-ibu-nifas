@@ -691,6 +691,63 @@ test("Dashboard: tanpa horizontal scroll dan filter tanggal sederhana bekerja", 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Bidan Kelurahan Gundih");
 });
 
+test("Dashboard: paginasi server data ibu nifas, search, dan reset halaman", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const marker = `(UJI PAGINASI ${Date.now().toString().slice(-6)})`;
+  const { data: kel } = await admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single();
+  const { data: rs } = await admin.from("m_rumah_sakit").select("id").limit(1).single();
+  const { data: bidanRs } = await admin.from("users").select("id").eq("email", "bidan.rs@uji.test").single();
+  const besok = new Date(Date.now() + 7 * 86400e3).toISOString().slice(0, 10);
+  const suf = Date.now().toString().slice(-8);
+  const rows = Array.from({ length: 25 }, (_, i) => ({
+    nik: `357899${suf}${String(i).padStart(2, "0")}`,
+    nama_ibu: `Ibu Paginasi ${String(i + 1).padStart(2, "0")} ${marker}`,
+    alamat_lengkap: `Jl. Paginasi No. ${i + 1}, RT 01/RW 02`,
+    kelurahan_id: kel!.id,
+    no_whatsapp_ibu: `+62812${suf.slice(-6)}${String(i).padStart(2, "0")}`,
+    diagnosis_sebelum_pulang: "Post partum spontan",
+    diagnosis_perawatan: "Observasi nifas",
+    rekomendasi_perawatan_rumah: "Kontrol sesuai jadwal",
+    jadwal_kunjungan_ulang: besok,
+    faskes_kunjungan_ulang: "PUSKESMAS",
+    rs_asal_id: rs!.id,
+    bidan_rs_id: bidanRs!.id,
+    waktu_krs: new Date(Date.now() - i * 1000).toISOString(),
+  }));
+  try {
+    const { error } = await admin.from("tr_discharge").insert(rows);
+    expect(error).toBeNull();
+
+    await masuk(page, "dinkes@uji.test");
+    await page.goto("/dashboard?tab=data");
+    const cari = page.getByLabel("Cari ibu nifas");
+    await cari.fill(marker);
+    await expect(page).toHaveURL(/cari=/);
+    const baris = page.locator("#data-pasien tbody tr");
+    await expect(baris).toHaveCount(20);
+    await expect(page.getByText("1–20 dari 25")).toBeVisible();
+
+    await page.getByRole("link", { name: "Berikutnya" }).click();
+    await expect(page).toHaveURL(/page=2/);
+    await expect(baris).toHaveCount(5);
+    await expect(page.getByText("21–25 dari 25")).toBeVisible();
+
+    await cari.fill(`${marker} tidak-ada`);
+    await expect(page).not.toHaveURL(/[?&]page=2/);
+    await expect(page.getByText("Tidak ada ibu nifas pada pilihan ini")).toBeVisible();
+
+    await page.getByRole("button", { name: "Hapus filter" }).click();
+    await expect(page).not.toHaveURL(/cari=/);
+  } finally {
+    const { data: dibuat } = await admin.from("tr_discharge").select("id").like("nama_ibu", `%${marker}%`);
+    const ids = (dibuat ?? []).map((r) => r.id as string);
+    if (ids.length) {
+      await admin.from("log_notifikasi_wa").delete().in("discharge_id", ids);
+      await admin.from("tr_discharge").delete().in("id", ids);
+    }
+  }
+});
+
 test("Admin: tab form, kartu mobile, dan tanpa horizontal scroll", async ({ page }) => {
   await masuk(page, "dinkes@uji.test");
   await page.goto("/admin");
@@ -1921,6 +1978,78 @@ test("Riwayat wilayah sebelum kunjungan tidak menyebut WA penugasan tidak dikiri
     if (idPasien) {
       await admin.from("log_audit_admin").delete().eq("target_id", idPasien);
       await admin.from("tr_discharge").delete().eq("id", idPasien);
+    }
+  }
+});
+
+test("Riwayat: paginasi beban per bidan 20 baris dan reset halaman", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const suf = Date.now().toString().slice(-6);
+  const ids: string[] = [];
+  const { data: kel } = await admin.from("m_kelurahan").select("id").eq("nama_kelurahan", "Gundih").single();
+  const { data: rs } = await admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single();
+  const pasienIds: string[] = [];
+  try {
+    for (let i = 0; i < 21; i++) {
+      const email = `pagin-riwayat-${suf}-${i}@uji.test`;
+      const { data, error } = await admin.auth.admin.createUser({ email, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+      expect(error).toBeNull();
+      const id = data!.user!.id;
+      ids.push(id);
+      const { error: eInsert } = await admin.from("users").insert({
+        id, nama_lengkap: `Bidan Pagin ${suf} ${String(i).padStart(2, "0")}`, email,
+        no_whatsapp: `+62814${suf.slice(-4)}${String(i).padStart(2, "0")}`,
+        role: "BIDAN_KELURAHAN", kelurahan_id: kel!.id, is_active: true,
+      });
+      expect(eInsert).toBeNull();
+    }
+    const { data: rows, error: eRows } = await admin.from("tr_discharge").insert(
+      Array.from({ length: 21 }, (_, i) => ({
+        nik: `3578${suf}${String(i).padStart(6, "0")}`.slice(0, 16),
+        nama_ibu: `Pasien Beban ${String(i + 1).padStart(2, "0")} (UJI E2E)`,
+        alamat_lengkap: `Jl. Beban No. ${i + 1}`,
+        kelurahan_id: kel!.id,
+        no_whatsapp_ibu: `+62815${suf.slice(-4)}${String(i).padStart(2, "0")}`,
+        diagnosis_sebelum_pulang: "Post partum spontan",
+        diagnosis_perawatan: "Observasi nifas",
+        rekomendasi_perawatan_rumah: "Kontrol sesuai jadwal",
+        jadwal_kunjungan_ulang: "2020-01-09",
+        faskes_kunjungan_ulang: "PUSKESMAS",
+        rs_asal_id: rs!.rumah_sakit_id,
+        bidan_rs_id: rs!.id,
+        waktu_krs: "2020-01-02T02:00:00.000Z",
+      })),
+    ).select("id");
+    expect(eRows).toBeNull();
+    for (const row of rows ?? []) pasienIds.push(row.id as string);
+    for (let i = 0; i < pasienIds.length; i++) {
+      const { error } = await admin.from("tr_discharge").update({ bidan_kelurahan_id: ids[i] }).eq("id", pasienIds[i]);
+      expect(error).toBeNull();
+    }
+
+    await masuk(page, "dinkes@uji.test");
+    await page.goto(`/dashboard/riwayat?mulai=2020-01-02&selesai=2020-01-02&kelurahan_id=${kel!.id}`);
+    const beban = page.locator("section[aria-labelledby='judul-beban']");
+    await expect(beban).toBeVisible();
+    await expect(beban.locator("tbody tr")).toHaveCount(20);
+    await expect(beban.getByText("1–20 dari 21")).toBeVisible();
+
+    await beban.getByRole("link", { name: "Berikutnya" }).click();
+    await expect(page).toHaveURL(/page_bidan=2/);
+    await expect(beban.locator("tbody tr")).toHaveCount(1);
+    await expect(beban.getByText("21–21 dari 21")).toBeVisible();
+
+    await page.getByLabel("Status kunjungan").selectOption("PENDING");
+    await expect(page).not.toHaveURL(/page_bidan=2/);
+    await expect(beban.getByText("1–20 dari 21")).toBeVisible();
+  } finally {
+    if (pasienIds.length) {
+      await admin.from("log_notifikasi_wa").delete().in("discharge_id", pasienIds);
+      await admin.from("tr_discharge").delete().in("id", pasienIds);
+    }
+    for (const id of ids) {
+      await admin.from("users").delete().eq("id", id);
+      await admin.auth.admin.deleteUser(id);
     }
   }
 });

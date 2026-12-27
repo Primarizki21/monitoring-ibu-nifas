@@ -1,6 +1,8 @@
 import { Header } from "@/components/header";
+import { PER_HALAMAN } from "@/components/pagination";
 import { wajibLogin, type Profil } from "@/lib/auth";
-import { ambilAlertAktif, ambilAnalitik, ambilAntreanKunjungan, ambilDaftarPasien, filterBawaan, type Filter } from "@/lib/data/dashboard";
+import { rapikanCari } from "@/lib/cari";
+import { ambilAlertAktif, ambilAnalitik, ambilAntreanKunjungan, ambilDaftarPasien, filterBawaan, KATEGORI, type Filter, type Kategori } from "@/lib/data/dashboard";
 import { ambilUpayaTerakhir } from "@/lib/data/upaya-kunjungan";
 import { ambilMasterFaskes, type MasterFaskes } from "@/lib/data/master";
 import { createClient } from "@/lib/supabase/server";
@@ -27,19 +29,30 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     puskesmas_id: UUID.test(q.puskesmas_id ?? "") ? q.puskesmas_id : undefined,
     kelurahan_id: UUID.test(q.kelurahan_id ?? "") ? q.kelurahan_id : undefined,
   };
+  const tab = q.tab === "data" || q.tab === "laporan" ? q.tab : "hari-ini";
+  const kategori = tab === "data" && q.kategori && q.kategori in KATEGORI ? (q.kategori as Kategori) : undefined;
+  const cari = rapikanCari(q.cari ?? "");
+  const halamanDiminta = Math.max(1, Number.parseInt(q.page ?? "1", 10) || 1);
 
   const profil = await wajibLogin();
   const db = await createClient();
   const token = profil.role === "BIDAN_KELURAHAN"; // token hanya untuk Bidan Kelurahan
-  const [{ metrics, chart_series }, daftar, antrean, alerts, master, upaya] = await Promise.all([
+  const [{ metrics, chart_series }, daftarAwal, antrean, alerts, master, upaya] = await Promise.all([
     ambilAnalitik(db, filter),
-    // shortcut: 500 baris terbaru per periode, disaring di browser; pindah ke paginasi server bila periode > 500 pasien.
-    ambilDaftarPasien(db, filter, { halaman: 1, perHalaman: 500, sertakanToken: token }),
+    tab === "data"
+      ? ambilDaftarPasien(db, filter, { halaman: halamanDiminta, perHalaman: PER_HALAMAN, kategori, cari, sertakanToken: token })
+      : Promise.resolve({ rows: [], total: 0 }),
     ambilAntreanKunjungan(db, filter, token),
     ambilAlertAktif(db),
     ambilMasterFaskes(),
     ambilUpayaTerakhir(db),
   ]);
+  let daftar = daftarAwal;
+  const totalHalaman = Math.max(1, Math.ceil(daftar.total / PER_HALAMAN));
+  const halaman = Math.min(halamanDiminta, totalHalaman);
+  if (tab === "data" && halaman !== halamanDiminta && daftar.total > 0) {
+    daftar = await ambilDaftarPasien(db, filter, { halaman, perHalaman: PER_HALAMAN, kategori, cari, sertakanToken: token });
+  }
 
   const bisaPilihPuskesmas = profil.role === "SUPERADMIN_DINKES" || profil.role === "BIDAN_RS";
   const puskesmasSaya = profil.role === "BIDAN_KELURAHAN" ? puskesmasBidan(profil, master) : profil.puskesmas_id;
@@ -63,6 +76,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         chart_series={chart_series}
         pasien={daftar.rows}
         totalPasien={daftar.total}
+        halaman={halaman}
         antrean={antrean}
         upaya={upaya}
         alerts={alerts}

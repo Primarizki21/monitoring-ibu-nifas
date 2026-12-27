@@ -1,9 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, Search } from "lucide-react";
 import { PilihPeriode } from "@/components/pilih-periode";
+import { rapikanCari } from "@/lib/cari";
 import type { Kategori, Metrics } from "@/lib/data/dashboard";
 import { LABEL_PERIODE, formatTanggal, periodeAktif } from "@/lib/periode";
 
@@ -30,8 +31,6 @@ export function FilterDashboard({
   kelurahan,
   kategori,
   metrics,
-  cari,
-  onCari,
 }: {
   mulai: string;
   selesai: string;
@@ -39,39 +38,74 @@ export function FilterDashboard({
   kelurahan: (Opsi & { puskesmas_id: string })[] | null;
   kategori?: Kategori;
   metrics?: Metrics;
-  cari?: string;
-  onCari?: (nilai: string) => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [memuat, startTransition] = useTransition();
   const aktif = periodeAktif(mulai, selesai);
+  const urlCari = rapikanCari(params.get("cari") ?? "");
+  const [cari, setCari] = useState(urlCari);
+  const timerRef = useRef<number | null>(null);
+  const paramsRef = useRef(new URLSearchParams(params.toString()));
+
+  useEffect(() => {
+    paramsRef.current = new URLSearchParams(params.toString());
+    if (timerRef.current === null) setCari(urlCari);
+  }, [params, urlCari]);
+
+  useEffect(
+    () => () => window.clearTimeout(timerRef.current ?? undefined),
+    [],
+  );
 
   const pkmAktif = params.get("puskesmas_id") ?? "";
   const kelAktif = params.get("kelurahan_id") ?? "";
   const kelurahanTampil = kelurahan?.filter((k) => !pkmAktif || k.puskesmas_id === pkmAktif) ?? [];
-  const cariAktif = cari?.trim() ?? "";
-  const adaFilter = Boolean(kategori || pkmAktif || kelAktif || params.has("start_date") || params.has("end_date") || cariAktif);
+  const adaFilter = Boolean(kategori || pkmAktif || kelAktif || params.has("start_date") || params.has("end_date") || urlCari);
 
   function ubah(nilai: Record<string, string | undefined>) {
-    const p = new URLSearchParams(params);
+    window.clearTimeout(timerRef.current ?? undefined);
+    timerRef.current = null;
+    const p = new URLSearchParams(paramsRef.current.toString());
     for (const [k, v] of Object.entries(nilai)) {
       if (v) p.set(k, v);
       else p.delete(k);
     }
+    if (!("cari" in nilai)) {
+      const cariSekarang = rapikanCari(cari);
+      if (cariSekarang) p.set("cari", cariSekarang);
+      else p.delete("cari");
+    }
     p.delete("page");
-    startTransition(() => router.replace(`${pathname}?${p}`, { scroll: false }));
+    paramsRef.current = new URLSearchParams(p.toString());
+    const s = p.toString();
+    startTransition(() => router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false }));
+  }
+
+  function jadwalkanCari(nilai: string) {
+    setCari(nilai);
+    window.clearTimeout(timerRef.current ?? undefined);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      const rapi = rapikanCari(nilai);
+      setCari(rapi);
+      const sekarang = rapikanCari(new URLSearchParams(paramsRef.current.toString()).get("cari") ?? "");
+      if (rapi !== sekarang) ubah({ cari: rapi || undefined });
+    }, 300);
   }
 
   function hapusFilter() {
-    onCari?.("");
+    window.clearTimeout(timerRef.current ?? undefined);
+    timerRef.current = null;
+    setCari("");
     ubah({
       start_date: undefined,
       end_date: undefined,
       puskesmas_id: undefined,
       kelurahan_id: undefined,
       kategori: undefined,
+      cari: undefined,
     });
   }
 
@@ -88,27 +122,27 @@ export function FilterDashboard({
     kategoriAktif?.kategori ? kategoriAktif.label : undefined,
     wilayahAktif,
     aktif !== "30" || params.has("start_date") || params.has("end_date") ? periodeTercatat : undefined,
-    cariAktif ? `pencarian “${cariAktif}”` : undefined,
+    urlCari ? `pencarian “${urlCari}”` : undefined,
   ].filter(Boolean) as string[];
 
   return (
     <div className="space-y-2" aria-busy={memuat}>
       <div className="flex flex-wrap items-end gap-3">
-        {onCari && (
+        {metrics && (
           <label className="relative min-w-56 flex-1 sm:max-w-72">
             <span className="sr-only">Cari ibu nifas</span>
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta-redup" aria-hidden="true" />
             <input
               type="search"
-              value={cari ?? ""}
-              onChange={(e) => onCari(e.target.value)}
+              value={cari}
+              onChange={(e) => jadwalkanCari(e.target.value)}
               placeholder="Cari nama, alamat, atau wilayah"
               className="input min-h-11 py-2 pl-9 text-base"
             />
           </label>
         )}
 
-        {onCari && metrics && (
+        {metrics && (
           <div className="flex flex-col gap-1 text-sm font-semibold text-tinta-redup sm:flex-row sm:items-center sm:gap-2">
             <label htmlFor="filter-kategori">Kategori</label>
             <select
