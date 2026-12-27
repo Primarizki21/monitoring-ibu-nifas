@@ -4,7 +4,6 @@ import { tautanWaIbu } from "@/lib/wa/tautan";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "motion/react";
 import {
   Activity,
   Ban,
@@ -26,13 +25,12 @@ import {
 } from "lucide-react";
 import { IlustrasiRumah } from "@/components/aset/ilustrasi";
 import { Badge } from "@/components/badge";
-import { Angka, butir, daftar } from "@/components/gerak";
 import { Pagination, PER_HALAMAN } from "@/components/pagination";
 import { SlaRing } from "@/components/sla-ring";
 import type { Role } from "@/lib/auth";
-import { KATEGORI, type AlertAktif, type BarisPasien, type Kategori, type Metrics, type TitikGrafik } from "@/lib/data/dashboard";
+import { KATEGORI, type AlertAktif, type BarisPasien, type Kategori, type Metrics, type RingkasanAntrean, type TitikGrafik } from "@/lib/data/dashboard";
 import type { UpayaTerakhir } from "@/lib/data/upaya-kunjungan";
-import { ALASAN_GAGAL } from "@/lib/validasi";
+import { ALASAN_GAGAL } from "@/lib/validasi-dasar";
 import { formatWaktu } from "@/lib/wa/template";
 import { FilterDashboard, OPSI_KATEGORI } from "./filter";
 import { PilBahaya, RedAlert, useDataLangsung } from "./red-alert";
@@ -56,7 +54,7 @@ export type DataTampilan = {
   pasien: BarisPasien[];
   totalPasien: number;
   halaman: number;
-  antrean: BarisPasien[];
+  antrean: RingkasanAntrean;
   upaya: UpayaTerakhir;
   alerts: AlertAktif[];
   puskesmas: Opsi[] | null;
@@ -64,7 +62,6 @@ export type DataTampilan = {
 };
 
 const TARGET_CAKUPAN = 95; // KPI PRD 1.4
-const JAM = 3_600_000;
 
 // Warna ikon kartu mengikuti token status; angka tetap berwarna tinta agar kontras.
 const WARNA = {
@@ -192,20 +189,17 @@ function TabLink({ href, aktif, ikon: Ikon, children }: { href: string; aktif: b
     >
       <Ikon className="size-4.5" aria-hidden="true" />
       {children}
-      {aktif && <motion.span layoutId="garis-tab" className="absolute inset-x-1 bottom-0 h-[3px] rounded-t-full bg-selat" aria-hidden="true" />}
+      {aktif && <span className="absolute inset-x-1 bottom-0 h-[3px] rounded-t-full bg-selat" aria-hidden="true" />}
     </Pindah>
   );
 }
 
 // "Hari ini": hanya yang perlu dikerjakan sekarang, paling mendesak di atas.
 function HariIni(d: Tampil) {
-  const sekarang = Date.now();
   const bidanKel = d.role === "BIDAN_KELURAHAN";
-  // Bidan kelurahan: hanya ibu yang ditugaskan kepadanya; ibu lain di puskesmas ditangani rekannya.
-  const antrean = bidanKel ? d.antrean.filter((p) => p.bidan_kelurahan_id === d.idSaya) : d.antrean;
-  const milikRekan = d.antrean.length - antrean.length;
-  const mendesak = antrean.filter((p) => new Date(p.deadline_sla).getTime() - sekarang < 12 * JAM).length;
-  const jumlah = d.alerts.length + mendesak;
+  const antrean = d.antrean;
+  const milikRekan = antrean.milikRekan;
+  const jumlah = d.alerts.length + antrean.mendesak;
   const bolehKrs = d.role === "BIDAN_RS" || d.role === "BIDAN_KOORDINATOR";
 
   return (
@@ -215,8 +209,8 @@ function HariIni(d: Tampil) {
           <>
             Ada <span className="text-bahaya">{jumlah} hal</span> yang perlu Anda tangani sekarang.
           </>
-        ) : antrean.length ? (
-          `Tidak ada yang mendesak. ${antrean.length} ibu masih menunggu kunjungan, semuanya masih dalam batas waktu.`
+        ) : antrean.jumlah ? (
+          `Tidak ada yang mendesak. ${antrean.jumlah} ibu masih menunggu kunjungan, semuanya masih dalam batas waktu.`
         ) : (
           "Semua ibu sudah dikunjungi. Tidak ada tugas yang tertunda."
         )}
@@ -224,9 +218,9 @@ function HariIni(d: Tampil) {
 
       {bolehKrs && <KartuKrs susulan={d.role === "BIDAN_KOORDINATOR"} />}
 
-      {!bidanKel && antrean.some((p) => !p.bidan_kelurahan_id) && (
+      {!bidanKel && antrean.tanpaBidan > 0 && (
         <p role="alert" className="rounded-2xl bg-waspada-50 px-4 py-3 text-sm text-tinta">
-          <span className="font-bold">{antrean.filter((p) => !p.bidan_kelurahan_id).length} ibu belum punya bidan penanggung jawab</span> karena puskesmasnya belum punya bidan kelurahan aktif, jadi tugas kunjungannya belum ada yang menjalankan.
+          <span className="font-bold">{antrean.tanpaBidan} ibu belum punya bidan penanggung jawab</span> karena puskesmasnya belum punya bidan kelurahan aktif, jadi tugas kunjungannya belum ada yang menjalankan.
           {d.role === "SUPERADMIN_DINKES" ? (
             <> Buat atau aktifkan akun bidan kelurahan di puskesmasnya lewat <Link href="/admin" className="tautan font-semibold">Master & akun</Link>; ibu ini akan langsung ditugaskan.</>
           ) : (
@@ -242,8 +236,8 @@ function HariIni(d: Tampil) {
           <h2 id="judul-antrean" className="text-xl font-extrabold text-tinta">
             {bidanKel ? "Ibu yang harus Anda kunjungi" : "Menunggu kunjungan rumah"}
           </h2>
-          {antrean.length > 0 && (
-            <p className="text-sm text-tinta-redup">{antrean.length} ibu, diurutkan dari batas waktu terdekat.</p>
+          {antrean.jumlah > 0 && (
+            <p className="text-sm text-tinta-redup">{antrean.jumlah} ibu, diurutkan dari batas waktu terdekat.</p>
           )}
           {bidanKel && milikRekan > 0 && (
             <p className="text-sm text-tinta-redup">
@@ -254,14 +248,10 @@ function HariIni(d: Tampil) {
             </p>
           )}
 
-          {antrean.length ? (
-            <motion.ul variants={daftar} initial="awal" animate="tampil" className="mt-3 divide-y divide-garis">
-              {antrean.slice(0, 6).map((p) => (
-                <motion.li
-                  variants={butir}
-                  key={p.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 sm:flex-nowrap"
-                >
+          {antrean.tampil.length ? (
+            <ul className="mt-3 divide-y divide-garis">
+              {antrean.tampil.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 sm:flex-nowrap">
                   <SlaRing waktuKrs={p.waktu_krs} deadline={p.deadline_sla} statusKunjungan={p.status_kunjungan} ukuran="sedang" />
                   <div className="order-first w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
                     <p className="truncate text-base font-bold text-tinta">{p.nama_ibu}</p>
@@ -292,18 +282,18 @@ function HariIni(d: Tampil) {
                       <span className="sr-only"> {p.nama_ibu}</span>
                     </Link>
                   </div>
-                </motion.li>
+                </li>
               ))}
-            </motion.ul>
+            </ul>
           ) : (
             <div className="mt-6 flex items-center gap-4 rounded-2xl bg-aman-50 p-5 text-aman">
               <PartyPopper className="size-8 shrink-0" aria-hidden="true" />
               <p className="font-semibold">Tidak ada ibu yang menunggu kunjungan pada 30 hari terakhir.</p>
             </div>
           )}
-          {antrean.length > 6 && (
+          {antrean.jumlah > 6 && (
             <Pindah href={tautan(d.params, { tab: "data", kategori: "menunggu", page: undefined, cari: undefined })} className="tautan mt-4 inline-flex min-h-11 items-center">
-              Lihat {antrean.length - 6} ibu lainnya yang menunggu
+              Lihat {antrean.jumlah - 6} ibu lainnya yang menunggu
             </Pindah>
           )}
         </section>
@@ -344,11 +334,11 @@ function Cakupan({ m, href, besar }: { m: Metrics; href?: string; besar?: boolea
     <>
       <h2 className="font-bold text-white/80">Cakupan kunjungan ≤ 48 jam</h2>
       <p className={`mt-3 font-extrabold tracking-tight ${besar ? "text-7xl" : "text-6xl"}`}>
-        {t ? <Angka nilai={Number(cakupan.toFixed(1))} desimal={1} /> : "–"}
+        {t ? cakupan.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "–"}
         <span className="text-3xl text-white/60">%</span>
       </p>
       <div className="relative mt-4 h-3 overflow-hidden rounded-full bg-white/15" role="img" aria-label={`Cakupan ${cakupan.toFixed(1)} persen dari target ${TARGET_CAKUPAN} persen`}>
-        <motion.div className="h-full rounded-full bg-kunyit" initial={{ width: 0 }} animate={{ width: `${Math.min(cakupan, 100)}%` }} transition={{ type: "spring", stiffness: 60, damping: 18 }} />
+        <div className="h-full rounded-full bg-kunyit" style={{ width: `${Math.min(cakupan, 100)}%` }} />
         <span className="absolute inset-y-0 w-0.5 bg-white" style={{ left: `${TARGET_CAKUPAN}%` }} aria-hidden="true" />
       </div>
       <p className="mt-3 text-sm tabular-nums text-white/75">
@@ -384,36 +374,36 @@ function Laporan(d: Tampil) {
         </section>
       </div>
 
-      <motion.section variants={daftar} initial="awal" animate="tampil" aria-label="Indikator utama" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <section aria-label="Indikator utama" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {daftarIndikator(m).map((k, i) => (
-          <motion.div variants={butir} key={k.judul} whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
+          <div key={k.judul} className="transition-transform hover:-translate-y-0.5 active:scale-[0.98]">
             <Pindah href={tautan(d.params, { tab: "data", kategori: k.kategori, page: undefined, cari: undefined })} className="panel flex h-full flex-col rounded-2xl p-4">
               <span className={`grid size-9 place-items-center rounded-xl ${WARNA[k.warna]}`} aria-hidden="true">
                 <k.ikon className="size-5" />
               </span>
               <p className="mt-3 min-h-[2.5rem] text-sm font-semibold leading-tight text-tinta">{k.judul}</p>
-              <p className="mt-1 text-3xl font-extrabold tracking-tight text-tinta">
-                <Angka nilai={k.nilai} />
+              <p className="mt-1 text-3xl font-extrabold tracking-tight text-tinta tabular-nums">
+                {k.nilai.toLocaleString("id-ID")}
                 <span className="ml-1 text-sm font-medium text-tinta-redup">orang</span>
               </p>
               <p className="text-xs tabular-nums text-tinta-redup">{i === 0 ? "pada periode ini" : `${persen(k.nilai, t)} dari yang dipulangkan`}</p>
             </Pindah>
-          </motion.div>
+          </div>
         ))}
-        <motion.div variants={butir} whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
+        <div className="transition-transform hover:-translate-y-0.5 active:scale-[0.98]">
           <Pindah href={tautan(d.params, { tab: "data", kategori: undefined, page: undefined, cari: undefined })} className="flex h-full flex-col rounded-2xl bg-tinta p-4 text-white">
             <span className="grid size-9 place-items-center rounded-xl bg-white/10" aria-hidden="true">
               <FileText className="size-5" />
             </span>
             <p className="mt-3 min-h-[2.5rem] text-sm font-semibold leading-tight">Data lengkap ibu nifas</p>
-            <p className="mt-1 text-3xl font-extrabold tracking-tight">
-              <Angka nilai={t} />
+            <p className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums">
+              {t.toLocaleString("id-ID")}
               <span className="ml-1 text-sm font-medium text-white/70">orang</span>
             </p>
             <p className="text-xs font-semibold text-kunyit">Buka semua data</p>
           </Pindah>
-        </motion.div>
-      </motion.section>
+        </div>
+      </section>
 
       <section className="panel rounded-[1.75rem] p-5 sm:p-7">
         <h2 className="text-lg font-extrabold text-tinta">Tren harian</h2>

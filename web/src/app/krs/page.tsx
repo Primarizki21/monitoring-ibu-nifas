@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { halamanAwal, wajibLogin } from "@/lib/auth";
+import { Gerak } from "@/components/gerak";
 import { Header } from "@/components/header";
 import { ambilBidanKelurahanAktif, ambilMasterFaskes } from "@/lib/data/master";
 import { FormKrs, type Kelurahan } from "./form-krs";
@@ -43,11 +44,13 @@ export default async function KrsPage() {
               : "Isi data saat ibu keluar rumah sakit. Sistem menugaskan bidan kelurahan dan mulai menghitung batas kunjungan 48 jam."}
           </p>
         </header>
-        <FormKrs
-          kelurahan={kelurahan}
-          rumahSakit={bikor ? master.rs : null}
-          namaPuskesmasSendiri={puskesmas?.nama_puskesmas}
-        />
+        <Gerak>
+          <FormKrs
+            kelurahan={kelurahan}
+            rumahSakit={bikor ? master.rs : null}
+            namaPuskesmasSendiri={puskesmas?.nama_puskesmas}
+          />
+        </Gerak>
       </main>
     </>
   );

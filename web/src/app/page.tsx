@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowDown, LogIn, Siren } from "lucide-react";
 import { Logo, LogoMark } from "@/components/aset/logo";
+import { Gerak } from "@/components/gerak";
 import { AlurKerja } from "@/components/landing/alur";
 import { IkonTandaBahaya } from "@/components/landing/ilustrasi-landing";
 import { JendelaAplikasi } from "@/components/landing/jendela";
@@ -96,7 +97,9 @@ export default async function Beranda() {
             className="mx-auto mt-9 w-full max-w-7xl flex-1 rounded-t-[2rem] px-4 pt-6 sm:px-10 sm:pt-10"
           >
             <div className="mx-auto max-w-[920px]">
-              <JendelaAplikasi />
+              <Gerak>
+                <JendelaAplikasi />
+              </Gerak>
             </div>
           </div>
         </section>
@@ -107,7 +110,9 @@ export default async function Beranda() {
             <h2 className="max-w-[20ch] text-3xl font-bold tracking-[-0.025em] text-balance text-tinta sm:text-5xl">Dari pintu rumah sakit sampai pintu rumah ibu</h2>
             <p className="mt-4 max-w-[56ch] text-lg text-tinta-redup">Empat langkah yang sama untuk setiap ibu, dikerjakan oleh petugas yang berbeda.</p>
             <div className="mt-12">
-              <AlurKerja />
+              <Gerak>
+                <AlurKerja />
+              </Gerak>
             </div>
           </div>
         </section>

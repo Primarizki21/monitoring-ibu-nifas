@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Gerak } from "@/components/gerak";
 import "./globals.css";
 
 // Font di-vendor lokal (woff2 latin, variable). Build tidak bergantung
@@ -40,7 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         >
           Lompat ke isi halaman
         </a>
-        <Gerak>{children}</Gerak>
+        {children}
       </body>
     </html>
   );

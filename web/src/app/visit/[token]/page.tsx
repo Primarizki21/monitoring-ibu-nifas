@@ -4,6 +4,7 @@ import { ArrowLeft, LogIn, MapPin, MessageCircle, Stethoscope } from "lucide-rea
 import { IlustrasiJamPasir, IlustrasiSelesai } from "@/components/aset/ilustrasi";
 import { LogoMark } from "@/components/aset/logo";
 import { Badge } from "@/components/badge";
+import { Gerak } from "@/components/gerak";
 import { SlaRing } from "@/components/sla-ring";
 import Link from "next/link";
 import { ambilKunjungan, peranBerakses, type LaporanKunjungan } from "@/lib/data/kunjungan";
@@ -96,7 +97,9 @@ export default async function VisitPage({ params }: { params: Promise<{ token: s
       ) : (
         <>
           <FormTidakBertemu token={token} />
-          <FormKunjungan token={token} jadwalKontrol={data.jadwal_kunjungan_ulang} dischargeId={peran ? data.discharge_id : null} />
+          <Gerak>
+            <FormKunjungan token={token} jadwalKontrol={data.jadwal_kunjungan_ulang} dischargeId={peran ? data.discharge_id : null} />
+          </Gerak>
         </>
       )}
     </main>
