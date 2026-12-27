@@ -1443,9 +1443,8 @@ test("Riwayat: Bidan RS diarahkan ke dashboard; Bikor, Kapus, Dinkes, dan Bidan 
   await page.goto("/dashboard/riwayat");
   await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bidan Kelurahan Gundih" })).toBeVisible();
-  await page.locator('select[name="status"]').selectOption("SEHAT");
-  await page.getByRole("button", { name: "Tampilkan" }).click();
-  await expect(page).toHaveURL(/status=SEHAT/);
+  await page.getByLabel("Status kesehatan").selectOption("SEHAT");
+  await expect(page).toHaveURL(/status_kesehatan=SEHAT/);
   await expect(page.getByRole("heading", { name: "Riwayat aktivitas bidan" })).toBeVisible();
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const { data: bikor } = await admin.from("users").select("puskesmas_id").eq("email", "bikor.gundih@uji.test").single();
