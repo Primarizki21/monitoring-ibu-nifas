@@ -265,15 +265,23 @@ export default async function RiwayatPage({
   }
   if (kelurahanId) opsiBidanMentah = opsiBidanMentah.filter((b) => b.kelurahan_id === kelurahanId);
   const opsiBidan = opsiBidanMentah.map((b) => ({ id: b.id, nama: b.nama_lengkap }));
+  const ringkasanBidan = urutkanBidan(kelompokkanBidan(rows), urutan);
   const fokusBidanId =
     profil.role === "BIDAN_KELURAHAN"
       ? undefined
-      : bidanDiminta && opsiBidan.some((b) => b.id === bidanDiminta)
+      : bidanDiminta &&
+          (opsiBidan.some((b) => b.id === bidanDiminta) ||
+            ringkasanBidan.some((r) => r.bidanId === bidanDiminta))
         ? bidanDiminta
         : undefined;
-  const namaFokus = fokusBidanId ? opsiBidan.find((b) => b.id === fokusBidanId)?.nama : undefined;
-
-  const ringkasanBidan = urutkanBidan(kelompokkanBidan(rows), urutan);
+  const namaFokus = fokusBidanId
+    ? (opsiBidan.find((b) => b.id === fokusBidanId)?.nama ??
+      ringkasanBidan.find((r) => r.bidanId === fokusBidanId)?.nama)
+    : undefined;
+  const opsiBidanTampil =
+    fokusBidanId && !opsiBidan.some((b) => b.id === fokusBidanId) && namaFokus
+      ? [...opsiBidan, { id: fokusBidanId, nama: namaFokus }]
+      : opsiBidan;
   const total = ringkasTotal(rows);
   const detailSemua = fokusBidanId ? rows.filter((r) => r.bidan_kelurahan_id === fokusBidanId) : rows;
   const totalDetail = detailSemua.length;
@@ -354,7 +362,7 @@ export default async function RiwayatPage({
           </div>
         </section>
 
-        {!adaGlobal ? (
+        {!adaGlobal && opsiBidan.length === 0 ? (
           <section className="panel p-6 text-center">
             <History className="mx-auto size-10 text-tinta-redup" aria-hidden="true" />
             <h2 className="mt-3 text-lg font-bold text-tinta">Belum ada aktivitas</h2>
@@ -362,6 +370,7 @@ export default async function RiwayatPage({
           </section>
         ) : (
           <>
+            {adaGlobal && (
             <section aria-labelledby="judul-beban">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -470,6 +479,7 @@ export default async function RiwayatPage({
                 })}
               </ul>
             </section>
+            )}
 
             <section aria-labelledby="judul-rincian">
               <div className="flex flex-wrap items-end justify-between gap-3">
@@ -485,7 +495,7 @@ export default async function RiwayatPage({
                   </p>
                 </div>
                 {profil.role !== "BIDAN_KELURAHAN" && (
-                  <PilihBidan opsi={opsiBidan} nilai={fokusBidanId ?? ""} />
+                  <PilihBidan opsi={opsiBidanTampil} nilai={fokusBidanId ?? ""} />
                 )}
               </div>
 
