@@ -251,12 +251,12 @@ export async function ambilAntreanKunjungan(
   opsi: { fokusBidanId?: string; sertakanToken?: boolean } = {},
 ): Promise<RingkasanAntrean> {
   const { fokusBidanId, sertakanToken = false } = opsi;
-  const hitung = (fokus = fokusBidanId) => queryAntrean(db, f, fokus, "id", { count: "exact", head: true });
+  const hitung = (fokus: string | undefined) => queryAntrean(db, f, fokus, "id", { count: "exact", head: true });
   const [utama, seluruh, mendesak, tanpaBidan, tampil] = await Promise.all([
-    hitung(),
+    hitung(fokusBidanId),
     fokusBidanId ? hitung(undefined) : Promise.resolve(null),
-    hitung().lt("deadline_sla", new Date(Date.now() + 12 * JAM_MS).toISOString()),
-    fokusBidanId ? Promise.resolve(null) : hitung().is("bidan_kelurahan_id", null),
+    hitung(fokusBidanId).lt("deadline_sla", new Date(Date.now() + 12 * JAM_MS).toISOString()),
+    fokusBidanId ? Promise.resolve(null) : hitung(undefined).is("bidan_kelurahan_id", null),
     queryAntrean(db, f, fokusBidanId, sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN)
       .order("deadline_sla", { ascending: true })
       .limit(6)
