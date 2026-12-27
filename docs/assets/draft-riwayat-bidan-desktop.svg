@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1260" width="1440" height="1260" role="img" aria-label="Draft desain halaman Riwayat aktivitas bidan versi desktop dengan cakupan filter, KPI komposisi, dan fokus bidan di rincian pasien">
+  <style>
+    text { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; }
+    .bg { fill: #f3f6f5; }
+    .surface { fill: #ffffff; }
+    .line { stroke: #dce5e3; stroke-width: 1; }
+    .ink { fill: #0e2a2f; }
+    .muted { fill: #3d5359; }
+    .accent { fill: #0a6b5d; }
+    .accent-dark { fill: #064a40; }
+    .control { fill: #ffffff; stroke: #dce5e3; stroke-width: 1.5; }
+    .track { fill: #e3f2ee; }
+    .pill-g { fill: #e3f3ea; }
+    .pill-g-t { fill: #1d7a4c; }
+    .pill-r { fill: #fbe6e8; }
+    .pill-r-t { fill: #c42b3c; }
+    .pill-n { fill: #ffffff; stroke: #dce5e3; stroke-width: 1; }
+    .pill-n-t { fill: #3d5359; }
+    .danger { fill: #c42b3c; }
+    .late { fill: #e8952b; }
+    .wait { fill: #b7cdc7; }
+  </style>
+
+  <defs>
+    <clipPath id="bar-program"><rect x="480" y="310" width="736" height="12" rx="6"/></clipPath>
+    <clipPath id="bar-b1"><rect x="244" y="536" width="150" height="6" rx="3"/></clipPath>
+    <clipPath id="bar-b2"><rect x="244" y="594" width="150" height="6" rx="3"/></clipPath>
+    <clipPath id="bar-b3"><rect x="244" y="652" width="150" height="6" rx="3"/></clipPath>
+    <clipPath id="bar-b4"><rect x="244" y="710" width="150" height="6" rx="3"/></clipPath>
+  </defs>
+
+  <rect class="bg" width="1440" height="1260"/>
+
+  <!-- Header -->
+  <rect class="surface" x="0" y="0" width="1440" height="64"/>
+  <line class="line" x1="0" y1="64" x2="1440" y2="64"/>
+  <text x="96" y="40" font-size="21" font-weight="800" class="accent">SI-NIFA</text>
+  <text x="220" y="39" font-size="14" font-weight="600" class="muted">Dashboard</text>
+  <text x="330" y="39" font-size="14" font-weight="700" class="accent">Riwayat</text>
+  <rect x="330" y="61" width="58" height="3" rx="1.5" class="accent"/>
+  <text x="1296" y="27" font-size="13" font-weight="700" text-anchor="end" class="ink">Kepala Puskesmas</text>
+  <text x="1296" y="45" font-size="11" text-anchor="end" class="muted">Puskesmas Mojo</text>
+  <circle cx="1326" cy="32" r="18" fill="#e3f2ee"/>
+  <text x="1326" y="37" font-size="11" font-weight="800" text-anchor="middle" class="accent-dark">KP</text>
+
+  <!-- Title -->
+  <text x="224" y="106" font-size="24" font-weight="800" class="ink">Riwayat aktivitas bidan</text>
+  <text x="224" y="128" font-size="14" class="muted">Beban kerja dan ketepatan kunjungan per Bidan Kelurahan, dari KRS sampai laporan selesai. Waktu WIB.</text>
+
+  <!-- Filter toolbar + scope -->
+  <rect x="224" y="146" width="992" height="112" rx="20" class="surface"/>
+  <rect x="224" y="146" width="992" height="112" rx="20" fill="none" class="line"/>
+
+  <text x="240" y="166" font-size="12" font-weight="700" class="muted">Periode KRS</text>
+  <rect x="240" y="174" width="228" height="44" rx="12" class="control"/>
+  <text x="254" y="201" font-size="14" class="ink">30 hari terakhir</text>
+  <path d="M440 193 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="480" y="166" font-size="12" font-weight="700" class="muted">Kelurahan</text>
+  <rect x="480" y="174" width="220" height="44" rx="12" class="control"/>
+  <text x="494" y="201" font-size="14" class="ink">Semua kelurahan</text>
+  <path d="M672 193 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="712" y="166" font-size="12" font-weight="700" class="muted">Status kunjungan</text>
+  <rect x="712" y="174" width="236" height="44" rx="12" class="control"/>
+  <text x="726" y="201" font-size="14" class="ink">Semua kunjungan</text>
+  <path d="M920 193 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="960" y="166" font-size="12" font-weight="700" class="muted">Status kesehatan</text>
+  <rect x="960" y="174" width="240" height="44" rx="12" class="control"/>
+  <text x="974" y="201" font-size="14" class="ink">Semua status</text>
+  <path d="M1172 193 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="240" y="242" font-size="12.5" class="muted">Menampilkan: <tspan font-weight="700" class="ink">30 hari terakhir · Semua kelurahan · Semua status kunjungan · Semua status kesehatan</tspan></text>
+
+  <!-- Summary: KPI type + composition bar -->
+  <text x="224" y="296" font-size="13" font-weight="700" class="ink">Ringkasan 30 hari terakhir</text>
+
+  <text x="224" y="346" font-size="44" font-weight="800" class="ink">88%</text>
+  <text x="224" y="366" font-size="13" font-weight="700" class="ink">tepat waktu</text>
+  <text x="224" y="384" font-size="12" class="muted">80 dari 91 kunjungan selesai</text>
+
+  <g clip-path="url(#bar-program)">
+    <rect x="480" y="310" width="526" height="12" class="accent"/>
+    <rect x="1006" y="310" width="72" height="12" class="late"/>
+    <rect x="1078" y="310" width="92" height="12" class="wait"/>
+    <rect x="1170" y="310" width="46" height="12" class="danger"/>
+  </g>
+  <circle cx="484" cy="340" r="4" class="accent"/>
+  <text x="494" y="344" font-size="12" class="ink">80 tepat waktu</text>
+  <circle cx="596" cy="340" r="4" class="late"/>
+  <text x="606" y="344" font-size="12" class="ink">11 terlambat</text>
+  <circle cx="696" cy="340" r="4" class="wait"/>
+  <text x="706" y="344" font-size="12" class="ink">14 menunggu kunjungan</text>
+  <circle cx="856" cy="340" r="4" class="danger"/>
+  <text x="866" y="344" font-size="12" class="ink">7 tidak dikunjungi</text>
+  <text x="480" y="366" font-size="12" class="muted">112 ditugaskan · 5 tanda bahaya dilaporkan · rata-rata respons 22,3 jam</text>
+
+  <!-- Beban per bidan heading -->
+  <text x="224" y="422" font-size="18" font-weight="800" class="ink">Beban per bidan</text>
+  <text x="224" y="442" font-size="13" class="muted">30 hari terakhir · 4 bidan dalam cakupan ini. Klik baris untuk melihat rincian pasiennya.</text>
+  <rect x="1036" y="402" width="180" height="40" rx="12" class="control"/>
+  <text x="1050" y="427" font-size="12.5" class="ink">Urut: perlu perhatian</text>
+  <path d="M1192 421 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Beban per bidan table -->
+  <rect x="224" y="458" width="992" height="322" rx="20" class="surface"/>
+  <rect x="224" y="458" width="992" height="322" rx="20" fill="none" class="line"/>
+
+  <text x="244" y="486" font-size="11.5" font-weight="700" class="muted">Bidan</text>
+  <text x="560" y="486" font-size="11.5" font-weight="700" text-anchor="end" class="muted">Ditugaskan</text>
+  <text x="680" y="486" font-size="11.5" font-weight="700" text-anchor="end" class="muted">Tepat waktu</text>
+  <text x="752" y="486" font-size="11.5" font-weight="700" text-anchor="end" class="muted">Terlambat</text>
+  <text x="858" y="486" font-size="11.5" font-weight="700" text-anchor="end" class="muted">Menunggu</text>
+  <text x="992" y="486" font-size="11.5" font-weight="700" text-anchor="end" class="muted">Tidak dikunjungi</text>
+  <text x="1104" y="486" font-size="11.5" font-weight="700" text-anchor="end" class="muted">Tanda bahaya</text>
+  <text x="1196" y="486" font-size="11.5" font-weight="700" text-anchor="end" class="muted">Rata² respons</text>
+  <line class="line" x1="244" y1="502" x2="1196" y2="502"/>
+
+  <!-- Row 1 -->
+  <text x="244" y="528" font-size="14.5" font-weight="700" class="ink">Ayu Masya</text>
+  <g clip-path="url(#bar-b1)">
+    <rect x="244" y="536" width="114" height="6" class="accent"/>
+    <rect x="358" y="536" width="12" height="6" class="late"/>
+    <rect x="370" y="536" width="6" height="6" class="wait"/>
+    <rect x="376" y="536" width="18" height="6" class="danger"/>
+  </g>
+  <text x="560" y="528" font-size="14" font-weight="600" text-anchor="end" class="ink">25</text>
+  <text x="680" y="528" font-size="14" font-weight="600" text-anchor="end" class="ink">19 <tspan font-size="12" font-weight="500" class="muted">(90%)</tspan></text>
+  <text x="752" y="528" font-size="14" font-weight="600" text-anchor="end" class="ink">2</text>
+  <text x="858" y="528" font-size="14" font-weight="600" text-anchor="end" class="ink">1</text>
+  <text x="992" y="528" font-size="14" font-weight="700" text-anchor="end" class="danger">3</text>
+  <text x="1104" y="528" font-size="14" font-weight="600" text-anchor="end" class="ink">0</text>
+  <text x="1196" y="528" font-size="14" font-weight="600" text-anchor="end" class="ink">19,1 jam</text>
+  <line class="line" x1="244" y1="560" x2="1196" y2="560"/>
+
+  <!-- Row 2 -->
+  <text x="244" y="586" font-size="14.5" font-weight="700" class="ink">Anisya Diah Ningrum</text>
+  <g clip-path="url(#bar-b2)">
+    <rect x="244" y="594" width="97" height="6" class="accent"/>
+    <rect x="341" y="594" width="24" height="6" class="late"/>
+    <rect x="365" y="594" width="19" height="6" class="wait"/>
+    <rect x="384" y="594" width="10" height="6" class="danger"/>
+  </g>
+  <text x="560" y="586" font-size="14" font-weight="600" text-anchor="end" class="ink">31</text>
+  <text x="680" y="586" font-size="14" font-weight="600" text-anchor="end" class="ink">20 <tspan font-size="12" font-weight="500" class="muted">(80%)</tspan></text>
+  <text x="752" y="586" font-size="14" font-weight="600" text-anchor="end" class="ink">5</text>
+  <text x="858" y="586" font-size="14" font-weight="600" text-anchor="end" class="ink">4</text>
+  <text x="992" y="586" font-size="14" font-weight="700" text-anchor="end" class="danger">2</text>
+  <text x="1104" y="586" font-size="14" font-weight="600" text-anchor="end" class="ink">1</text>
+  <text x="1196" y="586" font-size="14" font-weight="600" text-anchor="end" class="ink">29,4 jam</text>
+  <line class="line" x1="244" y1="618" x2="1196" y2="618"/>
+
+  <!-- Row 3 -->
+  <text x="244" y="644" font-size="14.5" font-weight="700" class="ink">Ambar Wahyuningsih</text>
+  <g clip-path="url(#bar-b3)">
+    <rect x="244" y="652" width="124" height="6" class="accent"/>
+    <rect x="368" y="652" width="9" height="6" class="late"/>
+    <rect x="377" y="652" width="13" height="6" class="wait"/>
+    <rect x="390" y="652" width="4" height="6" class="danger"/>
+  </g>
+  <text x="560" y="644" font-size="14" font-weight="600" text-anchor="end" class="ink">34</text>
+  <text x="680" y="644" font-size="14" font-weight="600" text-anchor="end" class="ink">28 <tspan font-size="12" font-weight="500" class="muted">(93%)</tspan></text>
+  <text x="752" y="644" font-size="14" font-weight="600" text-anchor="end" class="ink">2</text>
+  <text x="858" y="644" font-size="14" font-weight="600" text-anchor="end" class="ink">3</text>
+  <text x="992" y="644" font-size="14" font-weight="700" text-anchor="end" class="danger">1</text>
+  <text x="1104" y="644" font-size="14" font-weight="600" text-anchor="end" class="ink">2</text>
+  <text x="1196" y="644" font-size="14" font-weight="600" text-anchor="end" class="ink">16,8 jam</text>
+  <line class="line" x1="244" y1="676" x2="1196" y2="676"/>
+
+  <!-- Row 4 -->
+  <text x="244" y="702" font-size="14.5" font-weight="700" class="ink">Siti Rahmawati</text>
+  <g clip-path="url(#bar-b4)">
+    <rect x="244" y="710" width="89" height="6" class="accent"/>
+    <rect x="333" y="710" width="14" height="6" class="late"/>
+    <rect x="347" y="710" width="41" height="6" class="wait"/>
+    <rect x="388" y="710" width="6" height="6" class="danger"/>
+  </g>
+  <text x="560" y="702" font-size="14" font-weight="600" text-anchor="end" class="ink">22</text>
+  <text x="680" y="702" font-size="14" font-weight="600" text-anchor="end" class="ink">13 <tspan font-size="12" font-weight="500" class="muted">(87%)</tspan></text>
+  <text x="752" y="702" font-size="14" font-weight="600" text-anchor="end" class="ink">2</text>
+  <text x="858" y="702" font-size="14" font-weight="600" text-anchor="end" class="ink">6</text>
+  <text x="992" y="702" font-size="14" font-weight="700" text-anchor="end" class="danger">1</text>
+  <text x="1104" y="702" font-size="14" font-weight="600" text-anchor="end" class="ink">2</text>
+  <text x="1196" y="702" font-size="14" font-weight="600" text-anchor="end" class="ink">24,6 jam</text>
+  <line class="line" x1="244" y1="734" x2="1196" y2="734"/>
+
+  <!-- Total row -->
+  <text x="244" y="763" font-size="14" font-weight="800" class="ink">Total</text>
+  <text x="560" y="763" font-size="14" font-weight="800" text-anchor="end" class="ink">112</text>
+  <text x="680" y="763" font-size="14" font-weight="800" text-anchor="end" class="ink">80 <tspan font-size="12" font-weight="600" class="muted">(88%)</tspan></text>
+  <text x="752" y="763" font-size="14" font-weight="800" text-anchor="end" class="ink">11</text>
+  <text x="858" y="763" font-size="14" font-weight="800" text-anchor="end" class="ink">14</text>
+  <text x="992" y="763" font-size="14" font-weight="800" text-anchor="end" class="danger">7</text>
+  <text x="1104" y="763" font-size="14" font-weight="800" text-anchor="end" class="ink">5</text>
+  <text x="1196" y="763" font-size="14" font-weight="800" text-anchor="end" class="ink">22,3 jam</text>
+
+  <!-- Detail heading + Bidan focus -->
+  <text x="224" y="824" font-size="18" font-weight="800" class="ink">Rincian pasien</text>
+  <text x="224" y="844" font-size="13" class="muted">Semua bidan · 112 pasien · urut kepulangan terbaru</text>
+  <rect x="1036" y="804" width="180" height="40" rx="12" class="control"/>
+  <text x="1050" y="829" font-size="12.5" class="ink">Bidan: Semua bidan</text>
+  <path d="M1192 823 l5 5 l5 -5" fill="none" stroke="#3d5359" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Detail list -->
+  <rect x="224" y="860" width="992" height="356" rx="20" class="surface"/>
+  <rect x="224" y="860" width="992" height="356" rx="20" fill="none" class="line"/>
+
+  <!-- Patient row 1: on time -->
+  <text x="244" y="892" font-size="15" font-weight="700" class="ink">Melinda Arlin</text>
+  <rect x="356" y="874" width="150" height="24" rx="12" class="pill-g"/>
+  <circle cx="371" cy="886" r="3" class="accent"/>
+  <text x="380" y="890" font-size="11.5" font-weight="700" class="pill-g-t">Dikunjungi ≤ 48 jam</text>
+  <rect x="516" y="874" width="64" height="24" rx="12" class="pill-g"/>
+  <circle cx="531" cy="886" r="3" class="accent"/>
+  <text x="540" y="890" font-size="11.5" font-weight="700" class="pill-g-t">Sehat</text>
+  <text x="244" y="916" font-size="13" class="muted">Ploso · Bidan Ayu Masya · Ditugaskan 24 Des 2026 15.13 · Batas 26 Des 2026 15.13 · Selesai 26 Des 2026 10.31</text>
+  <rect x="244" y="930" width="360" height="8" rx="4" class="track"/>
+  <rect x="244" y="930" width="325" height="8" rx="4" class="accent"/>
+  <line x1="424" y1="927" x2="424" y2="941" stroke="#3d5359" stroke-width="1.5" opacity="0.45"/>
+  <text x="244" y="954" font-size="11" class="muted">0</text>
+  <text x="424" y="954" font-size="11" text-anchor="middle" class="muted">24 jam</text>
+  <text x="604" y="954" font-size="11" text-anchor="end" class="muted">48 jam</text>
+  <text x="628" y="939" font-size="12.5" font-weight="600" class="ink">43,3 jam setelah pulang</text>
+  <line class="line" x1="244" y1="960" x2="1196" y2="960"/>
+
+  <!-- Patient row 2: pending -->
+  <text x="244" y="992" font-size="15" font-weight="700" class="ink">Nurul Fadhila Fajerina</text>
+  <rect x="424" y="974" width="150" height="24" rx="12" class="pill-n"/>
+  <circle cx="439" cy="986" r="3" fill="#7b8c91"/>
+  <text x="448" y="990" font-size="11.5" font-weight="700" class="pill-n-t">Menunggu kunjungan</text>
+  <rect x="584" y="974" width="64" height="24" rx="12" class="pill-g"/>
+  <circle cx="599" cy="986" r="3" class="accent"/>
+  <text x="608" y="990" font-size="11.5" font-weight="700" class="pill-g-t">Sehat</text>
+  <text x="244" y="1016" font-size="13" class="muted">Mojo · Bidan Anisya Diah Ningrum · Ditugaskan 26 Des 2026 15.59 · Batas 28 Des 2026 15.59</text>
+  <rect x="244" y="1030" width="360" height="8" rx="4" class="track"/>
+  <rect x="244" y="1030" width="150" height="8" rx="4" class="wait"/>
+  <line x1="424" y1="1027" x2="424" y2="1041" stroke="#3d5359" stroke-width="1.5" opacity="0.45"/>
+  <text x="244" y="1054" font-size="11" class="muted">0</text>
+  <text x="424" y="1054" font-size="11" text-anchor="middle" class="muted">24 jam</text>
+  <text x="604" y="1054" font-size="11" text-anchor="end" class="muted">48 jam</text>
+  <text x="628" y="1039" font-size="12.5" font-weight="600" class="ink">Sisa 28 jam</text>
+  <line class="line" x1="244" y1="1060" x2="1196" y2="1060"/>
+
+  <!-- Patient row 3: not visited -->
+  <text x="244" y="1092" font-size="15" font-weight="700" class="ink">Ratna Sari Wulandari</text>
+  <rect x="414" y="1074" width="136" height="24" rx="12" class="pill-r"/>
+  <circle cx="429" cy="1086" r="3" class="danger"/>
+  <text x="438" y="1090" font-size="11.5" font-weight="700" class="pill-r-t">Tidak dikunjungi</text>
+  <text x="244" y="1116" font-size="13" class="muted">Kedung Baruk · Bidan Ayu Masya · Ditugaskan 23 Des 2026 16.10 · Batas 25 Des 2026 16.10</text>
+  <rect x="244" y="1130" width="360" height="8" rx="4" class="track"/>
+  <rect x="244" y="1130" width="360" height="8" rx="4" class="danger"/>
+  <line x1="424" y1="1127" x2="424" y2="1141" stroke="#ffffff" stroke-width="1.5" opacity="0.7"/>
+  <text x="244" y="1154" font-size="11" class="muted">0</text>
+  <text x="424" y="1154" font-size="11" text-anchor="middle" class="muted">24 jam</text>
+  <text x="604" y="1154" font-size="11" text-anchor="end" class="muted">48 jam</text>
+  <text x="628" y="1139" font-size="12.5" font-weight="600" class="danger">Lewat 47 jam dari batas</text>
+
+  <!-- Pagination -->
+  <line class="line" x1="244" y1="1160" x2="1196" y2="1160"/>
+  <rect x="244" y="1168" width="112" height="40" rx="12" fill="#f3f6f5" stroke="#dce5e3" stroke-width="1"/>
+  <text x="300" y="1193" font-size="13" font-weight="600" text-anchor="middle" fill="#8d9c9e">Sebelumnya</text>
+  <text x="720" y="1193" font-size="13" text-anchor="middle" class="muted">1–20 dari 112</text>
+  <rect x="1084" y="1168" width="112" height="40" rx="12" class="surface"/>
+  <rect x="1084" y="1168" width="112" height="40" rx="12" fill="none" class="line"/>
+  <text x="1140" y="1193" font-size="13" font-weight="700" text-anchor="middle" class="accent-dark">Berikutnya</text>
+</svg>
