@@ -53,9 +53,11 @@ export function RiwayatToolbar({
   const params = useSearchParams();
   const [memuat, startTransition] = useTransition();
 
-  const pkmAktif = params.get("puskesmas_id") ?? "";
-  const kelAktif = params.get("kelurahan_id") ?? "";
+  const pkmMentah = params.get("puskesmas_id") ?? "";
+  const pkmAktif = puskesmas?.some((p) => p.id === pkmMentah) ? pkmMentah : "";
   const kelurahanTampil = kelurahan?.filter((k) => !pkmAktif || k.puskesmas_id === pkmAktif) ?? [];
+  const kelMentah = params.get("kelurahan_id") ?? "";
+  const kelAktif = kelurahanTampil.some((k) => k.id === kelMentah) ? kelMentah : "";
   const aktif = periodeAktif(mulai, selesai);
   const adaFilter = Boolean(
     pkmAktif ||
