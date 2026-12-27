@@ -472,6 +472,7 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain pekerjaan dan b
 
 ## 16. Mindset Maintainability & Kontrak Form–Server
 
+- **Reuse sebelum membuat baru**: sebelum membuat komponen, fungsi, hook, atau query baru, cek `docs/DESIGN.md`, pedoman desain, dan shared component/helper yang sudah ada (`src/components/`, `src/lib/`). Pakai ulang yang sudah robust dan sesuaikan seperlunya; buat baru hanya jika tidak ada yang cocok. Kandidat duplikat/stale dicatat untuk audit PR perf, bukan ditumpuk menjadi kode baru.
 - Aturan peran (`role` → field faskes, kewenangan, label) disimpan di satu helper bersama; UI dan server action memakai helper yang sama, bukan ternary duplikat.
 - Jangan tampilkan field yang akan dibuang server. Field turunan (mis. Puskesmas dari Kelurahan untuk Bidan Kelurahan) ditampilkan read-only atau tidak ditampilkan, bukan input yang bisa diubah.
 - Daftar/filter lintas entitas memakai relasi ID (mis. `kelurahan.puskesmas_id`), bukan menyamakan label atau kunci buatan UI.

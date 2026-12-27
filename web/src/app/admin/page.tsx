@@ -7,7 +7,7 @@ import { Header } from "@/components/header";
 import { DaftarAkun } from "@/components/admin/daftar-akun";
 import { TindakanToolbar } from "@/components/admin/tindakan-toolbar";
 import { TambahForm, type FormTambah } from "@/components/admin/tambah-form";
-import { Pagination } from "@/components/admin/pagination";
+import { Pagination } from "@/components/pagination";
 import type { ActionState } from "@/components/admin/modal-form";
 import { LABEL_AKSI, LABEL_TARGET, type AuditAdmin, type PenggunaAdmin } from "@/lib/admin-labels";
 import { catatAudit } from "@/lib/audit";

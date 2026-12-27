@@ -7,7 +7,7 @@ import { Field } from "@/components/form";
 import { InputSandi } from "@/components/input-sandi";
 import { PilihCari } from "@/components/pilih-cari";
 import { ModalForm, type ActionState } from "@/components/admin/modal-form";
-import { Pagination } from "@/components/admin/pagination";
+import { Pagination } from "@/components/pagination";
 import { LABEL_ROLE, type PenggunaAdmin } from "@/lib/admin-labels";
 import type { Role } from "@/lib/auth";
 import type { MasterFaskes } from "@/lib/data/master";

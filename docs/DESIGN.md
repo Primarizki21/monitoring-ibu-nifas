@@ -76,6 +76,7 @@ Di layar sempit toolbar membungkus ke beberapa baris; search menjadi full width.
 ### 3.4 Pagination
 20 baris per halaman, tetap. Ditampilkan di bawah tabel: `Sebelumnya` / `Berikutnya` dan
 `1–20 dari 47`. Tombol nonaktif saat di ujung. Jangan memuat semua baris ke satu halaman.
+Komponen bersama ada di `web/src/components/pagination.tsx` (dipakai admin, Riwayat, dan Data ibu nifas).
 
 ### 3.5 Modal
 Pop-up card di atas overlay `tinta` transparan; lebar maksimal 560px, form 2 kolom di desktop,
@@ -169,6 +170,8 @@ Tidak ada horizontal scroll di halaman.
   Indeks yang ada: `log_audit_admin (created_at desc)`, `(aktor_id)`, dan indeks GIN trigram
   `aktor_nama` untuk pencarian teks `ilike` (migrasi `20261223043113_indeks_cari_tindakan_admin.sql`).
   Perubahan skema lewat migrasi.
+- Data ibu nifas di Dashboard: query Supabase per halaman 20 baris + `count`, kategori dan search
+  di SQL (`cari`), halaman di URL (`page`), reset ke 1 saat filter/search berubah.
 - Perubahan email/sandi: update `users` lalu Auth; bila update Auth gagal, kembalikan seluruh
   baris `users` ke nilai sebelumnya (`sebelum`) sehingga tidak ada perubahan profil tanpa audit.
   Tampilkan error ke pengguna.

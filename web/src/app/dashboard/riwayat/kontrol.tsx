@@ -80,7 +80,7 @@ export function RiwayatToolbar({
   );
 
   function ubah(nilai: Record<string, string | undefined>) {
-    startTransition(() => router.replace(`${pathname}${tautanUrl(params, { ...nilai, page: undefined })}`, { scroll: false }));
+    startTransition(() => router.replace(`${pathname}${tautanUrl(params, { ...nilai, page: undefined, page_bidan: undefined })}`, { scroll: false }));
   }
 
   function hapusFilter() {
@@ -216,7 +216,7 @@ export function PilihUrut({ nilai }: { nilai: UrutanBidan }) {
         value={nilai}
         aria-label="Urutkan bidan"
         disabled={memuat}
-        onChange={(e) => startTransition(() => router.replace(`${pathname}${tautanUrl(params, { urut: e.target.value, page: undefined })}`, { scroll: false }))}
+        onChange={(e) => startTransition(() => router.replace(`${pathname}${tautanUrl(params, { urut: e.target.value, page: undefined, page_bidan: undefined })}`, { scroll: false }))}
         className="input min-h-11 w-auto py-2 text-sm"
       >
         {OPSI_URUTAN_BIDAN.map((o) => (

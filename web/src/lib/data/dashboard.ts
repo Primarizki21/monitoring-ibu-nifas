@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { rapikanCari } from "@/lib/cari";
 import { dekripsiBanyak } from "@/lib/kripto";
 
 // Data dashboard (PRD 8 & 9.4). Selalu memakai klien pengguna, sehingga RLS membatasi
@@ -42,6 +43,7 @@ export type OpsiDaftarPasien = {
   halaman: number;
   perHalaman: number;
   kategori?: Kategori;
+  cari?: string;
   sertakanToken?: boolean;
 };
 
@@ -154,11 +156,37 @@ export type Kategori = keyof typeof KATEGORI;
 
 const KOLOM_PASIEN = "id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id, bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap), kelurahan:m_kelurahan(nama_kelurahan), puskesmas:m_puskesmas!tr_discharge_puskesmas_id_fkey(nama_puskesmas)";
 
-function queryPasien(db: SupabaseClient, f: Filter, kategori?: Kategori, sertakanToken = false) {
+function queryPasien(db: SupabaseClient, f: Filter, kategori?: Kategori, sertakanToken = false, denganCount = false) {
   const kolom = sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN;
-  let q = terapkanFilter(db.from("tr_discharge").select(kolom), f);
+  let q = terapkanFilter(db.from("tr_discharge").select(kolom, denganCount ? { count: "exact" } : undefined), f);
   if (kategori) q = q.eq(KATEGORI[kategori][0], KATEGORI[kategori][1]);
   return q;
+}
+
+// Cari teks pada kolom pasien dan nama wilayah/bidan yang ditampilkan di tabel.
+// ID hasil pencarian master dipakai dalam OR filter agar tetap satu query berhalaman.
+async function filterCari(db: SupabaseClient, cari: string) {
+  const kata = rapikanCari(cari);
+  if (!kata) return undefined;
+  const pola = `%${kata}%`;
+  const [kelurahan, puskesmas, bidan] = await Promise.all([
+    db.from("m_kelurahan").select("id").ilike("nama_kelurahan", pola),
+    db.from("m_puskesmas").select("id").ilike("nama_puskesmas", pola),
+    db.from("users").select("id").eq("role", "BIDAN_KELURAHAN").ilike("nama_lengkap", pola),
+  ]);
+  if (kelurahan.error) throw kelurahan.error;
+  if (puskesmas.error) throw puskesmas.error;
+  if (bidan.error) throw bidan.error;
+
+  const terkuot = `"${pola}"`;
+  const kondisi = [`nama_ibu.ilike.${terkuot}`, `alamat_lengkap.ilike.${terkuot}`];
+  const idKelurahan = (kelurahan.data ?? []).map((r) => r.id as string);
+  const idPuskesmas = (puskesmas.data ?? []).map((r) => r.id as string);
+  const idBidan = (bidan.data ?? []).map((r) => r.id as string);
+  if (idKelurahan.length) kondisi.push(`kelurahan_id.in.(${idKelurahan.join(",")})`);
+  if (idPuskesmas.length) kondisi.push(`puskesmas_id.in.(${idPuskesmas.join(",")})`);
+  if (idBidan.length) kondisi.push(`bidan_kelurahan_id.in.(${idBidan.join(",")})`);
+  return kondisi.join(",");
 }
 
 async function dekripsiWaPasien(db: SupabaseClient, rows: BarisPasien[]) {
@@ -172,8 +200,12 @@ export async function ambilDaftarPasien(db: SupabaseClient, f: Filter, opsi: Ops
   const perHalaman = Math.max(1, Math.min(opsi.perHalaman, 500));
   const halaman = Math.max(1, opsi.halaman);
   const awal = (halaman - 1) * perHalaman;
-  const { data, error, count } = await queryPasien(db, f, opsi.kategori, opsi.sertakanToken)
+  let query = queryPasien(db, f, opsi.kategori, opsi.sertakanToken, true);
+  const cari = await filterCari(db, opsi.cari ?? "");
+  if (cari) query = query.or(cari);
+  const { data, error, count } = await query
     .order("waktu_krs", { ascending: false })
+    .order("id", { ascending: false })
     .range(awal, awal + perHalaman - 1)
     .returns<BarisPasien[]>();
   if (error) throw error;
