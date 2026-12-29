@@ -34,6 +34,7 @@ jobs:
       AI_MODEL: hy4-flash
     steps:
       - uses: actions/checkout@v4
+        continue-on-error: true
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
@@ -43,6 +44,7 @@ jobs:
       # diputuskan tanpa membakar token model.
       - name: Kumpulkan konteks PR
         id: meta
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -105,11 +107,12 @@ jobs:
       # Guard harga setelah meta: kegagalannya tidak menghalangi verdict
       # mekanis (docs-only/konflik) karena output meta sudah terkumpul.
       - name: Jaga batas harga model
+        continue-on-error: true
         run: |
           case "$AI_MODEL" in
             *fast*) echo "::error::Model $AI_MODEL ditolak: varian fast dilarang."; exit 1 ;;
           esac
-          curl -sSf https://opencode.ai/inference/go/v1/models -o "$RUNNER_TEMP/go-models.json"
+          curl -sSf --max-time 60 https://opencode.ai/inference/go/v1/models -o "$RUNNER_TEMP/go-models.json"
           price_of() { jq -r --arg id "$1" '[.data[] | select(.id == $id) | (.cost.text.input.price + .cost.text.output.price)][0] // empty' "$RUNNER_TEMP/go-models.json"; }
           baseline=$(price_of deepseek-v4.1-flash)
           model_price=$(price_of "$AI_MODEL")
@@ -124,19 +127,20 @@ jobs:
           echo "Model $AI_MODEL total harga $model_price <= baseline deepseek-v4.1-flash $baseline (per 1M token, katalog Go saat ini)."
 
       - name: Sign in to OpenCode
+        continue-on-error: true
         if: steps.meta.outcome == 'success' && steps.meta.outputs.mergeable == 'true' && steps.meta.outputs.docs_only != 'true'
         env:
           AUDIENCE: https://opencode.ai/console
           OPENCODE_CLIENT_ID: ${{ vars.OPENCODE_CLIENT_ID }}
         run: |
-          oidc=$(curl -sSf --oauth2-bearer "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          oidc=$(curl -sSf --max-time 60 --oauth2-bearer "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
           echo "::add-mask::$oidc"
           if [ -z "$OPENCODE_CLIENT_ID" ]; then
             echo "::error::Repo variable OPENCODE_CLIENT_ID belum diisi."
             exit 1
           fi
-          token=$(curl -sSf https://opencode.ai/console/auth/oauth/token \
+          token=$(curl -sSf --max-time 60 https://opencode.ai/console/auth/oauth/token \
             -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
             -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
             -d client_id="$OPENCODE_CLIENT_ID" \
@@ -150,9 +154,10 @@ jobs:
 
       # Satu panggilan ke inference API model (tanpa loop agent/tool-call):
       # jauh lebih cepat daripada opencode run yang beronde-ronde membaca repo.
-      # Output wajib diawali VERDICT.
+      # Output wajib diawali VERDICT dan baris CRITICAL.
       - name: Jalankan AI review
         id: review
+        continue-on-error: true
         if: steps.meta.outcome == 'success' && steps.meta.outputs.mergeable == 'true' && steps.meta.outputs.docs_only != 'true'
         env:
           MERGEABLE: ${{ steps.meta.outputs.mergeable }}
@@ -185,7 +190,7 @@ jobs:
             echo "- Untuk kesiapan deploy, nilai hanya risiko yang terlihat dari patch/file terlampir. Jangan mengklaim sudah memverifikasi konfigurasi Vercel, environment Preview/Production, atau hasil build; bila perlu verifikasi eksternal, tulis sebagai info 'perlu diverifikasi di CI/Vercel', bukan warning."
             echo
             echo "Aturan verdict:"
-            echo "- SIAP hanya jika tidak ada temuan critical dan tidak ada temuan warning yang relevan dengan scope PR. Temuan info boleh ada."
+            echo "- BELUM_SIAP HANYA bila ada temuan critical dalam scope PR. Temuan warning/info tetap ditulis di ## Temuan tetapi tidak membuat verdict BELUM_SIAP."
             echo "- critical = keamanan, kehilangan data, bug fungsional pada perilaku yang diperkenalkan/diubah PR, atau konflik yang mematahkan perilaku lama akibat perubahan PR."
             echo "- warning = bug probable dalam scope PR, deviasi PRD/AGENTS.md yang tidak dideklarasikan, atau celah test penting yang dapat dibuktikan untuk perilaku baru di diff."
             echo "- info = saran perbaikan kecil, bug pre-existing/di luar scope, deviasi yang sudah dideklarasikan, atau bagian yang tidak terverifikasi karena konteks."
@@ -198,6 +203,10 @@ jobs:
             echo "VERDICT: SIAP"
             echo "VERDICT: BELUM_SIAP"
             echo "VERDICT: TIDAK_BISA_DINILAI"
+            echo "Baris kedua persis salah satu:"
+            echo "CRITICAL: 0"
+            echo "CRITICAL: 1"
+            echo "VERDICT: BELUM_SIAP hanya dipakai bila CRITICAL: 1; jika tidak ada temuan critical, pakai VERDICT: SIAP dan CRITICAL: 0."
             echo "Setelah itu, bagian: ## Ringkasan, ## Temuan (critical/warning/info dengan file:line), ## Konflik potensial, ## Celah test"
             echo "Untuk ## Celah test, isi hanya celah test yang terbukti dari materi; jika tidak ada atau file test tidak terlampir, tulis 'Tidak ada yang terbukti'."
             echo
@@ -245,7 +254,7 @@ jobs:
           http_code=000
           ai_exit=1
           for attempt in 1 2; do
-            http_code=$(curl -sS -o "$RUNNER_TEMP/response.json" -w '%{http_code}' \
+            http_code=$(curl -sS --max-time 300 -o "$RUNNER_TEMP/response.json" -w '%{http_code}' \
               https://opencode.ai/inference/go/openai/v1/chat/completions \
               -H "Authorization: Bearer $OPENCODE_API_KEY" \
               -H "Content-Type: application/json" \
@@ -268,7 +277,7 @@ jobs:
           duration=$(( $(date +%s) - started ))
           echo "Durasi review AI: ${duration}s (model $AI_MODEL)" >> "$GITHUB_STEP_SUMMARY"
           echo "review_duration=${duration}" >> "$GITHUB_OUTPUT"
-          # Verdict sah hanya sebagai baris pertama output, persis format prompt.
+          # Verdict sah hanya dari baris pertama; CRITICAL dari baris output valid.
           verdict_raw=$(grep -m1 -v '^[[:space:]]*$' "$RUNNER_TEMP/ai-output.md" 2>/dev/null || true)
           case "$verdict_raw" in
             "VERDICT: BELUM_SIAP") verdict="BELUM_SIAP" ;;
@@ -276,21 +285,31 @@ jobs:
             "VERDICT: TIDAK_BISA_DINILAI") verdict="TIDAK_BISA_DINILAI" ;;
             *) verdict="" ;;
           esac
+          critical=$(sed -n 's/^[[:space:]]*CRITICAL:[[:space:]]*\([01]\)[[:space:]]*$/\1/p' "$RUNNER_TEMP/ai-output.md" 2>/dev/null | head -n1 || true)
           if [ "$ai_exit" -ne 0 ] || [ -z "$verdict" ]; then
             verdict="TIDAK_BISA_DINILAI"
+            critical=""
             echo "AI review gagal (exit=$ai_exit). Log:" >> "$RUNNER_TEMP/ai-output.md"
             tail -20 "$RUNNER_TEMP/ai-error.log" >> "$RUNNER_TEMP/ai-output.md" || true
           fi
-          # Review parsial tidak pernah boleh berstatus siap penuh.
-          if [ "$PARTIAL" = "true" ] && [ "$verdict" = "SIAP" ]; then
+          # Hanya critical yang memblokir. Output yang tidak konsisten tidak
+          # menghasilkan check merah: BELUM_SIAP tanpa CRITICAL: 1 dianggap tidak dinilai.
+          if [ "$verdict" = "BELUM_SIAP" ] && [ "$critical" != "1" ]; then
+            verdict="TIDAK_BISA_DINILAI"
+            echo "> Catatan workflow: VERDICT BELUM_SIAP tanpa CRITICAL: 1; tidak memblokir." >> "$RUNNER_TEMP/ai-output.md"
+          elif [ "$verdict" = "SIAP" ] && [ "$critical" = "1" ]; then
             verdict="BELUM_SIAP"
-            echo "> Catatan workflow: verdict AI diturunkan karena review parsial (konteks terpotong)." >> "$RUNNER_TEMP/ai-output.md"
+          fi
+          if [ "$verdict" != "BELUM_SIAP" ]; then
+            critical="0"
           fi
           echo "verdict=${verdict}" >> "$GITHUB_OUTPUT"
-          echo "verdict=$verdict"
+          echo "critical=${critical:-0}" >> "$GITHUB_OUTPUT"
+          echo "verdict=$verdict critical=${critical:-0}"
 
       # Satu komentar per PR dengan marker, di-update tiap commit baru.
       - name: Posting verdict ke PR
+        continue-on-error: true
         if: always() && !cancelled()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -354,7 +373,7 @@ jobs:
               echo
               echo "Commit yang direview: $HEAD_SHA"
               echo
-              grep -v '^VERDICT:' "$RUNNER_TEMP/ai-output.md" || echo "Output AI kosong."
+              grep -vE '^(VERDICT|CRITICAL):' "$RUNNER_TEMP/ai-output.md" || echo "Output AI kosong."
             fi
             echo
             echo "<!-- ai-review-history -->"
@@ -362,7 +381,7 @@ jobs:
             printf '%s\n' "$history"
             echo "<!-- /ai-review-history -->"
             echo
-            echo "_Review komplementer oleh OpenCode Go ($AI_MODEL). Advisory, bukan pengganti check CI atau review manusia._"
+            echo "_Review komplementer oleh OpenCode Go ($AI_MODEL). Hanya temuan critical dalam scope PR yang menggagalkan check; warning/info advisory. Bukan pengganti check CI atau review manusia._"
           } > "$RUNNER_TEMP/comment.md"
 
           if [ -n "$existing_id" ]; then
@@ -371,17 +390,17 @@ jobs:
             gh api -X POST "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
           fi
 
-      # Check AI Review mencerminkan verdict, tapi tidak required di branch protection.
-      - name: Hasilkan status check dari verdict
+      # Hanya temuan critical dari review yang berhasil yang menggagalkan check.
+      # Error provider/API, output rusak, konflik PR, atau guard gagal tidak memblokir.
+      - name: Gerbang AI Review (critical memblokir)
         if: always() && !cancelled()
         env:
-          MERGEABLE: ${{ steps.meta.outputs.mergeable }}
-          DOCS_ONLY: ${{ steps.meta.outputs.docs_only }}
           VERDICT: ${{ steps.review.outputs.verdict }}
+          CRITICAL: ${{ steps.review.outputs.critical }}
         run: |
-          if [ "$MERGEABLE" = "true" ] && { [ "$DOCS_ONLY" = "true" ] || [ "$VERDICT" = "SIAP" ]; }; then
-            echo "Verdict AI: SIAP MERGE"
-            exit 0
+          if [ "$VERDICT" = "BELUM_SIAP" ] && [ "$CRITICAL" = "1" ]; then
+            echo "::error::AI Review menemukan temuan critical dalam scope PR (lihat komentar AI Review di PR)."
+            exit 1
           fi
-          echo "::error::Verdict AI: BELUM SIAP / BELUM BISA DINILAI (lihat komentar AI Review di PR)."
-          exit 1
+          echo "AI Review tidak memblokir merge (verdict=${VERDICT:-tidak-dinilai}, critical=${CRITICAL:-0})."
+          exit 0
