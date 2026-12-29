@@ -5,7 +5,7 @@ Rujukan detail untuk aturan UI/form di `AGENTS.md`. Pedoman desain lengkap tetap
 ## Desain & frontend
 
 - `docs/DESIGN.md` wajib dibaca sebelum mengubah halaman, komponen, gaya, atau draft SVG: token warna/tipografi, komponen reusable (panel, toolbar tabel, tabel, modal, pagination, tombol, tab form), pola halaman admin, aturan responsif, checklist selesai.
-- Jangan menciptakan token/komponen/pola layout baru di luar pedoman; pakai komponen existing dan catat penyimpangan bila terpaksa. Draft desain direview dalam bentuk SVG di `docs/assets/` sebelum implementasi.
+- Jangan menciptakan token/komponen/pola layout baru di luar pedoman; pakai komponen existing dan catat penyimpangan bila terpaksa. Draft desain direview dalam bentuk SVG di `docs/assets/` sebelum implementasi; file `draft-*` tidak di-commit (sudah diabaikan git).
 - Komponen reusable bersama (mis. `Pagination`, `PER_HALAMAN`, filter periode, `PilihCari`) wajib dipakai ulang lintas halaman, bukan disalin.
 
 ## Kontrak form–server & maintainability

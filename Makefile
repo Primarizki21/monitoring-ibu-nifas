@@ -2,14 +2,14 @@
 
 help:
 	@echo "======================================================================"
-	@echo "SIM-NIFAS Surabaya — Manajemen Perintah (Branch: prototype-demo)"
+	@echo "SIM-NIFAS Surabaya — Manajemen Perintah"
 	@echo "======================================================================"
 	@echo "Alur Setup Awal (Clone Bersih):"
 	@echo "  make doctor       - Cek Node, npm, Docker, Supabase CLI, dan .env.local"
 	@echo "  make setup        - Siapkan web/.env.local dan install dependensi npm"
 	@echo "  make db-start     - Jalankan Supabase lokal Docker (migrasi + seed)"
 	@echo "  make db-status    - Tampilkan URL dan kunci Supabase lokal"
-	@echo "  make seed-users   - Buat 4 akun uji faskes ke database lokal"
+	@echo "  make seed-users   - Buat 5 akun uji faskes ke database lokal"
 	@echo "  make db-reset     - Reset database lokal Docker (destruktif, lokal saja)"
 	@echo "  make db-push      - Terapkan migrasi ke Supabase hosted (manual pengguna)"
 	@echo ""

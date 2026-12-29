@@ -1,10 +1,10 @@
-# SI-NIFA (Sistem Informasi Monitoring Nifas) Web: prototipe demo
+# SI-NIFA Web — Monitoring Ibu Nifas
 
 Aplikasi web untuk **monitoring discharge planning ibu nifas Kota Surabaya**: Bidan RS memulangkan pasien, Bidan Kelurahan menerima tugas kunjungan rumah 2x24 jam lewat WhatsApp, dan Puskesmas/Dinkes memantau dari dashboard dengan Red Alert tanda bahaya.
 
 Spesifikasi lengkap: [`../docs/PRD_SIM_NIFAS_SURABAYA.md`](../docs/PRD_SIM_NIFAS_SURABAYA.md).
 
-Prototipe ini berdiri sendiri (Next.js + Supabase) dan tidak memakai backend FastAPI di root repositori.
+Aplikasi web ini berdiri sendiri (Next.js + Supabase) dan tidak memakai backend FastAPI di root repositori.
 
 **Stack:** Next.js 15 (App Router, TypeScript, Tailwind v4, Turbopack) · Supabase (Postgres, Auth, Realtime, RLS) · WhatsApp Cloud API (Meta) · Recharts · Motion · Zod + React Hook Form · Playwright.
 
@@ -37,7 +37,7 @@ web/
   src/lib/data/           query dashboard & kunjungan (RLS; service role hanya untuk operasi admin/readmission)
   src/lib/wa/             template pesan PRD 6.2, klien Cloud API, worker antrean, webhook status, cron SLA
   supabase/migrations/    skema, trigger SLA & triase, RLS, antrean WA, perbaikan advisor
-  supabase/seed.sql       15 Puskesmas, 34 kelurahan, 15 RS (6 kecamatan percontohan)
+  supabase/seed.sql       16 Puskesmas, 35 kelurahan, 15 RS (7 kecamatan percontohan)
   scripts/                pembuat akun uji per peran
   e2e/                    uji end-to-end Playwright
 ```
@@ -60,7 +60,7 @@ npm install
 npm run dev                  # pengembangan (Turbopack)
 ```
 
-Untuk demo, pakai build produksi; halaman tidak perlu dikompilasi saat pertama dibuka:
+Build produksi:
 
 ```bash
 npm run build && npm start
@@ -123,15 +123,14 @@ DATABASE_URL='postgresql://postgres:<password>@<host>:5432/postgres' \
 
 ```bash
 npx playwright install chromium   # sekali saja
-npx playwright test
+npm run cek:ci                    # tsc + lint + build tanpa .env.local (paritas CI)
+npx playwright test               # butuh Supabase lokal + .env.local
 ```
 
-Menguji alur lengkap di Supabase sungguhan: beranda, login gagal, KRS oleh Bidan RS, laporan bertanda bahaya oleh Bidan Kelurahan, Red Alert & tab detail oleh Kepala Puskesmas, filter & tab tanpa muat ulang oleh Dinkes. Setiap run menambah pasien berlabel `(UJI E2E)`.
-
-Waktu respons di build produksi (Supabase Singapura): login ±0,7 dtk, simpan KRS ±0,6 dtk, pindah tab ±1 dtk, buka detail ±0,7 dtk.
+E2E menguji alur di Supabase sungguhan: beranda, login gagal, KRS oleh Bidan RS, laporan bertanda bahaya oleh Bidan Kelurahan, Red Alert & tab detail oleh Kepala Puskesmas, filter & tab tanpa muat ulang oleh Dinkes. Setiap run menambah pasien berlabel `(UJI E2E)`.
 
 ## Catatan
 
-- Pemetaan kelurahan ke Puskesmas di `seed.sql` masih perkiraan; verifikasi ke Dinkes.
+- Pemetaan kelurahan ke Puskesmas mengikuti `web/supabase/seed.sql`; perubahan wilayah lewat migrasi.
 - Enkripsi per kolom (NIK, nomor WA, diagnosis, parameter template WA) memakai `pgp_sym_encrypt` AES-256; dekripsi di server (`src/lib/kripto.ts`).
 - Halaman admin (`/admin`, `/admin/master`) tersedia untuk Superadmin Dinkes; akun uji tetap dapat dibuat lewat skrip.

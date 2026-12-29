@@ -23,6 +23,12 @@ graphify-out/
 # Dokumen arah kerja lokal (jangan di-push)
 /PLAN.md
 
+# Draft desain lokal (bukan aset yang di-commit)
+/docs/assets/draft-*
+
+# Formulir/daftar akun berisi data pribadi
+/Formulir Akun Petugas SI-NIFA*.xlsx
+
 # Konfigurasi OMP lokal per-project (MCP selection)
 /.omp/
 .vercel
