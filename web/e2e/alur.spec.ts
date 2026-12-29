@@ -2054,6 +2054,102 @@ test("Riwayat: paginasi beban per bidan 20 baris dan reset halaman", async ({ pa
   }
 });
 
+test("Riwayat: parameter filter URL di luar opsi diabaikan dan rentang kosong tetap menampilkan pemilih bidan", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data: semuaKel } = await admin.from("m_kelurahan").select("id, puskesmas_id").order("nama_kelurahan");
+  const pkm = semuaKel?.[0]?.puskesmas_id;
+  const kelLuar = semuaKel?.find((k) => k.puskesmas_id !== pkm);
+  expect(pkm).toBeTruthy();
+  expect(kelLuar).toBeTruthy();
+
+  await masuk(page, "dinkes@uji.test");
+  await page.goto("/dashboard/riwayat?puskesmas_id=bukan-uuid&status_kunjungan=PENDING");
+  await expect(page.getByLabel("Puskesmas")).toHaveValue("");
+  await expect(page.getByLabel("Kelurahan").locator("option", { hasText: "Gundih" })).toHaveCount(1);
+
+  await page.goto(`/dashboard/riwayat?puskesmas_id=${pkm}&kelurahan_id=${kelLuar!.id}`);
+  const pilihKel = page.getByLabel("Kelurahan");
+  await expect(pilihKel).toHaveValue(kelLuar!.id);
+  await expect(pilihKel.locator("option:checked")).toHaveText("Di luar cakupan");
+  await expect(page.getByText(/Menampilkan:/)).toContainText("Di luar cakupan");
+
+  await page.goto("/dashboard/riwayat?mulai=1999-01-01&selesai=1999-01-02");
+  await expect(page.getByRole("heading", { name: "Rincian pasien" })).toBeVisible();
+  await expect(page.getByLabel("Bidan")).toBeVisible();
+});
+
+test("Dashboard: Bidan Kelurahan melihat jumlah antrean milik rekan di puskesmasnya", async ({ page }) => {
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const cap = Date.now();
+  const { data: diri } = await admin.from("users").select("id, kelurahan_id").eq("email", "bidan.gundih@uji.test").single();
+  const { data: kel } = await admin.from("m_kelurahan").select("puskesmas_id").eq("id", diri!.kelurahan_id).single();
+  const { data: rs } = await admin.from("users").select("id, rumah_sakit_id").eq("email", "bidan.rs@uji.test").single();
+  const emailRekan = `rekan-antrean-${cap}@uji.test`;
+  const { data: authUser, error: eAuth } = await admin.auth.admin.createUser({ email: emailRekan, password: process.env.AKUN_UJI_PASSWORD!, email_confirm: true });
+  expect(eAuth).toBeNull();
+  const rekanId = authUser!.user!.id;
+  const pasienIds: string[] = [];
+  try {
+    const { error: eUser } = await admin.from("users").insert({
+      id: rekanId,
+      nama_lengkap: `Bidan Rekan Antrean ${cap} (UJI E2E)`,
+      email: emailRekan,
+      no_whatsapp: `+62812${String(cap).slice(-8)}`,
+      role: "BIDAN_KELURAHAN",
+      kelurahan_id: diri!.kelurahan_id,
+      is_active: true,
+    });
+    expect(eUser).toBeNull();
+
+    const { data: d, error: ePasien } = await admin.from("tr_discharge").insert({
+      nik: `3579${String(cap).slice(-12)}`,
+      nama_ibu: `Antrean Rekan ${cap} (UJI E2E)`,
+      alamat_lengkap: "Jl. Uji Antrean Rekan No. 1",
+      kelurahan_id: diri!.kelurahan_id,
+      no_whatsapp_ibu: "+6281200008888",
+      diagnosis_sebelum_pulang: "Post partum normal",
+      diagnosis_perawatan: "Perawatan luka perineum",
+      rekomendasi_perawatan_rumah: "Jaga kebersihan luka",
+      jadwal_kunjungan_ulang: new Date().toISOString().slice(0, 10),
+      faskes_kunjungan_ulang: "PUSKESMAS",
+      rs_asal_id: rs!.rumah_sakit_id,
+      bidan_rs_id: rs!.id,
+      waktu_krs: new Date().toISOString(),
+    }).select("id").single();
+    expect(ePasien).toBeNull();
+    pasienIds.push(d!.id as string);
+    const { error: eAssign } = await admin.from("tr_discharge").update({ bidan_kelurahan_id: rekanId }).eq("id", d!.id);
+    expect(eAssign).toBeNull();
+
+    const { count: total } = await admin
+      .from("tr_discharge")
+      .select("id", { count: "exact", head: true })
+      .is("dihapus_pada", null)
+      .in("status_kunjungan", ["PENDING", "NOT_VISITED"])
+      .eq("puskesmas_id", kel!.puskesmas_id);
+    const { count: sendiri } = await admin
+      .from("tr_discharge")
+      .select("id", { count: "exact", head: true })
+      .is("dihapus_pada", null)
+      .in("status_kunjungan", ["PENDING", "NOT_VISITED"])
+      .eq("puskesmas_id", kel!.puskesmas_id)
+      .eq("bidan_kelurahan_id", diri!.id);
+    const milikRekan = (total ?? 0) - (sendiri ?? 0);
+    expect(milikRekan).toBeGreaterThan(0);
+
+    await masuk(page, "bidan.gundih@uji.test");
+    await page.goto("/dashboard");
+    await expect(page.getByText(`${milikRekan} ibu lain di puskesmas Anda sedang ditangani rekan bidan.`)).toBeVisible();
+  } finally {
+    if (pasienIds.length) {
+      await admin.from("log_notifikasi_wa").delete().in("discharge_id", pasienIds);
+      await admin.from("tr_discharge").delete().in("id", pasienIds);
+    }
+    await admin.from("users").delete().eq("id", rekanId);
+    await admin.auth.admin.deleteUser(rekanId);
+  }
+});
+
 test("Dashboard: antrean menunggu menampilkan kelurahan dan puskesmas", async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const [{ data: kel }, { data: rs }] = await Promise.all([
