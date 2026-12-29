@@ -13,7 +13,7 @@ Sebelum menulis rencana atau menyentuh kode, identifikasi domain dan baca skill 
    - Semua FK wajib berindeks; indeks gabungan sesuai urutan selektivitas query; agregasi di SQL/RPC, bukan loop memori.
    - Semua perubahan skema lewat migrasi baru via CLI; non-destruktif (`IF NOT EXISTS`, tanpa `NOT NULL` tanpa DEFAULT, dilarang DROP/TRUNCATE); pisahkan DDL & DML; verifikasi ulang SQL sebelum meminta `db push` pengguna.
 5. **Navigasi kode**: utamakan CodeGraph (`codegraph_explore` / `codegraph explore "<query>"`) sebelum grep/find luas; gunakan Graphify (`graphify query` / `graphify-out/GRAPH_REPORT.md`) untuk arsitektur makro. Detail: `docs/agents/tooling.md`.
-6. **`docs/DESIGN.md`** (wajib sebelum menyentuh UI/frontend): baca token, komponen reusable, pola halaman admin, responsif, checklist selesai; jangan membuat token/komponen/pola baru di luar pedoman tanpa justifikasi & catatan penyimpangan. Draft desain direview sebagai SVG di `docs/assets/` sebelum implementasi.
+6. **`docs/DESIGN.md`** (wajib sebelum menyentuh UI/frontend): baca token, komponen reusable, pola halaman admin, responsif, checklist selesai; jangan membuat token/komponen/pola baru di luar pedoman tanpa justifikasi & catatan penyimpangan. Draft desain direview sebagai SVG di `docs/assets/` sebelum implementasi; file `draft-*` tidak di-commit (sudah diabaikan git).
 
 ## Langkah 2: Dekomposisi & to-do
 

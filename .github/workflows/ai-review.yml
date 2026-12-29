@@ -1,7 +1,8 @@
 name: AI Review
 
 # Review komplementer oleh AI (OpenCode Go) khusus PR internal.
-# Advisory: check "AI Review" non-required, verdict dibaca manusia, merge tetap manual.
+# Required check: hanya temuan critical dalam scope PR yang menggagalkan check.
+# Warning/info advisory; error provider/API atau output tak terbaca tidak memblokir.
 # Tidak menggantikan job quality/container di ci.yml.
 
 on:

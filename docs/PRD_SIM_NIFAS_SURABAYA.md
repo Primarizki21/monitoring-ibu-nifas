@@ -231,7 +231,7 @@ Berdasarkan data kesehatan Kota Surabaya tahun 2024, angka kematian ibu didomina
 
 ## 5. SKEMA DATABASE RELASIONAL (POSTGRESQL SPECIFICATION)
 
-Skema aktual dikelola di `web/supabase/migrations/` (11 migrasi) dan menjadi sumber kebenaran. Blok SQL rancangan awal PRD sudah tidak dipakai; perbedaan yang telah diimplementasikan:
+Skema aktual dikelola di `web/supabase/migrations/` dan menjadi sumber kebenaran. Blok SQL rancangan awal PRD sudah tidak dipakai; perbedaan yang telah diimplementasikan:
 
 - **Ekstensi & ID:** `pgcrypto` dengan `gen_random_uuid()` (bukan `uuid-ossp`).
 - **`users`:** autentikasi lewat Supabase Auth (`auth.users`), tanpa `password_hash`. Faskes dipecah menjadi `puskesmas_id`, `rumah_sakit_id`, dan `kelurahan_id` dengan CHECK per peran.
