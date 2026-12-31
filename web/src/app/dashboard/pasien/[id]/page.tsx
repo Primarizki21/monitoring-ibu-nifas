@@ -100,15 +100,31 @@ async function ubahDataIbu(formData: FormData) {
   const r = hasil as { kelurahan_berubah: boolean; token_kunjungan: string; bidan_kelurahan_id: string | null; puskesmas_id: string; sudah_dikunjungi: boolean };
   if (r.kelurahan_berubah && !r.sudah_dikunjungi) {
     const admin = createAdminClient();
-    const { data: baris } = await admin.from("tr_discharge").select("rs_asal_id, puskesmas_asal_id, rs_kunjungan_ulang_id, deadline_sla, diagnosis_sebelum_pulang, diagnosis_perawatan, rekomendasi_perawatan_rumah, jadwal_kunjungan_ulang, faskes_kunjungan_ulang").eq("id", id).single();
+    const [{ data: baris }, { data: jadwalAktif }] = await Promise.all([
+      admin.from("tr_discharge").select("rs_asal_id, puskesmas_asal_id, rs_kunjungan_ulang_id, deadline_sla, diagnosis_sebelum_pulang, diagnosis_perawatan, rekomendasi_perawatan_rumah, jadwal_kunjungan_ulang, faskes_kunjungan_ulang").eq("id", id).single(),
+      admin
+        .from("tr_jadwal_kontrol")
+        .select("tanggal_kontrol, faskes_rs_id, faskes_puskesmas_id, rs:m_rumah_sakit!tr_jadwal_kontrol_faskes_rs_id_fkey(nama_rs), pusk:m_puskesmas!tr_jadwal_kontrol_faskes_puskesmas_id_fkey(nama_puskesmas)")
+        .eq("discharge_id", id)
+        .eq("status", "AKTIF")
+        .maybeSingle(),
+    ]);
+    const jadwal = jadwalAktif as {
+      tanggal_kontrol: string;
+      faskes_rs_id: string | null;
+      faskes_puskesmas_id: string | null;
+      rs: { nama_rs: string } | null;
+      pusk: { nama_puskesmas: string } | null;
+    } | null;
     const [d1, d2, d3] = await dekripsiBanyak(admin, [baris?.diagnosis_sebelum_pulang ?? null, baris?.diagnosis_perawatan ?? null, baris?.rekomendasi_perawatan_rumah ?? null]);
     after(() =>
       antrekanPenugasan(admin, {
-        id, token_kunjungan: r.token_kunjungan, deadline_sla: baris?.deadline_sla ?? "", puskesmas_id: r.puskesmas_id, bidan_kelurahan_id: r.bidan_kelurahan_id, rs_asal_id: baris?.rs_asal_id ?? null, puskesmas_asal_id: baris?.puskesmas_asal_id ?? null, rs_kunjungan_ulang_id: baris?.rs_kunjungan_ulang_id ?? null,
+        id, token_kunjungan: r.token_kunjungan, deadline_sla: baris?.deadline_sla ?? "", puskesmas_id: r.puskesmas_id, bidan_kelurahan_id: r.bidan_kelurahan_id, rs_asal_id: baris?.rs_asal_id ?? null, puskesmas_asal_id: baris?.puskesmas_asal_id ?? null, rs_kunjungan_ulang_id: jadwal ? jadwal.faskes_rs_id : (baris?.rs_kunjungan_ulang_id ?? null),
         nama_ibu: v.nama_ibu, nik: v.nik, alamat_lengkap: v.alamat_lengkap, no_whatsapp_ibu: v.no_whatsapp_ibu,
         diagnosis_sebelum_pulang: d1, diagnosis_perawatan: d2, rekomendasi_perawatan_rumah: d3,
-        jadwal_kunjungan_ulang: baris?.jadwal_kunjungan_ulang ?? "",
-        faskes_kunjungan_ulang: baris?.faskes_kunjungan_ulang ?? "PUSKESMAS",
+        jadwal_kunjungan_ulang: jadwal?.tanggal_kontrol ?? baris?.jadwal_kunjungan_ulang ?? "-",
+        faskes_kunjungan_ulang: jadwal ? (jadwal.faskes_rs_id ? "RS" : "PUSKESMAS") : (baris?.faskes_kunjungan_ulang ?? "-"),
+        nama_faskes_tujuan: jadwal ? (jadwal.rs?.nama_rs ?? jadwal.pusk?.nama_puskesmas ?? "-") : (baris?.jadwal_kunjungan_ulang ? undefined : "-"),
       }).then(() => prosesAntreanWa()).catch((e) => console.error("antrean penugasan WA", e)),
     );
   }
