@@ -32,6 +32,12 @@ create index if not exists idx_jadwal_kontrol_puskesmas
 create index if not exists idx_jadwal_kontrol_petugas
     on public.tr_jadwal_kontrol (petugas_id) where petugas_id is not null;
 
+-- Jadwal dapat ditutup; kolom lama ikut dikosongkan agar tidak menjadi jadwal hantu.
+alter table public.tr_discharge
+    alter column jadwal_kunjungan_ulang drop not null;
+alter table public.tr_discharge
+    alter column faskes_kunjungan_ulang drop not null;
+
 -- Akses baca pasien: faskes asal/wilayah ATAU faskes tujuan kontrol aktif.
 create or replace function public.boleh_akses_discharge(p_discharge uuid)
 returns boolean
@@ -330,6 +336,8 @@ declare
     d tr_discharge%rowtype;
     v_aktif public.tr_jadwal_kontrol%rowtype;
     v_petugas uuid;
+    v_faskes_rs uuid;
+    v_faskes_puskesmas uuid;
     masalah text[] := '{}';
     status_baru status_kesehatan_ibu := 'SEHAT';
 begin
@@ -363,26 +371,66 @@ begin
 
     -- Pastikan baseline riwayat untuk pasien lama, lalu bandingkan tanggal konfirmasi.
     perform public.snapshot_legacy_jadwal(d.id, 'AKTIF');
+    v_petugas := coalesce(new.bidan_pelaksana_id, d.bidan_kelurahan_id);
     select * into v_aktif
       from public.tr_jadwal_kontrol
      where discharge_id = d.id and status = 'AKTIF'
      limit 1;
-    if found and v_aktif.tanggal_kontrol is distinct from new.konfirmasi_jadwal_kontrol then
-        v_petugas := new.bidan_pelaksana_id;
-        update public.tr_jadwal_kontrol set status = 'DIGANTI' where id = v_aktif.id;
-        insert into public.tr_jadwal_kontrol (
-            discharge_id, tanggal_kontrol, faskes_rs_id, faskes_puskesmas_id,
-            sumber, status, petugas_id
-        ) values (
-            d.id, new.konfirmasi_jadwal_kontrol, v_aktif.faskes_rs_id, v_aktif.faskes_puskesmas_id,
-            'KUNJUNGAN_RUMAH', 'AKTIF', v_petugas
-        );
+
+    if v_aktif.id is not null then
+        if v_aktif.tanggal_kontrol is distinct from new.konfirmasi_jadwal_kontrol then
+            update public.tr_jadwal_kontrol set status = 'DIGANTI' where id = v_aktif.id;
+            insert into public.tr_jadwal_kontrol (
+                discharge_id, tanggal_kontrol, faskes_rs_id, faskes_puskesmas_id,
+                sumber, status, petugas_id
+            ) values (
+                d.id, new.konfirmasi_jadwal_kontrol, v_aktif.faskes_rs_id, v_aktif.faskes_puskesmas_id,
+                'KUNJUNGAN_RUMAH', 'AKTIF', v_petugas
+            );
+        end if;
+    else
+        -- Jadwal aktif sudah ditutup: pulihkan faskes dari riwayat terakhir yang punya lokasi,
+        -- atau dari kolom lama bila pasien belum memiliki riwayat.
+        select j.faskes_rs_id, j.faskes_puskesmas_id
+          into v_faskes_rs, v_faskes_puskesmas
+          from public.tr_jadwal_kontrol j
+         where j.discharge_id = d.id
+           and num_nonnulls(j.faskes_rs_id, j.faskes_puskesmas_id) = 1
+         order by j.dibuat_pada desc, j.id desc
+         limit 1;
+        if num_nonnulls(v_faskes_rs, v_faskes_puskesmas) <> 1 then
+            if d.faskes_kunjungan_ulang = 'RS' then
+                v_faskes_rs := coalesce(d.rs_kunjungan_ulang_id, d.rs_asal_id);
+                v_faskes_puskesmas := null;
+            elsif d.faskes_kunjungan_ulang = 'PUSKESMAS' then
+                v_faskes_rs := null;
+                v_faskes_puskesmas := d.puskesmas_id;
+            end if;
+        end if;
+        if num_nonnulls(v_faskes_rs, v_faskes_puskesmas) = 1 then
+            insert into public.tr_jadwal_kontrol (
+                discharge_id, tanggal_kontrol, faskes_rs_id, faskes_puskesmas_id,
+                sumber, status, petugas_id
+            ) values (
+                d.id, new.konfirmasi_jadwal_kontrol, v_faskes_rs, v_faskes_puskesmas,
+                'KUNJUNGAN_RUMAH', 'AKTIF', v_petugas
+            );
+        end if;
     end if;
 
-    -- Kolom lama tetap sinkron untuk kompatibilitas; hanya tanggal yang berubah.
-    update tr_discharge
-       set jadwal_kunjungan_ulang = new.konfirmasi_jadwal_kontrol
-     where id = d.id;
+    -- Sinkronkan kolom lama hanya bila ada jadwal aktif, agar dashboard tidak
+    -- menampilkan tanggal tanpa riwayat ketika jadwal sudah ditutup.
+    select * into v_aktif
+      from public.tr_jadwal_kontrol
+     where discharge_id = d.id and status = 'AKTIF'
+     limit 1;
+    if v_aktif.id is not null then
+        update public.tr_discharge
+           set jadwal_kunjungan_ulang = v_aktif.tanggal_kontrol,
+               faskes_kunjungan_ulang = case when v_aktif.faskes_rs_id is not null then 'RS'::public.tipe_faskes_rujukan else 'PUSKESMAS'::public.tipe_faskes_rujukan end,
+               rs_kunjungan_ulang_id = v_aktif.faskes_rs_id
+         where id = d.id;
+    end if;
 
     if status_baru <> 'SEHAT' then
         insert into tr_emergency_alert (discharge_id, jenis_masalah, waktu_laporan)
@@ -545,6 +593,14 @@ begin
     insert into public.tr_jadwal_kontrol (discharge_id, sumber, status, petugas_id)
     values (p_discharge_id, 'PENUTUPAN', 'DITUTUP', v_profil.id)
     returning id into v_id;
+
+    -- Kosongkan kolom lama agar dashboard, kunjungan rumah, dan sistem lama
+    -- tidak membaca tanggal yang sudah ditutup.
+    update public.tr_discharge
+       set jadwal_kunjungan_ulang = null,
+           faskes_kunjungan_ulang = null,
+           rs_kunjungan_ulang_id = null
+     where id = p_discharge_id;
 
     return jsonb_build_object('id', v_id, 'discharge_id', p_discharge_id, 'status', 'DITUTUP');
 end;

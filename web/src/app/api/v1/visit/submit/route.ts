@@ -27,14 +27,15 @@ export async function POST(req: NextRequest) {
   if (new Date(d.token_expires_at) < new Date() && !(await bidanBerwenang(token_kunjungan))) {
     return galat(410, "gone", "Tautan kunjungan sudah kadaluarsa (lebih dari 7 hari). Masuk sebagai bidan kelurahan untuk tetap melapor.");
   }
-  const { data: aktifSebelum } = await db
+  const { data: jadwalSebelum } = await db
     .from("tr_jadwal_kontrol")
-    .select("tanggal_kontrol")
-    .eq("discharge_id", d.id)
-    .eq("status", "AKTIF")
-    .maybeSingle();
-  const tanggalSebelum = aktifSebelum?.tanggal_kontrol ?? d.jadwal_kunjungan_ulang;
-  const jadwalBerubah = Boolean(tanggalSebelum) && laporan.konfirmasi_jadwal_kontrol !== String(tanggalSebelum).slice(0, 10);
+    .select("status, tanggal_kontrol")
+    .eq("discharge_id", d.id);
+  const aktifSebelum = (jadwalSebelum ?? []).find((j) => j.status === "AKTIF");
+  const adaRiwayat = Boolean(jadwalSebelum?.length);
+  const tanggalSebelum = aktifSebelum?.tanggal_kontrol ?? (adaRiwayat ? null : d.jadwal_kunjungan_ulang);
+  const tanggalBaru = String(laporan.konfirmasi_jadwal_kontrol).slice(0, 10);
+  const jadwalBerubah = tanggalSebelum ? tanggalBaru !== String(tanggalSebelum).slice(0, 10) : true;
 
   // Token hanya bisa dipakai submit sekali: discharge_id unik di tr_home_visit (PRD 7.3).
   const { error } = await db.from("tr_home_visit").insert({ discharge_id: d.id, ...laporan });

@@ -76,26 +76,29 @@ export async function ambilRiwayatJadwal(db: SupabaseClient, dischargeId: string
   return (data ?? []).map(petakanJadwal);
 }
 
-export async function ambilJadwalAktifBanyak(
-  db: SupabaseClient,
-  dischargeIds: string[],
-): Promise<Map<string, JadwalAktif>> {
-  if (!dischargeIds.length) return new Map();
+export type JadwalBanyak = {
+  aktif: Map<string, JadwalAktif>;
+  berriwayat: Set<string>;
+};
+
+export async function ambilJadwalBanyak(db: SupabaseClient, dischargeIds: string[]): Promise<JadwalBanyak> {
+  const aktif = new Map<string, JadwalAktif>();
+  const berriwayat = new Set<string>();
+  if (!dischargeIds.length) return { aktif, berriwayat };
   const { data, error } = await db
     .from("tr_jadwal_kontrol")
     .select(KOLOM_JADWAL)
     .in("discharge_id", dischargeIds)
-    .eq("status", "AKTIF")
     .returns<BarisJadwal[]>();
   if (error) throw error;
-  const map = new Map<string, JadwalAktif>();
   for (const r of data ?? []) {
+    berriwayat.add(r.discharge_id);
     const j = petakanJadwal(r);
     if (j.status === "AKTIF" && j.tanggal_kontrol && j.faskes_jenis && j.faskes_id) {
-      map.set(r.discharge_id, j as JadwalAktif);
+      aktif.set(r.discharge_id, j as JadwalAktif);
     }
   }
-  return map;
+  return { aktif, berriwayat };
 }
 
 export type DataLegacyJadwal = {

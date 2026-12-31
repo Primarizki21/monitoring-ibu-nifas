@@ -1,6 +1,7 @@
 import type { Profil } from "@/lib/auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { dekripsi, dekripsiBanyak } from "@/lib/kripto";
+import { ambilRiwayatJadwal, pilihJadwalAktif } from "@/lib/data/jadwal-kontrol";
 
 // Data ringkas pasien untuk form kunjungan bertoken (PRD 9.2). Dibaca dengan service role
 // karena bidan membuka tautan tanpa login; token 64 hex menjadi kuncinya.
@@ -68,6 +69,7 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
     .select(
       `id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, diagnosis_sebelum_pulang, diagnosis_perawatan,
        rekomendasi_perawatan_rumah, waktu_krs, deadline_sla, token_expires_at, jadwal_kunjungan_ulang,
+       faskes_kunjungan_ulang, rs_kunjungan_ulang_id, rs_asal_id, puskesmas_id,
        status_kunjungan, status_kesehatan,
        kelurahan:m_kelurahan(nama_kelurahan), rs:m_rumah_sakit!tr_discharge_rs_asal_id_fkey(nama_rs), pusk_asal:m_puskesmas!tr_discharge_puskesmas_asal_id_fkey(nama_puskesmas),
        laporan:tr_home_visit(waktu_kunjungan, durasi_jam_sejak_krs, suhu_tubuh, perdarahan_abnormal,
@@ -79,6 +81,14 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
     .maybeSingle();
   if (!d) return null;
 
+  const riwayatJadwal = await ambilRiwayatJadwal(db, d.id);
+  const jadwalAktif = pilihJadwalAktif(riwayatJadwal, {
+    jadwal_kunjungan_ulang: d.jadwal_kunjungan_ulang ?? null,
+    faskes_kunjungan_ulang: d.faskes_kunjungan_ulang ?? null,
+    rs_kunjungan_ulang_id: d.rs_kunjungan_ulang_id ?? null,
+    rs_asal_id: d.rs_asal_id ?? null,
+    puskesmas_id: d.puskesmas_id ?? null,
+  });
   const [noWhatsapp, diagnosisRs, diagnosisPerawatan, rekomendasiRs] = await dekripsiBanyak(db, [
     d.no_whatsapp_ibu,
     d.diagnosis_sebelum_pulang,
@@ -115,7 +125,7 @@ export async function ambilKunjungan(token: string): Promise<DataKunjungan | nul
     rekomendasi_rs: rekomendasiRs,
     waktu_krs: d.waktu_krs,
     deadline_sla: d.deadline_sla,
-    jadwal_kunjungan_ulang: d.jadwal_kunjungan_ulang,
+    jadwal_kunjungan_ulang: jadwalAktif?.tanggal_kontrol ?? "",
     status_kunjungan: d.status_kunjungan,
     status_kesehatan: d.status_kesehatan,
     is_expired: !laporan && new Date(d.token_expires_at) < new Date(),

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rapikanCari } from "@/lib/cari";
 import { dekripsiBanyak } from "@/lib/kripto";
-import { ambilJadwalAktifBanyak, jadwalDariLegacy, type JadwalAktif } from "@/lib/data/jadwal-kontrol";
+import { ambilJadwalBanyak, jadwalDariLegacy, type JadwalAktif } from "@/lib/data/jadwal-kontrol";
 
 // Data dashboard (PRD 8 & 9.4). Selalu memakai klien pengguna, sehingga RLS membatasi
 // cakupan otomatis: Dinkes = kota, Kepala Puskesmas = puskesmas, Bidan Koordinator = puskesmas, Bidan Kelurahan = puskesmasnya, Bidan RS = RS-nya.
@@ -225,7 +225,7 @@ async function dekripsiWaPasien(db: SupabaseClient, rows: BarisPasien[]) {
 }
 
 async function lengkapiJadwalPasien(db: SupabaseClient, rows: BarisPasien[]) {
-  const aktif = await ambilJadwalAktifBanyak(db, rows.map((r) => r.id));
+  const { aktif, berriwayat } = await ambilJadwalBanyak(db, rows.map((r) => r.id));
   for (const r of rows) {
     const legacy = {
       jadwal_kunjungan_ulang: r.jadwal_kunjungan_ulang ?? null,
@@ -237,7 +237,7 @@ async function lengkapiJadwalPasien(db: SupabaseClient, rows: BarisPasien[]) {
       rs: r.rs_asal ?? null,
       puskesmas: r.puskesmas,
     };
-    r.jadwal_kontrol = aktif.get(r.id) ?? jadwalDariLegacy(legacy);
+    r.jadwal_kontrol = aktif.get(r.id) ?? (berriwayat.has(r.id) ? null : jadwalDariLegacy(legacy));
   }
 }
 
