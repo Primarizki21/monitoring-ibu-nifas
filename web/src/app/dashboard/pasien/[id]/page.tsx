@@ -4,11 +4,18 @@ import { after } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { ambilUpayaPasien } from "@/lib/data/upaya-kunjungan";
+import {
+  ambilRiwayatJadwal,
+  LABEL_STATUS,
+  LABEL_SUMBER,
+  pilihJadwalAktif,
+  riwayatUntukTampilan,
+} from "@/lib/data/jadwal-kontrol";
 import { ALASAN_GAGAL, ubahDataIbuSchema } from "@/lib/validasi";
 import { antrekanPenugasan } from "@/lib/wa/penugasan";
 import { prosesAntreanWa } from "@/lib/wa/worker";
 import { revalidatePath } from "next/cache";
-import { ArrowLeft, CalendarCheck, ChevronDown, ClipboardList, History, House, MessageCircle, Pencil, Siren, Stethoscope, Trash2, UserRoundCheck } from "lucide-react";
+import { ArrowLeft, ChevronDown, ClipboardList, History, House, MessageCircle, Pencil, Siren, Stethoscope, Trash2, UserRoundCheck } from "lucide-react";
 import { IlustrasiRumah } from "@/components/aset/ilustrasi";
 import { Badge, labelStatus } from "@/components/badge";
 import { Header } from "@/components/header";
@@ -19,6 +26,7 @@ import { catatAkses } from "@/lib/akses";
 import { dekripsiBanyak } from "@/lib/kripto";
 import { formatTanggal, formatWaktu } from "@/lib/wa/template";
 import { artiKodeMeta } from "@/lib/wa/meta";
+import { AksiJadwalKontrol } from "./jadwal-kontrol-aksi";
 
 // Status lanjutan yang dicatat nakes setelah kunjungan (PRD 3, Tahap 6).
 const STATUS_LANJUTAN = ["SEHAT", "KOMPLIKASI", "TANDA_BAHAYA", "DIRAWAT_KEMBALI", "MENINGGAL"] as const;
@@ -77,8 +85,6 @@ async function ubahDataIbu(formData: FormData) {
     no_whatsapp_ibu: String(formData.get("no_whatsapp_ibu") || ""),
     alamat_lengkap: String(formData.get("alamat_lengkap") || ""),
     kelurahan_id: String(formData.get("kelurahan_id") || ""),
-    jadwal_kunjungan_ulang: String(formData.get("jadwal_kunjungan_ulang") || ""),
-    faskes_kunjungan_ulang: String(formData.get("faskes_kunjungan_ulang") || ""),
     alasan: String(formData.get("alasan") || ""),
     ...klinis,
   });
@@ -94,14 +100,15 @@ async function ubahDataIbu(formData: FormData) {
   const r = hasil as { kelurahan_berubah: boolean; token_kunjungan: string; bidan_kelurahan_id: string | null; puskesmas_id: string; sudah_dikunjungi: boolean };
   if (r.kelurahan_berubah && !r.sudah_dikunjungi) {
     const admin = createAdminClient();
-    const { data: baris } = await admin.from("tr_discharge").select("rs_asal_id, puskesmas_asal_id, rs_kunjungan_ulang_id, deadline_sla, diagnosis_sebelum_pulang, diagnosis_perawatan, rekomendasi_perawatan_rumah").eq("id", id).single();
+    const { data: baris } = await admin.from("tr_discharge").select("rs_asal_id, puskesmas_asal_id, rs_kunjungan_ulang_id, deadline_sla, diagnosis_sebelum_pulang, diagnosis_perawatan, rekomendasi_perawatan_rumah, jadwal_kunjungan_ulang, faskes_kunjungan_ulang").eq("id", id).single();
     const [d1, d2, d3] = await dekripsiBanyak(admin, [baris?.diagnosis_sebelum_pulang ?? null, baris?.diagnosis_perawatan ?? null, baris?.rekomendasi_perawatan_rumah ?? null]);
     after(() =>
       antrekanPenugasan(admin, {
         id, token_kunjungan: r.token_kunjungan, deadline_sla: baris?.deadline_sla ?? "", puskesmas_id: r.puskesmas_id, bidan_kelurahan_id: r.bidan_kelurahan_id, rs_asal_id: baris?.rs_asal_id ?? null, puskesmas_asal_id: baris?.puskesmas_asal_id ?? null, rs_kunjungan_ulang_id: baris?.rs_kunjungan_ulang_id ?? null,
         nama_ibu: v.nama_ibu, nik: v.nik, alamat_lengkap: v.alamat_lengkap, no_whatsapp_ibu: v.no_whatsapp_ibu,
         diagnosis_sebelum_pulang: d1, diagnosis_perawatan: d2, rekomendasi_perawatan_rumah: d3,
-        jadwal_kunjungan_ulang: v.jadwal_kunjungan_ulang, faskes_kunjungan_ulang: v.faskes_kunjungan_ulang,
+        jadwal_kunjungan_ulang: baris?.jadwal_kunjungan_ulang ?? "",
+        faskes_kunjungan_ulang: baris?.faskes_kunjungan_ulang ?? "PUSKESMAS",
       }).then(() => prosesAntreanWa()).catch((e) => console.error("antrean penugasan WA", e)),
     );
   }
@@ -144,6 +151,10 @@ const PESAN: Record<string, { teks: string; ok: boolean }> = {
   "alert-ok": { teks: "Peringatan ditandai sudah ditangani.", ok: true },
   "alert-gagal": { teks: "Peringatan gagal ditutup. Mungkin sudah ditutup petugas lain; muat ulang halaman.", ok: false },
   "edit-ok": { teks: "Data ibu tersimpan.", ok: true },
+  "jadwal-ok": { teks: "Jadwal kontrol berikutnya tersimpan. WhatsApp sedang dikirim ke ibu.", ok: true },
+  "jadwal-koreksi-ok": { teks: "Koreksi jadwal tersimpan. WhatsApp koreksi sedang dikirim ke ibu.", ok: true },
+  "jadwal-tutup-ok": { teks: "Jadwal kontrol berikutnya ditutup. Tidak ada WhatsApp yang dikirim.", ok: true },
+  "jadwal-gagal": { teks: "Jadwal kontrol gagal disimpan. Pastikan tanggal setelah hari ini, faskes dikenal, dan Anda berwenang.", ok: false },
   "edit-lintas": { teks: "Pindah kelurahan ke puskesmas lain hanya dapat dilakukan Superadmin Dinkes.", ok: false },
   "edit-gagal": { teks: "Perubahan ditolak. Pastikan Anda berwenang atas pasien ini dan alasan terisi, lalu coba lagi.", ok: false },
   "hapus-ok": { teks: "Data ibu dihapus dari daftar tampil.", ok: true },
@@ -223,7 +234,7 @@ export default async function DetailPasien({
   const info = pesan ? PESAN[pesan] : undefined;
   const db = await createClient();
 
-  const [profil, { data: d }, { data: daftarKelurahan }, { data: daftarPuskesmas }] = await Promise.all([
+  const [profil, { data: d }, { data: daftarKelurahan }, { data: daftarPuskesmas }, { data: daftarRs }] = await Promise.all([
     wajibLogin(),
     db
     .from("tr_discharge")
@@ -239,6 +250,7 @@ export default async function DetailPasien({
     .maybeSingle(),
     db.from("m_kelurahan").select("id, nama_kelurahan, kecamatan, puskesmas_id").eq("aktif", true).order("nama_kelurahan"),
     db.from("m_puskesmas").select("id, nama_puskesmas"),
+    db.from("m_rumah_sakit").select("id, nama_rs").order("nama_rs"),
   ]);
   const namaPuskesmas = new Map((daftarPuskesmas ?? []).map((p) => [p.id, p.nama_puskesmas]));
   if (!d) notFound();
@@ -249,15 +261,20 @@ export default async function DetailPasien({
 
   const laporan = d.laporan as Record<string, string | number | boolean | null> | null;
   const alerts = ((d.alerts ?? []) as Alert[]).sort((a, b) => Number(a.is_resolved) - Number(b.is_resolved));
-  const nakes = PERAN_NAKES.includes(profil.role);
+  const nakes =
+    PERAN_NAKES.includes(profil.role) &&
+    (profil.role === "BIDAN_KELURAHAN" || profil.role === "SUPERADMIN_DINKES" || d.puskesmas_id === profil.puskesmas_id);
   const dihapus = !!d.dihapus_pada;
-  const bolehKelola = ["SUPERADMIN_DINKES", "KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR"].includes(profil.role);
+  const bolehKelola =
+    profil.role === "SUPERADMIN_DINKES" ||
+    ((profil.role === "KEPALA_PUSKESMAS" || profil.role === "BIDAN_KOORDINATOR") && profil.puskesmas_id === d.puskesmas_id);
   const bolehKlinis = profil.role === "SUPERADMIN_DINKES" || (!laporan && (profil.id === d.bidan_rs_id || (profil.role === "KEPALA_PUSKESMAS" && d.penginput?.role === "BIDAN_KOORDINATOR")));
   const sudahDikunjungi = !!laporan;
   const kelurahanTerkunci = sudahDikunjungi && profil.role !== "SUPERADMIN_DINKES";
-  const [{ data: dataWa }, { data: dataRiwayat }, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan, anamnesis, pemeriksaan, tatalaksana], upaya] = await Promise.all([
+  const [{ data: dataWa }, { data: dataRiwayat }, riwayatJadwal, [nik, waIbu, diagnosisSebelum, diagnosisPerawatan, rekomendasi, catatan, anamnesis, pemeriksaan, tatalaksana], upaya] = await Promise.all([
     db.rpc("status_wa_pasien", { p_discharge: d.id }),
     db.rpc("riwayat_koreksi_pasien", { p_id: d.id }),
+    ambilRiwayatJadwal(db, d.id),
     dekripsiBanyak(db, [
       d.nik,
       d.no_whatsapp_ibu,
@@ -273,6 +290,40 @@ export default async function DetailPasien({
   ]);
   const riwayatWa = dataWa as StatusWa[] | null;
   const riwayatKoreksi = (Array.isArray(dataRiwayat) ? dataRiwayat : []) as RiwayatKoreksi[];
+  const legacyJadwal = {
+    jadwal_kunjungan_ulang: d.jadwal_kunjungan_ulang,
+    faskes_kunjungan_ulang: d.faskes_kunjungan_ulang,
+    rs_kunjungan_ulang_id: d.rs_kunjungan_ulang_id,
+    rs_asal_id: d.rs_asal_id,
+    puskesmas_id: d.puskesmas_id,
+    rs_tujuan: d.rs_tujuan,
+    rs: d.rs,
+    puskesmas: d.puskesmas,
+  };
+  const jadwalAktif = pilihJadwalAktif(riwayatJadwal, legacyJadwal);
+  const riwayatJadwalTampil = riwayatUntukTampilan(riwayatJadwal, legacyJadwal);
+  const opsiFaskes = [
+    ...((daftarRs ?? []) as { id: string; nama_rs: string }[]).map((r) => ({
+      value: `RS:${r.id}`,
+      label: r.nama_rs,
+      hint: "Rumah sakit",
+    })),
+    ...((daftarPuskesmas ?? []) as { id: string; nama_puskesmas: string }[]).map((p) => ({
+      value: `PUSKESMAS:${p.id}`,
+      label: p.nama_puskesmas,
+      hint: "Puskesmas",
+    })),
+  ].sort((a, b) => a.label.localeCompare(b.label, "id"));
+  const faskesPetugas =
+    profil.role === "BIDAN_RS" && profil.rumah_sakit_id
+      ? `RS:${profil.rumah_sakit_id}`
+      : (profil.role === "BIDAN_KOORDINATOR" || profil.role === "KEPALA_PUSKESMAS") && profil.puskesmas_id
+        ? `PUSKESMAS:${profil.puskesmas_id}`
+        : "";
+  const defaultFaskes = jadwalAktif ? `${jadwalAktif.faskes_jenis}:${jadwalAktif.faskes_id}` : faskesPetugas;
+  const bolehCatatJadwal = !dihapus && (profil.role === "BIDAN_RS" || profil.role === "BIDAN_KOORDINATOR");
+  const bolehKoreksiJadwal =
+    !dihapus && !!jadwalAktif && ["BIDAN_RS", "BIDAN_KOORDINATOR", "KEPALA_PUSKESMAS", "SUPERADMIN_DINKES"].includes(profil.role);
   const belumDikunjungi = d.status_kunjungan === "PENDING" || d.status_kunjungan === "NOT_VISITED";
   const lewatBatas = new Date(d.deadline_sla) < new Date();
 
@@ -373,14 +424,85 @@ export default async function DetailPasien({
                     : profil.role === "BIDAN_KELURAHAN"
                       ? "Langkah berikutnya: kunjungi ibu di rumah sebelum batas 48 jam habis."
                       : "Langkah berikutnya: pastikan kunjungan rumah dilakukan sebelum batas 48 jam habis."
-                : `Kunjungan rumah selesai. Pantau sampai kontrol ulang ${formatTanggal(d.jadwal_kunjungan_ulang)}.`}
+                : jadwalAktif
+                  ? `Kunjungan rumah selesai. Pantau sampai kontrol ulang ${formatTanggal(jadwalAktif.tanggal_kontrol)}.`
+                  : "Kunjungan rumah selesai. Tidak ada jadwal kontrol berikutnya."}
           </p>
           <Linimasa
             krs={d.waktu_krs}
             deadline={d.deadline_sla}
             kunjungan={laporan ? String(laporan.waktu_kunjungan) : null}
-            kontrol={d.jadwal_kunjungan_ulang}
+            kontrol={jadwalAktif?.tanggal_kontrol ?? null}
           />
+        </section>
+
+        <section className="panel rounded-[var(--radius-kaca)] p-5 sm:p-7" aria-labelledby="judul-kontrol-berikutnya">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 id="judul-kontrol-berikutnya" className="text-lg font-extrabold text-tinta">Kontrol berikutnya</h2>
+              <p className="text-sm text-tinta-redup">Jadwal aktif dan riwayat perubahan.</p>
+            </div>
+            {(bolehCatatJadwal || bolehKoreksiJadwal) && (
+              <AksiJadwalKontrol
+                id={d.id}
+                punyaAktif={!!jadwalAktif}
+                defaultTanggal={jadwalAktif?.tanggal_kontrol ?? ""}
+                defaultFaskes={defaultFaskes}
+                opsiFaskes={opsiFaskes}
+                bolehCatat={bolehCatatJadwal}
+                bolehKoreksi={bolehKoreksiJadwal}
+              />
+            )}
+          </div>
+
+          {jadwalAktif ? (
+            <div className="mt-5 rounded-2xl bg-selat-50 p-4 sm:p-5">
+              <p className="text-xs font-bold text-selat-tua">Jadwal aktif</p>
+              <p className="mt-1 text-2xl font-extrabold tracking-tight text-tinta">{formatTanggal(jadwalAktif.tanggal_kontrol)}</p>
+              <p className="text-base font-medium text-tinta">di {jadwalAktif.faskes_nama}</p>
+              <p className="mt-1 text-xs text-tinta-redup">
+                {jadwalAktif.legacy
+                  ? "Jadwal dari data lama sebelum riwayat jadwal tersedia."
+                  : `${LABEL_SUMBER[jadwalAktif.sumber]}${jadwalAktif.petugas ? `, ${jadwalAktif.petugas.nama_lengkap}` : ""}, ${formatWaktu(jadwalAktif.dibuat_pada)}`}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-5 rounded-2xl bg-kapas px-4 py-3 text-sm font-semibold text-tinta">Tidak ada jadwal kontrol berikutnya.</p>
+          )}
+
+          <div className="mt-5">
+            <h3 className="text-sm font-bold text-tinta">Riwayat jadwal</h3>
+            {riwayatJadwalTampil.length ? (
+              <ul className="mt-2 divide-y divide-garis text-sm">
+                {riwayatJadwalTampil.map((j, i) => (
+                  <li key={j.id ?? `legacy-${i}`} className="py-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-tinta">
+                          {j.status === "DITUTUP" ? "Jadwal kontrol berikutnya ditutup" : `${formatTanggal(j.tanggal_kontrol ?? "")} · ${j.faskes_nama}`}
+                        </p>
+                        <p className="text-xs text-tinta-redup">
+                          {LABEL_SUMBER[j.sumber]}
+                          {j.petugas ? ` · ${j.petugas.nama_lengkap}` : ""}
+                          {j.dibuat_pada ? ` · ${formatWaktu(j.dibuat_pada)}` : ""}
+                          {j.legacy ? " · data lama" : ""}
+                        </p>
+                        {j.alasan_koreksi && <p className="mt-1 text-xs text-tinta-redup">Alasan koreksi: {j.alasan_koreksi}</p>}
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${j.status === "AKTIF" ? "bg-aman-50 text-aman" : "bg-kapas text-tinta-redup"}`}>
+                        {LABEL_STATUS[j.status]}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-tinta-redup">Belum ada riwayat jadwal kontrol.</p>
+            )}
+          </div>
+          <p className="mt-4 text-xs text-tinta-redup">
+            Jadwal terbaru menjadi jadwal aktif. Ganti faskes hanya jika ibu dirujuk atau memilih faskes lain. Data lama tanpa riwayat memakai jadwal dari kolom sebelumnya sampai ada jadwal baru.
+          </p>
         </section>
 
         <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -451,10 +573,7 @@ export default async function DetailPasien({
             </Panel>
           )}
 
-          <Panel ikon={<CalendarCheck className="size-4.5" />} judul="Kontrol ulang & status" buka>
-            <Item label="Jadwal kontrol">
-              {formatTanggal(d.jadwal_kunjungan_ulang)} di {d.faskes_kunjungan_ulang === "RS" ? d.rs_tujuan?.nama_rs ?? d.rs?.nama_rs ?? "rumah sakit" : d.puskesmas?.nama_puskesmas ?? "Puskesmas"}
-            </Item>
+          <Panel ikon={<Stethoscope className="size-4.5" />} judul="Kondisi ibu" buka>
             {nakes ? (
               <form action={ubahStatus} className="space-y-2 pt-1">
                 <input type="hidden" name="id" value={d.id} />
@@ -563,17 +682,6 @@ export default async function DetailPasien({
                     {profil.role !== "SUPERADMIN_DINKES" && " Pindah ke kelurahan puskesmas lain hanya melalui Superadmin Dinkes."}
                   </p>
                   {kelurahanTerkunci && <p className="mt-1 text-xs text-tinta-redup">Kelurahan terkunci setelah laporan kunjungan masuk. Hanya Superadmin Dinkes yang dapat mengoreksi.</p>}
-                </div>
-                <div>
-                  <label htmlFor="edit-jadwal" className="block text-xs text-tinta-redup">Jadwal kontrol ulang</label>
-                  <input id="edit-jadwal" type="date" name="jadwal_kunjungan_ulang" required defaultValue={String(d.jadwal_kunjungan_ulang).slice(0, 10)} className="input" />
-                </div>
-                <div>
-                  <label htmlFor="edit-faskes" className="block text-xs text-tinta-redup">Faskes kontrol ulang</label>
-                  <select id="edit-faskes" name="faskes_kunjungan_ulang" defaultValue={d.faskes_kunjungan_ulang} className="input">
-                    <option value="RS">Rumah sakit</option>
-                    <option value="PUSKESMAS">Puskesmas</option>
-                  </select>
                 </div>
                 {bolehKlinis ? (
                   <>
@@ -776,12 +884,12 @@ function RiwayatKunjungan({
 }
 
 // Perjalanan ibu setelah pulang: titik yang sudah lewat terisi, batas 48 jam berwarna fajar.
-function Linimasa({ krs, deadline, kunjungan, kontrol }: { krs: string; deadline: string; kunjungan: string | null; kontrol: string }) {
+function Linimasa({ krs, deadline, kunjungan, kontrol }: { krs: string; deadline: string; kunjungan: string | null; kontrol: string | null }) {
   const titik = [
     { label: "Pulang dari RS", waktu: formatWaktu(krs), selesai: true },
     { label: "Batas kunjungan 48 jam", waktu: formatWaktu(deadline), selesai: !!kunjungan || new Date(deadline) < new Date(), waktuSla: true },
     { label: "Kunjungan rumah", waktu: kunjungan ? formatWaktu(kunjungan) : "Belum", selesai: !!kunjungan },
-    { label: "Kontrol ulang", waktu: formatTanggal(kontrol), selesai: new Date(kontrol) < new Date() },
+    { label: "Kontrol ulang", waktu: kontrol ? formatTanggal(kontrol) : "Tidak ada jadwal", selesai: kontrol ? new Date(kontrol) < new Date() : false },
   ];
   return (
     <ol className="mt-6 grid gap-4 border-t border-garis pt-5 sm:grid-cols-4 sm:gap-2" aria-label="Perjalanan ibu setelah pulang">

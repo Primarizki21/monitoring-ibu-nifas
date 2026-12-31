@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { galat } from "@/lib/http";
 import { kunjunganSchema } from "@/lib/validasi";
 import { waEmergency } from "@/lib/wa/template";
+import { antrekanWaJadwalKontrol } from "@/lib/wa/jadwal";
 import { prosesAntreanWa } from "@/lib/wa/worker";
 import { dekripsi } from "@/lib/kripto";
 
@@ -19,13 +20,21 @@ export async function POST(req: NextRequest) {
 
   const { data: d } = await db
     .from("tr_discharge")
-    .select("id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, puskesmas_id, bidan_kelurahan_id, token_expires_at")
+    .select("id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, puskesmas_id, bidan_kelurahan_id, token_expires_at, jadwal_kunjungan_ulang, faskes_kunjungan_ulang, rs_kunjungan_ulang_id, rs_asal_id")
     .eq("token_kunjungan", token_kunjungan)
     .maybeSingle();
   if (!d) return galat(404, "not_found", "Tautan kunjungan tidak ditemukan.");
   if (new Date(d.token_expires_at) < new Date() && !(await bidanBerwenang(token_kunjungan))) {
     return galat(410, "gone", "Tautan kunjungan sudah kadaluarsa (lebih dari 7 hari). Masuk sebagai bidan kelurahan untuk tetap melapor.");
   }
+  const { data: aktifSebelum } = await db
+    .from("tr_jadwal_kontrol")
+    .select("tanggal_kontrol")
+    .eq("discharge_id", d.id)
+    .eq("status", "AKTIF")
+    .maybeSingle();
+  const tanggalSebelum = aktifSebelum?.tanggal_kontrol ?? d.jadwal_kunjungan_ulang;
+  const jadwalBerubah = Boolean(tanggalSebelum) && laporan.konfirmasi_jadwal_kontrol !== String(tanggalSebelum).slice(0, 10);
 
   // Token hanya bisa dipakai submit sekali: discharge_id unik di tr_home_visit (PRD 7.3).
   const { error } = await db.from("tr_home_visit").insert({ discharge_id: d.id, ...laporan });
@@ -41,8 +50,23 @@ export async function POST(req: NextRequest) {
     .eq("id", d.id)
     .single();
 
-  // WA darurat diantrekan setelah respons dikirim; status emergency sudah final dari trigger database.
+  // WA darurat/koreksi jadwal diantrekan setelah respons dikirim; status sudah final dari trigger database.
   if (hasil?.is_emergency) after(() => antrekanDarurat(db, d).catch((e) => console.error("WA darurat", e)));
+  if (jadwalBerubah) {
+    after(() =>
+      antrekanKoreksiJadwal(db, {
+        id: d.id,
+        nama_ibu: d.nama_ibu,
+        no_whatsapp_ibu: d.no_whatsapp_ibu,
+        puskesmas_id: d.puskesmas_id,
+        bidan_kelurahan_id: d.bidan_kelurahan_id,
+        faskes_kunjungan_ulang: d.faskes_kunjungan_ulang,
+        rs_kunjungan_ulang_id: d.rs_kunjungan_ulang_id,
+        rs_asal_id: d.rs_asal_id,
+        tanggal: laporan.konfirmasi_jadwal_kontrol,
+      }).catch((e) => console.error("WA koreksi jadwal", e)),
+    );
+  }
 
   return NextResponse.json({
     success: true,
@@ -59,6 +83,45 @@ export async function POST(req: NextRequest) {
 
 type Db = ReturnType<typeof createAdminClient>;
 type DischargeDarurat = { id: string; nama_ibu: string; alamat_lengkap: string; no_whatsapp_ibu: string; puskesmas_id: string; bidan_kelurahan_id: string | null };
+
+async function antrekanKoreksiJadwal(
+  db: Db,
+  d: {
+    id: string;
+    nama_ibu: string;
+    no_whatsapp_ibu: string;
+    puskesmas_id: string;
+    bidan_kelurahan_id: string | null;
+    faskes_kunjungan_ulang: string;
+    rs_kunjungan_ulang_id: string | null;
+    rs_asal_id: string | null;
+    tanggal: string;
+  },
+) {
+  const { data: aktif } = await db
+    .from("tr_jadwal_kontrol")
+    .select("faskes_rs_id, faskes_puskesmas_id")
+    .eq("discharge_id", d.id)
+    .eq("status", "AKTIF")
+    .maybeSingle();
+  if (!aktif) return;
+  const faskesRs = aktif.faskes_rs_id;
+  const faskesPusk = aktif.faskes_puskesmas_id;
+  const faskesId = faskesRs ?? faskesPusk;
+  if (!faskesId) return;
+  const waIbu = await dekripsi(db, d.no_whatsapp_ibu);
+  await antrekanWaJadwalKontrol(db, {
+    discharge_id: d.id,
+    nama_ibu: d.nama_ibu,
+    no_whatsapp_ibu: waIbu,
+    puskesmas_id: d.puskesmas_id,
+    bidan_kelurahan_id: d.bidan_kelurahan_id,
+    tanggal: d.tanggal,
+    faskes_jenis: faskesRs ? "RS" : "PUSKESMAS",
+    faskes_id: faskesId,
+  });
+  await prosesAntreanWa();
+}
 
 async function antrekanDarurat(db: Db, d: DischargeDarurat) {
   const waIbu = await dekripsi(db, d.no_whatsapp_ibu);

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rapikanCari } from "@/lib/cari";
 import { dekripsiBanyak } from "@/lib/kripto";
+import { ambilJadwalAktifBanyak, jadwalDariLegacy, type JadwalAktif } from "@/lib/data/jadwal-kontrol";
 
 // Data dashboard (PRD 8 & 9.4). Selalu memakai klien pengguna, sehingga RLS membatasi
 // cakupan otomatis: Dinkes = kota, Kepala Puskesmas = puskesmas, Bidan Koordinator = puskesmas, Bidan Kelurahan = puskesmasnya, Bidan RS = RS-nya.
@@ -37,6 +38,15 @@ export type BarisPasien = {
   token_kunjungan?: string;
   kelurahan: { nama_kelurahan: string } | null;
   puskesmas: { nama_puskesmas: string } | null;
+  puskesmas_id?: string | null;
+  puskesmas_asal_id?: string | null;
+  rs_asal_id?: string | null;
+  jadwal_kunjungan_ulang?: string | null;
+  faskes_kunjungan_ulang?: string | null;
+  rs_kunjungan_ulang_id?: string | null;
+  rs_tujuan?: { nama_rs: string } | null;
+  rs_asal?: { nama_rs: string } | null;
+  jadwal_kontrol?: JadwalAktif | null;
 };
 
 export type OpsiDaftarPasien = {
@@ -57,11 +67,21 @@ export type RingkasanAntrean = {
   milikRekan: number;
 };
 
+export type LingkupAsal = { kolom: "puskesmas_id" | "rs_asal_id"; id: string } | null;
+
 export type AlertAktif = {
   id: string;
   jenis_masalah: string;
   waktu_laporan: string;
-  discharge: { id: string; nama_ibu: string; alamat_lengkap: string; no_whatsapp_ibu: string; dihapus_pada: string | null } | null;
+  discharge: {
+    id: string;
+    nama_ibu: string;
+    alamat_lengkap: string;
+    no_whatsapp_ibu: string;
+    dihapus_pada: string | null;
+    puskesmas_id?: string | null;
+    rs_asal_id?: string | null;
+  } | null;
 };
 
 const WIB = "+07:00";
@@ -162,7 +182,7 @@ export const KATEGORI = {
 } as const;
 export type Kategori = keyof typeof KATEGORI;
 
-const KOLOM_PASIEN = "id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id, bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap), kelurahan:m_kelurahan(nama_kelurahan), puskesmas:m_puskesmas!tr_discharge_puskesmas_id_fkey(nama_puskesmas)";
+const KOLOM_PASIEN = "id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, waktu_krs, deadline_sla, status_kunjungan, status_kesehatan, bidan_kelurahan_id, bidan:users!tr_discharge_bidan_kelurahan_id_fkey(nama_lengkap), kelurahan:m_kelurahan(nama_kelurahan), puskesmas:m_puskesmas!tr_discharge_puskesmas_id_fkey(nama_puskesmas), puskesmas_id, puskesmas_asal_id, rs_asal_id, jadwal_kunjungan_ulang, faskes_kunjungan_ulang, rs_kunjungan_ulang_id, rs_tujuan:m_rumah_sakit!tr_discharge_rs_kunjungan_ulang_id_fkey(nama_rs), rs_asal:m_rumah_sakit!tr_discharge_rs_asal_id_fkey(nama_rs)";
 
 function queryPasien(db: SupabaseClient, f: Filter, kategori?: Kategori, sertakanToken = false, denganCount = false) {
   const kolom = sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN;
@@ -204,6 +224,23 @@ async function dekripsiWaPasien(db: SupabaseClient, rows: BarisPasien[]) {
   });
 }
 
+async function lengkapiJadwalPasien(db: SupabaseClient, rows: BarisPasien[]) {
+  const aktif = await ambilJadwalAktifBanyak(db, rows.map((r) => r.id));
+  for (const r of rows) {
+    const legacy = {
+      jadwal_kunjungan_ulang: r.jadwal_kunjungan_ulang ?? null,
+      faskes_kunjungan_ulang: r.faskes_kunjungan_ulang ?? null,
+      rs_kunjungan_ulang_id: r.rs_kunjungan_ulang_id ?? null,
+      rs_asal_id: r.rs_asal_id ?? null,
+      puskesmas_id: r.puskesmas_id ?? null,
+      rs_tujuan: r.rs_tujuan ?? null,
+      rs: r.rs_asal ?? null,
+      puskesmas: r.puskesmas,
+    };
+    r.jadwal_kontrol = aktif.get(r.id) ?? jadwalDariLegacy(legacy);
+  }
+}
+
 export async function ambilDaftarPasien(db: SupabaseClient, f: Filter, opsi: OpsiDaftarPasien): Promise<HasilDaftarPasien> {
   const perHalaman = Math.max(1, Math.min(opsi.perHalaman, 500));
   const halaman = Math.max(1, opsi.halaman);
@@ -219,6 +256,7 @@ export async function ambilDaftarPasien(db: SupabaseClient, f: Filter, opsi: Ops
   if (error) throw error;
   const rows = data ?? [];
   await dekripsiWaPasien(db, rows);
+  await lengkapiJadwalPasien(db, rows);
   return { rows, total: count ?? 0 };
 }
 
@@ -230,6 +268,7 @@ function queryAntrean(
   fokusBidanId: string | undefined,
   kolom: string,
   opsi?: { count: "exact"; head: boolean },
+  lingkup?: LingkupAsal,
 ) {
   let q = db
     .from("tr_discharge")
@@ -239,6 +278,7 @@ function queryAntrean(
   if (f.puskesmas_id) q = q.eq("puskesmas_id", f.puskesmas_id);
   if (f.kelurahan_id) q = q.eq("kelurahan_id", f.kelurahan_id);
   if (fokusBidanId) q = q.eq("bidan_kelurahan_id", fokusBidanId);
+  if (lingkup) q = q.eq(lingkup.kolom, lingkup.id);
   return q;
 }
 
@@ -248,16 +288,17 @@ function queryAntrean(
 export async function ambilAntreanKunjungan(
   db: SupabaseClient,
   f: Filter,
-  opsi: { fokusBidanId?: string; sertakanToken?: boolean } = {},
+  opsi: { fokusBidanId?: string; sertakanToken?: boolean; lingkupAsal?: LingkupAsal } = {},
 ): Promise<RingkasanAntrean> {
-  const { fokusBidanId, sertakanToken = false } = opsi;
-  const hitung = (fokus: string | undefined) => queryAntrean(db, f, fokus, "id", { count: "exact", head: true });
+  const { fokusBidanId, sertakanToken = false, lingkupAsal = null } = opsi;
+  const hitung = (fokus: string | undefined) =>
+    queryAntrean(db, f, fokus, "id", { count: "exact", head: true }, lingkupAsal);
   const [utama, seluruh, mendesak, tanpaBidan, tampil] = await Promise.all([
     hitung(fokusBidanId),
     fokusBidanId ? hitung(undefined) : Promise.resolve(null),
     hitung(fokusBidanId).lt("deadline_sla", new Date(Date.now() + 12 * JAM_MS).toISOString()),
     fokusBidanId ? Promise.resolve(null) : hitung(undefined).is("bidan_kelurahan_id", null),
-    queryAntrean(db, f, fokusBidanId, sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN)
+    queryAntrean(db, f, fokusBidanId, sertakanToken ? `${KOLOM_PASIEN}, token_kunjungan` : KOLOM_PASIEN, undefined, lingkupAsal)
       .order("deadline_sla", { ascending: true })
       .limit(6)
       .returns<BarisPasien[]>(),
@@ -299,10 +340,10 @@ export async function ambilSemuaPasien(db: SupabaseClient, f: Filter, kategori?:
   return rows;
 }
 
-export async function ambilAlertAktif(db: SupabaseClient) {
+export async function ambilAlertAktif(db: SupabaseClient, lingkupAsal: LingkupAsal = null) {
   const { data, error } = await db
     .from("tr_emergency_alert")
-    .select("id, jenis_masalah, waktu_laporan, discharge:tr_discharge(id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, dihapus_pada)")
+    .select("id, jenis_masalah, waktu_laporan, discharge:tr_discharge(id, nama_ibu, alamat_lengkap, no_whatsapp_ibu, dihapus_pada, puskesmas_id, rs_asal_id)")
     .eq("is_resolved", false)
     .order("waktu_laporan", { ascending: false })
     .returns<AlertAktif[]>();
@@ -312,5 +353,10 @@ export async function ambilAlertAktif(db: SupabaseClient) {
   hasil.forEach((a, i) => {
     if (a.discharge && wa[i]) a.discharge.no_whatsapp_ibu = wa[i];
   });
-  return hasil.filter((a) => !a.discharge?.dihapus_pada);
+  return hasil.filter((a) => {
+    const d = a.discharge;
+    if (!d || d.dihapus_pada) return false;
+    if (!lingkupAsal) return true;
+    return lingkupAsal.kolom === "rs_asal_id" ? d.rs_asal_id === lingkupAsal.id : d.puskesmas_id === lingkupAsal.id;
+  });
 }

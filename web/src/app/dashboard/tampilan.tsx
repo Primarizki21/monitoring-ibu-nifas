@@ -29,9 +29,10 @@ import { Pagination, PER_HALAMAN } from "@/components/pagination";
 import { SlaRing } from "@/components/sla-ring";
 import type { Role } from "@/lib/auth";
 import { KATEGORI, type AlertAktif, type BarisPasien, type Kategori, type Metrics, type RingkasanAntrean, type TitikGrafik } from "@/lib/data/dashboard";
+import { kontrolDiFaskesIni, type FaskesSaya } from "@/lib/data/jadwal-kontrol";
 import type { UpayaTerakhir } from "@/lib/data/upaya-kunjungan";
 import { ALASAN_GAGAL } from "@/lib/validasi-dasar";
-import { formatWaktu } from "@/lib/wa/template";
+import { formatTanggal, formatWaktu } from "@/lib/wa/template";
 import { FilterDashboard, OPSI_KATEGORI } from "./filter";
 import { PilBahaya, RedAlert, useDataLangsung } from "./red-alert";
 
@@ -46,6 +47,7 @@ export type DataTampilan = {
   salam: string;
   role: Role;
   idSaya: string;
+  faskesSaya: FaskesSaya;
   cakupan: string;
   diperbarui: string;
   filter: { mulai: string; selesai: string };
@@ -426,6 +428,7 @@ function TabData(d: Tampil) {
       halaman={d.halaman}
       role={d.role}
       idSaya={d.idSaya}
+      faskesSaya={d.faskesSaya}
       judul={aktif.kategori ? `Ibu nifas: ${aktif.label.toLowerCase()}` : "Semua data ibu nifas"}
       sub={d.totalPasien ? `${d.totalPasien} ibu, kepulangan terbaru di atas` : "Tidak ada ibu pada pilihan ini"}
       hrefHalaman={(h) => tautan(d.params, { page: h <= 1 ? undefined : String(h) })}
@@ -444,6 +447,7 @@ type PropsDaftar = {
   halaman: number;
   role: Role;
   idSaya: string;
+  faskesSaya: FaskesSaya;
   judul: string;
   sub: string;
   hrefHalaman: (halaman: number) => string;
@@ -452,7 +456,7 @@ type PropsDaftar = {
 
 const namaBidan = (p: BarisPasien, idSaya: string) => (p.bidan_kelurahan_id === idSaya ? "Anda" : (p.bidan?.nama_lengkap ?? "Belum ada"));
 
-function DaftarPasien({ pasien, total, halaman, role, idSaya, judul, sub, hrefHalaman, aksi }: PropsDaftar) {
+function DaftarPasien({ pasien, total, halaman, role, idSaya, faskesSaya, judul, sub, hrefHalaman, aksi }: PropsDaftar) {
   return (
     <section id="data-pasien" className="panel overflow-hidden rounded-[var(--radius-kaca)]">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
@@ -485,6 +489,21 @@ function DaftarPasien({ pasien, total, halaman, role, idSaya, judul, sub, hrefHa
                       <p className="text-sm text-tinta-redup">{p.alamat_lengkap}</p>
                       <p className="text-sm text-tinta-redup">Pulang {formatWaktu(p.waktu_krs)}</p>
                       <p className="text-sm text-tinta-redup">Bidan: {namaBidan(p, idSaya)}</p>
+                      <div>
+                        <p className="text-xs text-tinta-redup">Kontrol berikutnya</p>
+                        {p.jadwal_kontrol ? (
+                          <>
+                            <p className="text-sm font-semibold text-tinta">
+                              {formatTanggal(p.jadwal_kontrol.tanggal_kontrol)} · {p.jadwal_kontrol.faskes_nama}
+                            </p>
+                            {kontrolDiFaskesIni(p, faskesSaya) && (
+                              <span className="mt-1 inline-block rounded-full bg-selat-50 px-2.5 py-1 text-xs font-semibold text-selat-tua">Kontrol di faskes ini</span>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-sm text-tinta-redup">Tidak ada jadwal</p>
+                        )}
+                      </div>
                     </div>
                     {belum && <SlaRing waktuKrs={p.waktu_krs} deadline={p.deadline_sla} statusKunjungan={p.status_kunjungan} ukuran="kecil" />}
                   </div>
@@ -518,6 +537,7 @@ function DaftarPasien({ pasien, total, halaman, role, idSaya, judul, sub, hrefHa
                   <th className="px-4 py-3 font-semibold">Pulang dari RS</th>
                   <th className="px-4 py-3 font-semibold">Kunjungan</th>
                   <th className="px-4 py-3 font-semibold">Kondisi</th>
+                  <th className="px-4 py-3 font-semibold">Kontrol berikutnya</th>
                   <th className="px-5 py-3 text-right font-semibold">Aksi</th>
                 </tr>
               </thead>
@@ -550,6 +570,19 @@ function DaftarPasien({ pasien, total, halaman, role, idSaya, judul, sub, hrefHa
                       </td>
                       <td className="px-4 py-3">
                         <Badge status={p.status_kesehatan} />
+                      </td>
+                      <td className="min-w-36 px-4 py-3">
+                        {p.jadwal_kontrol ? (
+                          <div>
+                            <span className="block whitespace-nowrap font-semibold text-tinta">{formatTanggal(p.jadwal_kontrol.tanggal_kontrol)}</span>
+                            <span className="block text-xs text-tinta-redup">{p.jadwal_kontrol.faskes_nama}</span>
+                            {kontrolDiFaskesIni(p, faskesSaya) && (
+                              <span className="mt-1 inline-block whitespace-nowrap rounded-full bg-selat-50 px-2 py-0.5 text-xs font-semibold text-selat-tua">Kontrol di faskes ini</span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-tinta-redup">Tidak ada jadwal</span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3 text-right">
                         <div className="flex justify-end gap-2">
