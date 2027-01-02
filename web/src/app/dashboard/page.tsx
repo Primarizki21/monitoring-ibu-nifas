@@ -2,9 +2,10 @@ import { Header } from "@/components/header";
 import { PER_HALAMAN } from "@/components/pagination";
 import { wajibLogin, type Profil } from "@/lib/auth";
 import { rapikanCari } from "@/lib/cari";
-import { ambilAlertAktif, ambilAnalitik, ambilAntreanKunjungan, ambilDaftarPasien, filterBawaan, KATEGORI, type Filter, type Kategori } from "@/lib/data/dashboard";
+import { ambilAlertAktif, ambilAnalitik, ambilAntreanKunjungan, ambilDaftarPasien, filterBawaan, KATEGORI, type Filter, type Kategori, type LingkupAsal } from "@/lib/data/dashboard";
 import { ambilUpayaTerakhir } from "@/lib/data/upaya-kunjungan";
 import { ambilMasterFaskes, type MasterFaskes } from "@/lib/data/master";
+import { faskesSayaDariProfil } from "@/lib/data/jadwal-kontrol";
 import { createClient } from "@/lib/supabase/server";
 import { TANGGAL, UUID } from "@/lib/validasi";
 import { TampilanDashboard } from "./tampilan";
@@ -37,13 +38,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const profil = await wajibLogin();
   const db = await createClient();
   const token = profil.role === "BIDAN_KELURAHAN"; // token hanya untuk Bidan Kelurahan
+  const lingkupAsal: LingkupAsal =
+    profil.role === "BIDAN_RS" && profil.rumah_sakit_id
+      ? { kolom: "rs_asal_id", id: profil.rumah_sakit_id }
+      : (profil.role === "KEPALA_PUSKESMAS" || profil.role === "BIDAN_KOORDINATOR") && profil.puskesmas_id
+        ? { kolom: "puskesmas_id", id: profil.puskesmas_id }
+        : null;
   const [{ metrics, chart_series }, daftarAwal, antrean, alerts, master, upaya] = await Promise.all([
     ambilAnalitik(db, filter),
     tab === "data"
       ? ambilDaftarPasien(db, filter, { halaman: halamanDiminta, perHalaman: PER_HALAMAN, kategori, cari, sertakanToken: token })
       : Promise.resolve({ rows: [], total: 0 }),
-    ambilAntreanKunjungan(db, filter, { fokusBidanId: token ? profil.id : undefined, sertakanToken: token }),
-    ambilAlertAktif(db),
+    ambilAntreanKunjungan(db, filter, { fokusBidanId: token ? profil.id : undefined, sertakanToken: token, lingkupAsal }),
+    ambilAlertAktif(db, lingkupAsal),
     ambilMasterFaskes(),
     ambilUpayaTerakhir(db),
   ]);
@@ -56,6 +63,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const bisaPilihPuskesmas = profil.role === "SUPERADMIN_DINKES" || profil.role === "BIDAN_RS";
   const puskesmasSaya = profil.role === "BIDAN_KELURAHAN" ? puskesmasBidan(profil, master) : profil.puskesmas_id;
+  const faskesSaya = faskesSayaDariProfil(profil, puskesmasBidan(profil, master));
   const kelurahan = master.kelurahan.filter((k) => !["KEPALA_PUSKESMAS", "BIDAN_KOORDINATOR", "BIDAN_KELURAHAN"].includes(profil.role) || k.puskesmas_id === puskesmasSaya);
   const cakupan = namaCakupan(profil, master);
   const jam = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta", hour: "numeric", hourCycle: "h23" }));
@@ -69,6 +77,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         salam={salam}
         role={profil.role}
         idSaya={profil.id}
+        faskesSaya={faskesSaya}
         cakupan={cakupan}
         diperbarui={new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
         filter={{ mulai: filter.mulai, selesai: filter.selesai }}

@@ -46,8 +46,6 @@ export const ubahDataIbuSchema = z.object({
   no_whatsapp_ibu: nomorWhatsapp,
   alamat_lengkap: z.string().trim().min(5, "Isi alamat lengkap"),
   kelurahan_id: z.uuid(),
-  jadwal_kunjungan_ulang: z.iso.date(),
-  faskes_kunjungan_ulang: z.enum(["RS", "PUSKESMAS"]),
   diagnosis_sebelum_pulang: z.string().trim().min(2, "Wajib diisi").optional(),
   diagnosis_perawatan: z.string().trim().min(2, "Wajib diisi").optional(),
   rekomendasi_perawatan_rumah: z.string().trim().min(2, "Wajib diisi").optional(),

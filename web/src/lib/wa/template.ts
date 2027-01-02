@@ -21,7 +21,9 @@ export function rapikanParameter(teks: string) {
 }
 
 export function formatTanggal(iso: string) {
-  return new Date(iso).toLocaleDateString("id-ID", { ...zonaWIB, day: "numeric", month: "long", year: "numeric" });
+  const tanggal = new Date(iso);
+  if (Number.isNaN(tanggal.getTime())) return "-";
+  return tanggal.toLocaleDateString("id-ID", { ...zonaWIB, day: "numeric", month: "long", year: "numeric" });
 }
 
 export function formatWaktu(iso: string) {

@@ -6,8 +6,8 @@ import { env } from "@/lib/env";
 import { asalSah, galat } from "@/lib/http";
 import { dischargeSchema } from "@/lib/validasi";
 import type { Profil } from "@/lib/auth";
-import { waEduPasien } from "@/lib/wa/template";
 import { antrekanPenugasan } from "@/lib/wa/penugasan";
+import { antrekanWaJadwalKontrol } from "@/lib/wa/jadwal";
 import { prosesAntreanWa } from "@/lib/wa/worker";
 
 // Bearer token (klien API, PRD 9.1) atau cookie sesi (form web).
@@ -163,41 +163,18 @@ type DischargeBaru = {
   bidan_kelurahan_id: string | null;
 };
 
-// Masukkan WA-EDU-PASIEN ke antrean log_notifikasi_wa; penugasan WA-ASSIGN-01 oleh antrekanPenugasan.
+// Penugasan WA-ASSIGN-01 oleh antrekanPenugasan; WA-EDU-PASIEN memakai helper jadwal bersama.
 async function antrekanEdukasi(d: DischargeBaru, input: z.output<typeof dischargeSchema>, rsKontrolId: string | null) {
-  const admin = createAdminClient();
-  const [{ data: puskesmas }, { data: rs }, { data: bidan }] = await Promise.all([
-    admin.from("m_puskesmas").select("nama_puskesmas, no_telp_operasional").eq("id", d.puskesmas_id).single(),
-    rsKontrolId
-      ? admin.from("m_rumah_sakit").select("nama_rs").eq("id", rsKontrolId).maybeSingle()
-      : Promise.resolve({ data: null }),
-    d.bidan_kelurahan_id
-      ? admin
-          .from("users")
-          .select("nama_lengkap, no_whatsapp")
-          .eq("id", d.bidan_kelurahan_id)
-          .eq("is_active", true)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
-  const faskesTujuan = input.faskes_kunjungan_ulang === "RS" ? rs?.nama_rs : puskesmas?.nama_puskesmas;
-  const pesanEdu = waEduPasien({
-    nama_ibu: input.nama_ibu,
-    faskes_tujuan: faskesTujuan ?? "-",
-    jadwal_kunjungan_ulang: input.jadwal_kunjungan_ulang,
-    nama_bidan: bidan?.nama_lengkap ?? `di ${puskesmas?.nama_puskesmas ?? "Puskesmas"}`,
-    // Tanpa bidan: nomor operasional Puskesmas, bukan nomor pribadi Kepala Puskesmas.
-    no_whatsapp_bidan: bidan?.no_whatsapp ?? puskesmas?.no_telp_operasional ?? "-",
-  });
-  const { error } = await admin.from("log_notifikasi_wa").insert({
+  const faskesId = input.faskes_kunjungan_ulang === "RS" ? rsKontrolId : d.puskesmas_id;
+  if (!faskesId) return;
+  await antrekanWaJadwalKontrol(createAdminClient(), {
     discharge_id: d.id,
-    nomor_tujuan: input.no_whatsapp_ibu,
-    peran_penerima: "IBU_NIFAS",
-    template_id: "WA-EDU-PASIEN",
-    prioritas: "NORMAL",
-    pesan_terkirim: pesanEdu.teks,
-    parameter_template: JSON.stringify(pesanEdu.parameter),
-    next_retry_at: new Date().toISOString(),
+    nama_ibu: input.nama_ibu,
+    no_whatsapp_ibu: input.no_whatsapp_ibu,
+    puskesmas_id: d.puskesmas_id,
+    bidan_kelurahan_id: d.bidan_kelurahan_id,
+    tanggal: input.jadwal_kunjungan_ulang,
+    faskes_jenis: input.faskes_kunjungan_ulang === "RS" ? "RS" : "PUSKESMAS",
+    faskes_id: faskesId,
   });
-  if (error) throw error;
 }

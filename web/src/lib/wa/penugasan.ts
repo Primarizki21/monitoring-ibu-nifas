@@ -22,6 +22,7 @@ export type DataAntreanPenugasan = {
   rekomendasi_perawatan_rumah: string;
   jadwal_kunjungan_ulang: string;
   faskes_kunjungan_ulang: string;
+  nama_faskes_tujuan?: string;
 };
 
 // Antrekan WA-ASSIGN-01 ke Bidan Kelurahan, Kepala Puskesmas, dan Bidan Koordinator puskesmas terkait.
@@ -59,7 +60,7 @@ export async function antrekanPenugasan(db: Db, d: DataAntreanPenugasan) {
       .eq("is_active", true),
   ]);
   const namaFaskesAsal = rs?.nama_rs ?? puskAsal?.nama_puskesmas ?? "-";
-  const faskesTujuan = d.faskes_kunjungan_ulang === "RS" ? (rsTujuan?.nama_rs ?? rs?.nama_rs) : puskesmas?.nama_puskesmas;
+  const faskesTujuan = d.nama_faskes_tujuan ?? (d.faskes_kunjungan_ulang === "RS" ? (rsTujuan?.nama_rs ?? rs?.nama_rs) : puskesmas?.nama_puskesmas);
 
   const pesanTugas = waAssign01({
     // Tanpa bidan, Kepala Puskesmas harus tahu tugas ini belum ada yang memegang. Keterangannya
